@@ -109,13 +109,203 @@ notifications), maquettes 13 (tableau de bord du censeur), 17 (poste de surveill
   (`docs/bulletins/regles-bulletins.md`, § 3) : ils viendront dans une table à part, clé
   (niveau, série, matière), sans changer la matière.
 
+## PR 3 : emploi du temps (plan validé le 23/11/2026)
+
+Module `emploidutemps` (nouveau), et compléments dans `etablissement` (mode d'appel, créneau
+désactivable). Toutes les dates du jour viennent du `Clock` injecté. L'assistant de mise en place
+est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine type, classe par classe.
+
+### Mode d'appel par cycle
+
+- Réglage du cycle (`etablissement`) :
+  - mode `DEMI_JOURNEE` ou `SEANCE` ;
+  - **heure de séparation matin / après-midi**, réglable par cycle, 13 h par défaut.
+- Valeurs par défaut : `DEMI_JOURNEE` pour l'élémentaire, `SEANCE` pour le moyen et le
+  secondaire.
+- Modifiable par la direction, journalisé (`MODE_APPEL_MODIFIE`). Un changement ne vaut que pour
+  les séances pas encore générées.
+- **Demi-journée (élémentaire)** : pas d'emploi du temps par matière.
+  - Chaque jour de classe, une séance « matin » et une « après-midi » par classe.
+  - Bornes : premier début et dernière fin des créneaux de cours du cycle, avant ou après l'heure
+    de séparation.
+  - Une demi-journée sans créneau de cours ne crée pas de séance.
+  - Appel : le maître titulaire affecté à la date de la séance.
+- **Séance (moyen, secondaire)** : une séance par cours de la semaine type. Appel : l'enseignant
+  affecté à la classe et à la matière à la date de la séance.
+- L'enseignant d'une séance n'est jamais recopié : il se déduit des affectations datées (PR 2).
+
+### Semaine type et groupes
+
+- Un **cours** : une classe, un jour, un créneau de cours de la grille de son cycle, une matière
+  enseignée dans ce cycle, une salle facultative (à défaut, celle de la classe) et un **groupe
+  facultatif** (demi-groupe : « Espagnol », « Arabe », « TP 1 »…).
+  - Pas de groupe : toute la classe.
+  - L'écran de gestion des groupes viendra plus tard. Le modèle et les contraintes les prévoient
+    dès maintenant.
+- **Versions** : les cours d'une classe sont regroupés dans une version datée. Elle vaut à partir
+  de `valable_du`, et jusqu'à `valable_au` exclu quand une nouvelle version la remplace. Une
+  seule version est en vigueur à une date.
+- **Conflits refusés** à l'enregistrement :
+  - même classe, même jour, même créneau (`EDT_CONFLIT_CLASSE`) : refusé si l'un des deux cours
+    concerne toute la classe, ou si les deux ont le même groupe. Deux groupes différents peuvent
+    partager un créneau ;
+  - même salle à des heures qui se chevauchent un même jour (`EDT_CONFLIT_SALLE`) ;
+  - même enseignant, d'après ses affectations à la date d'effet, à des heures qui se
+    chevauchent (`EDT_CONFLIT_ENSEIGNANT`).
+  - Une affectation créée plus tard n'est pas refusée pour autant : le conflit est signalé à
+    l'écran.
+
+### Séances du jour
+
+- Une séance est datée et appartient à une classe. Elle porte :
+  - le créneau, la matière, la salle et le groupe (mode « séance ») ;
+  - ou `MATIN` / `APRES_MIDI` (mode « demi-journée ») ;
+  - dans les deux cas : début, fin, statut (`PREVUE`, `ANNULEE`), cause et motif d'annulation,
+    remplaçant éventuel.
+- **Unicité en base** : `UNIQUE (tenant_id, classe_id, date, debut, groupe)`, groupe vide compris.
+  La génération fait `INSERT … ON CONFLICT DO NOTHING`, sous la marque « journée générée »
+  (une ligne par école et par date). Deux requêtes simultanées donnent une seule séance, sans
+  erreur.
+- **Moment de génération** :
+  - une tâche planifiée à 5 h (heure de Dakar) génère le jour même, et rattrape au plus les
+    7 jours précédents s'ils ont été manqués ;
+  - sinon, la première lecture des séances d'une date de l'année ;
+  - une annulation ou un remplacement à l'avance génèrent aussi leur journée.
+- **Jours sans séance** : hors des dates de l'année, jour férié ou de vacances, jour absent des
+  créneaux de la grille, jour déclaré non travaillé.
+- **Calendrier modifié** (férié ou vacances ajoutés, modifiés ou retirés) : sur les journées déjà
+  générées, à partir d'aujourd'hui, les séances d'un jour devenu chômé sont retirées (suppression
+  logique), et celles d'un jour redevenu ouvré sont générées.
+
+### Annulations
+
+- **Séance annulée** : aucun appel attendu, aucune absence comptée, la séance sort des
+  statistiques de présence. Motif obligatoire, journalisé (`SEANCE_ANNULEE`).
+  - Direction et censeur : une séance du jour ou à venir.
+  - Surveillant : une séance du jour, dans ses cycles, motif « absence de l'enseignant »
+    seulement.
+- **Rétablir** (direction, censeur) : tant que la séance n'a pas commencé ; jamais pour une
+  séance d'un jour non travaillé.
+- **Annulation en masse** (direction, censeur), un jour donné, aujourd'hui ou plus tard :
+  - pour toute l'école, un cycle, un enseignant ou une classe (grève, sortie…) ;
+  - motif obligatoire, journalisée (`SEANCES_ANNULEES`).
+- **Jour non travaillé** (direction, censeur) :
+  - pour les fêtes décrétées au dernier moment (Korité, Tabaski, Tamkharit, Maouloud) ;
+    utilisable le jour même ;
+  - annule toutes les séances du jour, **même si un appel a déjà été fait** : les absences
+    saisies sont neutralisées et aucune notification d'absence ne part ;
+  - motif obligatoire, journalisé (`JOUR_NON_TRAVAILLE`) ;
+  - le jour reste marqué : aucune séance n'y est plus générée.
+- Chaque annulation publie l'événement `SeancesAnnulees` (identifiants, date, cause). La PR 4
+  (appel) s'y abonne :
+  - pour une séance annulée, l'appel est refusé ;
+  - pour un jour non travaillé, les absences déjà saisies sont neutralisées et leurs
+    notifications ne partent pas.
+
+### Remplaçant
+
+- Désigné par la direction ou le censeur, pour une séance du jour ou à venir. Journalisé
+  (`SEANCE_REMPLACANT`).
+- Il doit avoir le rôle enseignant dans l'école. Il est refusé s'il a déjà un cours au même
+  moment (`REMPLACANT_OCCUPE`), qu'il s'agisse de ses propres séances ou d'un autre remplacement.
+- Il fait l'appel de **cette séance seulement**. Il voit les élèves de la classe pour cette séance,
+  le jour même (PR 4).
+- Son périmètre ne s'élargit pas : la fiche d'un élève, les autres séances et les autres jours
+  restent refusés (`HORS_PERIMETRE`).
+- L'enseignant prévu ne fait plus l'appel de cette séance.
+
+### Changement de la semaine type en cours d'année
+
+- La première version d'une classe peut valoir dès aujourd'hui. Une nouvelle version prend effet
+  au plus tôt **demain**. Les séances passées et celles d'aujourd'hui restent telles quelles.
+- Une version future pas encore entrée en vigueur peut être remplacée : elle est retirée et
+  journalisée.
+- Journées futures déjà générées (par une annulation ou un remplacement à l'avance) :
+  - les séances qui ne correspondent plus à la nouvelle version sont retirées (suppression
+    logique, journalisée) ;
+  - les nouvelles sont générées ;
+  - une séance qui correspond encore (même jour, créneau, matière et groupe) garde son
+    annulation ou son remplaçant.
+- Changer les heures, les jours ou le type d'un créneau utilisé est refusé (`CRENEAU_UTILISE`) :
+  on crée un nouveau créneau, puis une nouvelle version.
+
+### Matière ou créneau utilisés
+
+- Ports publics d'`etablissement` : `VerificateurUtilisationMatiere` et
+  `VerificateurUtilisationCreneau`, sur le modèle de `VerificateurUtilisationClasse`.
+  - `emploidutemps` les implémente : un élément cité par une version ou une séance, quelle que soit
+    l'année, est utilisé.
+  - `personnel` implémente celui des matières : une affectation cite la matière.
+  - `emploidutemps` implémente aussi `VerificateurUtilisationClasse` : une classe qui a une
+    version ou des séances ne se supprime plus.
+- Supprimer un élément utilisé renvoie 409 `MATIERE_UTILISEE` ou `CRENEAU_UTILISE`. L'écran propose
+  « Désactiver » à la place.
+- Le créneau reçoit un indicateur `actif`, comme la matière. Un élément désactivé :
+  - n'est plus proposé dans une nouvelle version ;
+  - reste dans les versions et les séances existantes.
+
+### Données visibles par rôle
+
+| Rôle | Semaine type | Séances | Écriture |
+|---|---|---|---|
+| Direction, censeur | Toute l'école | Toute l'école | Semaine type, annulation (à l'avance, en masse), jour non travaillé, remplaçant ; mode d'appel (direction) |
+| Secrétariat | Toute l'école, lecture seule | — | — |
+| Surveillant | Classes de ses cycles | Classes de ses cycles | Annuler une séance du jour (absence de l'enseignant) |
+| Enseignant | La sienne, d'après ses affectations | Les siennes et celles où il remplace | — |
+| Comptable, parent, élève | Rien pour l'instant | Rien | — |
+
+- Les noms des enseignants sont visibles à l'intérieur de ce périmètre.
+- Le motif d'une annulation n'est visible que de la direction, du censeur et du surveillant.
+  L'enseignant voit seulement « annulée ».
+
+### Tests (en plus des tests d'isolement A/B et de droits par endpoint)
+
+- **Génération** :
+  - idempotence (deux générations en parallèle donnent une seule séance) ;
+  - férié, vacances, jour absent de la grille, hors année, jour non travaillé ;
+  - demi-journées et heure de séparation ;
+  - groupes ;
+  - horloge fixée puis avancée.
+- **Annulations** : annulation, rétablissement, surveillant (motif, cycle, jour), annulation en
+  masse par portée, jour non travaillé.
+- **Remplaçant** : limité à sa séance, refusé sans le rôle enseignant ou s'il est occupé.
+- **Changements** :
+  - nouvelle version (passé intact, journées futures réconciliées) ;
+  - conflits de classe et de groupe, de salle et d'enseignant ;
+  - `MATIERE_UTILISEE` et `CRENEAU_UTILISE`, désactivation ;
+  - calendrier modifié.
+- **Accès** : données visibles pour chaque rôle du tableau.
+- **Interface** : « Emploi du temps » et « Séances » (backoffice), « Mes séances » (vie scolaire),
+  mode d'appel, menus figés.
+- **e2e** : la direction saisit la semaine type d'une classe de l'école E2E ; l'enseignant voit sa
+  séance du jour, puis la voit annulée.
+
+### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
+
+1. **Cycles** : mode d'appel, heure de séparation, contrôle de la grille horaire.
+2. **Enseignements** : matières prévues et enseignant affecté de chaque classe ; les matières sans
+   enseignant sont signalées sans blocage.
+3. **Placement** : grille de chaque classe (jours × créneaux), avec matière, salle et groupe ; les
+   conflits s'affichent pendant la saisie.
+4. **Vérification et date d'effet** : conflits restants (bloquants), heures par matière, journées
+   futures touchées, puis publication des versions.
+
+Brouillon serveur :
+- un par école et par année, partagé par la direction et le censeur ;
+- verrou `If-Match` ;
+- supprimé à la publication ou après 30 jours sans modification ;
+- aucune donnée d'élève.
+
+L'assistant sert aussi à modifier la semaine type : il part des versions en vigueur.
+
 ## Découpage en PR
 
 | # | Branche | Contenu | Maquettes |
 |---|---|---|---|
 | 1 | `feat/matieres-grille` | Matières (groupe, cycles, ordre), grille horaire par cycle, écran « Matières et horaires » | — |
 | 2 | `feat/affectations` | `personnel` : affectations enseignant ↔ classe × matière, surveillant ↔ cycles, périmètres (#31, #32) | — |
-| 3 | `feat/emploi-du-temps` | `emploidutemps` : semaine type, séances du jour, annulation, remplaçant, assistant de mise en place | — |
+| 3 | `feat/emploi-du-temps` | `emploidutemps` : mode d'appel, semaine type (saisie par classe, groupes), séances du jour, annulations, jour non travaillé, remplaçant | — |
+| 3 bis | `feat/edt-assistant` | Assistant de mise en place en 4 étapes, brouillon serveur | — |
 | 4 | `feat/appel` | `viescolaire` : mode d'appel par cycle, appel par séance ou demi-journée, clôture, corrections | — |
 | 5 | `feat/notifications-socle` | `communication` : notifications, préférences, worker, `SmsGateway`, notification à la clôture | — |
 | 6 | `feat/billets` | Poste de surveillance, numéro, QR HMAC (SVG serveur), ticket 80 mm, scan `BarcodeDetector`, expiration, alerte 15 min, seuil et convocation proposée | 17, 18 |
