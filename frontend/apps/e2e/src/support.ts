@@ -145,6 +145,9 @@ export const COMPTES_E2E = {
   enseignant: 'enseignant.e2e',
 } as const;
 
+/** Identifiant (Keycloak) du compte enseignant.e2e. */
+export const ENSEIGNANT_E2E_ID = '01930000-0000-7000-8000-000000000124';
+
 export const URL_API = API;
 
 const ADMIN_KC = process.env['E2E_KEYCLOAK_ADMIN'] || 'admin';
@@ -253,7 +256,7 @@ export function lienMenu(page: Page, nom: string, exact = true) {
 }
 
 /** En-têtes d'appel à l'API comme directeur.e2e, dans l'école E2E (client de dev `dev-cli`). */
-async function entetesDirecteurE2E(
+export async function entetesDirecteurE2E(
   request: APIRequestContext,
 ): Promise<Record<string, string>> {
   const jeton = await request.post(
