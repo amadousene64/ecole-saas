@@ -5,8 +5,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.time.LocalTime;
 import java.util.Objects;
 import sn.ecole.etablissement.CodeCycle;
+import sn.ecole.etablissement.ModeAppel;
 import sn.ecole.etablissement.ModeNotation;
 import sn.ecole.etablissement.TypePeriode;
 import sn.ecole.shared.domain.TenantAwareEntity;
@@ -37,6 +39,19 @@ public class Cycle extends TenantAwareEntity {
   @Column(name = "base_moyenne", nullable = false)
   private int baseMoyenne;
 
+  /** Appel par demi-journée (élémentaire) ou par séance de l'emploi du temps. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "mode_appel", nullable = false, length = 12)
+  private ModeAppel modeAppel = ModeAppel.SEANCE;
+
+  /** Heure qui sépare le matin de l'après-midi (appel par demi-journée). */
+  @Column(name = "separation_demi_journee", nullable = false)
+  private LocalTime separationDemiJournee = SEPARATION_PAR_DEFAUT;
+
+  public static final LocalTime SEPARATION_PAR_DEFAUT = LocalTime.of(13, 0);
+  private static final LocalTime SEPARATION_MIN = LocalTime.of(10, 0);
+  private static final LocalTime SEPARATION_MAX = LocalTime.of(16, 0);
+
   protected Cycle() {}
 
   private Cycle(
@@ -51,6 +66,8 @@ public class Cycle extends TenantAwareEntity {
     this.modeNotation = Objects.requireNonNull(modeNotation, "modeNotation");
     this.baseMoyenne = base(baseMoyenne);
     ReglesNotation.verifier(modeNotation, this.baseMoyenne);
+    // Élémentaire : maître unique, pas d'emploi du temps par matière.
+    this.modeAppel = code == CodeCycle.ELEMENTAIRE ? ModeAppel.DEMI_JOURNEE : ModeAppel.SEANCE;
   }
 
   public static Cycle creer(
@@ -71,6 +88,33 @@ public class Cycle extends TenantAwareEntity {
     this.modeNotation = Objects.requireNonNull(modeNotation, "modeNotation");
     this.baseMoyenne = base(baseMoyenne);
     ReglesNotation.verifier(modeNotation, this.baseMoyenne);
+  }
+
+  /**
+   * Règle l'appel du cycle. L'heure de séparation du matin et de l'après-midi est comprise entre 10
+   * h et 16 h, au quart d'heure.
+   */
+  public void reglerAppel(ModeAppel mode, LocalTime separation) {
+    LocalTime s = Objects.requireNonNullElse(separation, SEPARATION_PAR_DEFAUT);
+    if (s.isBefore(SEPARATION_MIN)
+        || s.isAfter(SEPARATION_MAX)
+        || s.getMinute() % 15 != 0
+        || s.getSecond() != 0
+        || s.getNano() != 0) {
+      throw Verif.invalide(
+          "SEPARATION_INVALIDE",
+          "Le matin et l'après-midi se séparent entre 10 h et 16 h, au quart d'heure.");
+    }
+    this.modeAppel = Objects.requireNonNull(mode, "mode");
+    this.separationDemiJournee = s;
+  }
+
+  public ModeAppel getModeAppel() {
+    return modeAppel;
+  }
+
+  public LocalTime getSeparationDemiJournee() {
+    return separationDemiJournee;
   }
 
   /** Vrai si les paramètres de notation et de découpage demandés sont ceux déjà en place. */

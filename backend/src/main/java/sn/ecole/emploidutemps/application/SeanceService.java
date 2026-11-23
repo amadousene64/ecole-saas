@@ -1,0 +1,489 @@
+package sn.ecole.emploidutemps.application;
+
+import java.time.Clock;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import sn.ecole.emploidutemps.SeancesAnnulees;
+import sn.ecole.emploidutemps.domain.CauseAnnulation;
+import sn.ecole.emploidutemps.domain.JourNonTravaille;
+import sn.ecole.emploidutemps.domain.JourNonTravailleRepository;
+import sn.ecole.emploidutemps.domain.Regles;
+import sn.ecole.emploidutemps.domain.Seance;
+import sn.ecole.emploidutemps.domain.SeanceRepository;
+import sn.ecole.etablissement.CodeCycle;
+import sn.ecole.etablissement.ReferentielScolaire;
+import sn.ecole.etablissement.ReferentielScolaire.AnneeEnCours;
+import sn.ecole.etablissement.ReferentielScolaire.ClasseScolaire;
+import sn.ecole.etablissement.ReferentielScolaire.MatiereScolaire;
+import sn.ecole.etablissement.ReferentielScolaire.SalleScolaire;
+import sn.ecole.personnel.AffectationsScolaires;
+import sn.ecole.personnel.AffectationsScolaires.Enseignants;
+import sn.ecole.shared.application.AppartenanceService;
+import sn.ecole.shared.application.JournalAudit;
+import sn.ecole.shared.application.PerimetreScolaire;
+import sn.ecole.shared.domain.ContexteTenant;
+import sn.ecole.shared.domain.RoleEcole;
+
+/**
+ * Séances d'une journée : lecture (générées à la première lecture), annulation, rétablissement,
+ * remplaçant, annulation en masse et jour non travaillé. Chaque écriture est journalisée ; chaque
+ * annulation publie {@link SeancesAnnulees}.
+ */
+@Service
+@Transactional
+public class SeanceService {
+
+  /** Portée d'une annulation en masse. */
+  public enum Portee {
+    ECOLE,
+    CYCLE,
+    ENSEIGNANT,
+    CLASSE
+  }
+
+  /**
+   * Séance et ses libellés. {@code enseignantId} : l'enseignant qui fait l'appel (le remplaçant
+   * s'il y en a un). {@code cause} et {@code motif} : nuls pour l'enseignant, qui voit seulement «
+   * annulée ».
+   */
+  public record VueSeance(
+      Seance seance,
+      String classe,
+      CodeCycle codeCycle,
+      String matiere,
+      String salle,
+      UUID enseignantPrevuId,
+      UUID enseignantId,
+      String enseignant,
+      CauseAnnulation cause,
+      String motif) {}
+
+  private final SeanceRepository seances;
+  private final JourNonTravailleRepository joursNonTravailles;
+  private final GenerateurSeances generateur;
+  private final ReferentielScolaire referentiel;
+  private final AffectationsScolaires affectations;
+  private final AppartenanceService appartenances;
+  private final PerimetreScolaire perimetre;
+  private final JournalAudit journal;
+  private final ApplicationEventPublisher publication;
+  private final Clock horloge;
+
+  public SeanceService(
+      SeanceRepository seances,
+      JourNonTravailleRepository joursNonTravailles,
+      GenerateurSeances generateur,
+      ReferentielScolaire referentiel,
+      AffectationsScolaires affectations,
+      AppartenanceService appartenances,
+      PerimetreScolaire perimetre,
+      JournalAudit journal,
+      ApplicationEventPublisher publication,
+      Clock horloge) {
+    this.seances = seances;
+    this.joursNonTravailles = joursNonTravailles;
+    this.generateur = generateur;
+    this.referentiel = referentiel;
+    this.affectations = affectations;
+    this.appartenances = appartenances;
+    this.perimetre = perimetre;
+    this.journal = journal;
+    this.publication = publication;
+    this.horloge = horloge;
+  }
+
+  /**
+   * Séances de la journée (aujourd'hui par défaut), limitées au périmètre (le surveillant : les
+   * classes de ses cycles), filtrées par classe ou par cycle. Vide hors de l'année en cours.
+   */
+  @PreAuthorize(Droits.LECTURE_SEANCES)
+  public List<VueSeance> duJour(LocalDate date, UUID classeId, CodeCycle cycle) {
+    LocalDate jour = date != null ? date : generateur.aujourdhui();
+    if (classeId != null) {
+      perimetre.exigerClasse(classeId);
+    }
+    generateur.garantir(jour);
+    List<Seance> liste = seances.findByDateOrderByDebutAsc(jour);
+    Set<UUID> visibles =
+        perimetre.filtrer(liste.stream().map(Seance::getClasseId).distinct().toList());
+    Map<UUID, ClasseScolaire> classes = classes(jour);
+    List<Seance> retenues =
+        liste.stream()
+            .filter(s -> visibles.contains(s.getClasseId()))
+            .filter(s -> classeId == null || classeId.equals(s.getClasseId()))
+            .filter(
+                s ->
+                    cycle == null
+                        || (classes.containsKey(s.getClasseId())
+                            && classes.get(s.getClasseId()).codeCycle() == cycle))
+            .toList();
+    return vues(retenues, jour, classes, true);
+  }
+
+  /**
+   * Mes séances de la journée : celles que j'enseigne sans remplaçant, et celles où je remplace.
+   */
+  @PreAuthorize(Droits.ENSEIGNANT)
+  public List<VueSeance> miennes(LocalDate date) {
+    LocalDate jour = date != null ? date : generateur.aujourdhui();
+    generateur.garantir(jour);
+    UUID moi = Erreurs.utilisateurCourant();
+    Enseignants enseignants = affectations.enseignantsLe(jour);
+    List<Seance> mes =
+        seances.findByDateOrderByDebutAsc(jour).stream()
+            .filter(s -> moi.equals(enseignantEffectif(s, enseignants)))
+            .toList();
+    return vues(mes, jour, classes(jour), false);
+  }
+
+  /**
+   * Annule une séance. Direction et censeur : une séance du jour ou à venir, motif obligatoire.
+   * Surveillant : une séance du jour de ses cycles, pour absence de l'enseignant seulement.
+   */
+  @PreAuthorize(Droits.ANNULATION)
+  public VueSeance annuler(UUID id, int version, CauseAnnulation cause, String motif) {
+    Seance s = charger(id);
+    Erreurs.verifierVersion(version, s);
+    LocalDate aujourdhui = generateur.aujourdhui();
+    boolean gestion = aRole(RoleEcole.DIRECTEUR) || aRole(RoleEcole.CENSEUR);
+    CauseAnnulation retenue;
+    String motifRetenu;
+    if (gestion) {
+      retenue = cause == null ? CauseAnnulation.AUTRE : cause;
+      if (retenue != CauseAnnulation.ABSENCE_ENSEIGNANT && retenue != CauseAnnulation.AUTRE) {
+        throw Erreurs.invalide(
+            "CAUSE_INVALIDE",
+            "Pour une annulation en masse ou un jour non travaillé, utilisez l'action dédiée.");
+      }
+      if (s.getDate().isBefore(aujourdhui)) {
+        throw Erreurs.conflit("SEANCE_PASSEE", "Une séance passée ne s'annule plus.");
+      }
+      motifRetenu = motif;
+    } else {
+      // Surveillant : la séance du jour, l'absence de l'enseignant, rien d'autre.
+      if (cause != null && cause != CauseAnnulation.ABSENCE_ENSEIGNANT) {
+        throw Erreurs.invalide(
+            "CAUSE_INVALIDE", "Le surveillant annule une séance pour absence de l'enseignant.");
+      }
+      if (!s.getDate().equals(aujourdhui)) {
+        throw Erreurs.conflit(
+            "SEANCE_HORS_JOUR", "Le surveillant annule seulement une séance du jour.");
+      }
+      retenue = CauseAnnulation.ABSENCE_ENSEIGNANT;
+      motifRetenu = motif == null || motif.isBlank() ? "Absence de l'enseignant" : motif;
+    }
+    s.annuler(retenue, motifRetenu);
+    seances.save(s);
+    journal.consigner(
+        "SEANCE_ANNULEE",
+        "Seance",
+        id,
+        Map.of("date", s.getDate().toString(), "classe", s.getClasseId(), "cause", retenue));
+    publication.publishEvent(new SeancesAnnulees(s.getDate(), List.of(id), false));
+    return vue(s);
+  }
+
+  /** Rétablit une séance annulée qui n'a pas commencé (jamais celles d'un jour non travaillé). */
+  @PreAuthorize(Droits.GESTION)
+  public VueSeance retablir(UUID id, int version) {
+    Seance s = charger(id);
+    Erreurs.verifierVersion(version, s);
+    if (s.aCommenceA(LocalDateTime.now(horloge))) {
+      throw Erreurs.conflit("SEANCE_COMMENCEE", "Cette séance a commencé : elle reste annulée.");
+    }
+    s.retablir();
+    seances.save(s);
+    journal.consigner(
+        "SEANCE_RETABLIE",
+        "Seance",
+        id,
+        Map.of("date", s.getDate().toString(), "classe", s.getClasseId()));
+    return vue(s);
+  }
+
+  /**
+   * Désigne le remplaçant d'une séance du jour ou à venir : un enseignant de l'école, libre à cette
+   * heure-là. Il fait l'appel de cette séance seulement.
+   */
+  @PreAuthorize(Droits.GESTION)
+  public VueSeance designerRemplacant(UUID id, int version, UUID remplacant) {
+    Seance s = charger(id);
+    Erreurs.verifierVersion(version, s);
+    if (s.estTermineeA(LocalDateTime.now(horloge))) {
+      throw Erreurs.conflit("SEANCE_TERMINEE", "Cette séance est terminée.");
+    }
+    if (remplacant == null
+        || !appartenances
+            .rolesPour(ContexteTenant.exiger(), remplacant)
+            .contains(RoleEcole.ENSEIGNANT)) {
+      throw Erreurs.invalide("ROLE_REQUIS", "Cette personne n'est pas enseignante dans l'école.");
+    }
+    Enseignants enseignants = affectations.enseignantsLe(s.getDate());
+    if (remplacant.equals(enseignantPrevu(s, enseignants))) {
+      throw Erreurs.invalide(
+          "REMPLACANT_INVALIDE", "C'est déjà l'enseignant prévu pour cette séance.");
+    }
+    generateur.garantir(s.getDate());
+    boolean occupe =
+        seances.findByDateOrderByDebutAsc(s.getDate()).stream()
+            .filter(autre -> !autre.getId().equals(s.getId()) && autre.estPrevue())
+            .filter(s::chevauche)
+            .anyMatch(autre -> remplacant.equals(enseignantEffectif(autre, enseignants)));
+    if (occupe) {
+      throw Erreurs.conflit("REMPLACANT_OCCUPE", "Ce remplaçant a déjà un cours au même moment.");
+    }
+    s.designerRemplacant(remplacant);
+    seances.save(s);
+    journal.consigner(
+        "SEANCE_REMPLACANT",
+        "Seance",
+        id,
+        Map.of(
+            "date", s.getDate().toString(), "classe", s.getClasseId(), "remplacant", remplacant));
+    return vue(s);
+  }
+
+  @PreAuthorize(Droits.GESTION)
+  public VueSeance retirerRemplacant(UUID id, int version) {
+    Seance s = charger(id);
+    Erreurs.verifierVersion(version, s);
+    if (s.getRemplacantId() == null) {
+      return vue(s);
+    }
+    s.retirerRemplacant();
+    seances.save(s);
+    journal.consigner(
+        "SEANCE_REMPLACANT_RETIRE",
+        "Seance",
+        id,
+        Map.of("date", s.getDate().toString(), "classe", s.getClasseId()));
+    return vue(s);
+  }
+
+  /**
+   * Annule les séances prévues d'une journée (aujourd'hui ou plus tard) pour toute l'école, un
+   * cycle, un enseignant ou une classe. Renvoie le nombre de séances annulées.
+   */
+  @PreAuthorize(Droits.GESTION)
+  public int annulerEnMasse(
+      LocalDate date,
+      Portee portee,
+      CodeCycle cycle,
+      UUID enseignantId,
+      UUID classeId,
+      String motif) {
+    Objects.requireNonNull(portee, "portee");
+    String motifPropre = Regles.motif(motif);
+    AnneeEnCours annee = journeeAVenir(date);
+    Object cible =
+        switch (portee) {
+          case ECOLE -> "ECOLE";
+          case CYCLE -> exiger(cycle, "le cycle");
+          case ENSEIGNANT -> exiger(enseignantId, "l'enseignant");
+          case CLASSE -> exiger(classeId, "la classe");
+        };
+    generateur.garantir(date);
+    Map<UUID, ClasseScolaire> classes = new HashMap<>();
+    referentiel.classes(annee.id()).forEach(c -> classes.put(c.id(), c));
+    Enseignants enseignants = affectations.enseignantsLe(date);
+    List<UUID> annulees = new ArrayList<>();
+    for (Seance s : seances.findByDateOrderByDebutAsc(date)) {
+      if (!s.estPrevue()) {
+        continue;
+      }
+      boolean concernee =
+          switch (portee) {
+            case ECOLE -> true;
+            case CYCLE ->
+                classes.containsKey(s.getClasseId())
+                    && classes.get(s.getClasseId()).codeCycle() == cycle;
+            case ENSEIGNANT -> enseignantId.equals(enseignantEffectif(s, enseignants));
+            case CLASSE -> classeId.equals(s.getClasseId());
+          };
+      if (concernee) {
+        s.annuler(CauseAnnulation.ANNULATION_GROUPEE, motifPropre);
+        seances.save(s);
+        annulees.add(s.getId());
+      }
+    }
+    Map<String, Object> details = new LinkedHashMap<>();
+    details.put("date", date.toString());
+    details.put("portee", portee);
+    details.put("cible", cible);
+    details.put("nombre", annulees.size());
+    journal.consigner("SEANCES_ANNULEES", "Tenant", ContexteTenant.exiger(), details);
+    if (!annulees.isEmpty()) {
+      publication.publishEvent(new SeancesAnnulees(date, annulees, false));
+    }
+    return annulees.size();
+  }
+
+  /**
+   * Déclare la journée non travaillée (fête décrétée au dernier moment), utilisable le jour même :
+   * toutes ses séances sont annulées, même avec un appel déjà fait (l'appel neutralise alors les
+   * absences saisies et n'envoie aucune notification), et aucune n'y est plus générée.
+   */
+  @PreAuthorize(Droits.GESTION)
+  public int declarerJourNonTravaille(LocalDate date, String motif) {
+    String motifPropre = Regles.motif(motif);
+    journeeAVenir(date);
+    if (joursNonTravailles.existsByDate(date)) {
+      throw Erreurs.conflit("JOUR_DEJA_DECLARE", "Cette journée est déjà déclarée non travaillée.");
+    }
+    // Les séances d'abord (journée pas encore générée), puis la marque qui en bloque de nouvelles.
+    generateur.garantir(date);
+    JourNonTravaille jour = joursNonTravailles.save(JourNonTravaille.declarer(date, motifPropre));
+    List<UUID> annulees = new ArrayList<>();
+    for (Seance s : seances.findByDateOrderByDebutAsc(date)) {
+      s.annuler(CauseAnnulation.JOUR_NON_TRAVAILLE, motifPropre);
+      seances.save(s);
+      annulees.add(s.getId());
+    }
+    journal.consigner(
+        "JOUR_NON_TRAVAILLE",
+        "JourNonTravaille",
+        jour.getId(),
+        Map.of("date", date.toString(), "seances", annulees.size()));
+    publication.publishEvent(new SeancesAnnulees(date, annulees, true));
+    return annulees.size();
+  }
+
+  /** Jours déclarés non travaillés de l'année en cours. */
+  @PreAuthorize(Droits.LECTURE_SEANCES)
+  @Transactional(readOnly = true)
+  public List<JourNonTravaille> joursNonTravailles() {
+    return referentiel
+        .anneeEnCours()
+        .map(a -> joursNonTravailles.findByDateBetweenOrderByDate(a.dateDebut(), a.dateFin()))
+        .orElse(List.of());
+  }
+
+  // ---
+
+  /** Aujourd'hui ou plus tard, dans l'année en cours. */
+  private AnneeEnCours journeeAVenir(LocalDate date) {
+    if (date == null) {
+      throw Erreurs.invalide("DATE_REQUISE", "Choisissez la journée.");
+    }
+    if (date.isBefore(generateur.aujourdhui())) {
+      throw Erreurs.conflit("JOURNEE_PASSEE", "Une journée passée ne se modifie plus.");
+    }
+    return generateur
+        .anneeDe(date)
+        .orElseThrow(
+            () -> Erreurs.invalide("HORS_ANNEE", "Cette date n'est pas dans l'année en cours."));
+  }
+
+  private static Object exiger(Object valeur, String quoi) {
+    if (valeur == null) {
+      throw Erreurs.invalide("CIBLE_REQUISE", "Choisissez " + quoi + ".");
+    }
+    return valeur;
+  }
+
+  /**
+   * La séance, si l'utilisateur voit sa classe. Hors de toute l'école (surveillant), même refus
+   * pour une séance inconnue ou hors périmètre.
+   */
+  private Seance charger(UUID id) {
+    Optional<Seance> s = seances.findById(id);
+    if (!perimetre.toutLEcole() && (s.isEmpty() || !perimetre.voitClasse(s.get().getClasseId()))) {
+      throw PerimetreScolaire.horsPerimetre();
+    }
+    return s.orElseThrow(() -> Erreurs.introuvable("SEANCE_INTROUVABLE", "Séance introuvable."));
+  }
+
+  private static boolean aRole(RoleEcole role) {
+    return org.springframework.security.core.context.SecurityContextHolder.getContext()
+        .getAuthentication()
+        .getAuthorities()
+        .stream()
+        .anyMatch(a -> ("ROLE_" + role.name()).equals(a.getAuthority()));
+  }
+
+  /** L'enseignant affecté : la matière dans la classe, ou le maître titulaire (demi-journée). */
+  static UUID enseignantPrevu(Seance s, Enseignants enseignants) {
+    return s.getMatiereId() != null
+        ? enseignants.deLaMatiere(s.getClasseId(), s.getMatiereId()).orElse(null)
+        : enseignants.titulaire(s.getClasseId()).orElse(null);
+  }
+
+  /** Celui qui fait l'appel : le remplaçant s'il y en a un, sinon l'enseignant affecté. */
+  static UUID enseignantEffectif(Seance s, Enseignants enseignants) {
+    return s.getRemplacantId() != null ? s.getRemplacantId() : enseignantPrevu(s, enseignants);
+  }
+
+  private Map<UUID, ClasseScolaire> classes(LocalDate jour) {
+    Map<UUID, ClasseScolaire> classes = new HashMap<>();
+    generateur
+        .anneeDe(jour)
+        .ifPresent(a -> referentiel.classes(a.id()).forEach(c -> classes.put(c.id(), c)));
+    return classes;
+  }
+
+  private VueSeance vue(Seance s) {
+    Map<UUID, ClasseScolaire> classes = new HashMap<>();
+    referentiel.classes(s.getAnneeId()).forEach(c -> classes.put(c.id(), c));
+    return vues(List.of(s), s.getDate(), classes, true).getFirst();
+  }
+
+  private List<VueSeance> vues(
+      List<Seance> liste, LocalDate jour, Map<UUID, ClasseScolaire> classes, boolean motifs) {
+    if (liste.isEmpty()) {
+      return List.of();
+    }
+    Enseignants enseignants = affectations.enseignantsLe(jour);
+    Map<UUID, String> matieres = new HashMap<>();
+    referentiel.matieres().forEach((MatiereScolaire m) -> matieres.put(m.id(), m.libelle()));
+    Map<UUID, String> salles = new HashMap<>();
+    referentiel.salles().forEach((SalleScolaire s) -> salles.put(s.id(), s.nom()));
+    Set<UUID> personnes = new HashSet<>();
+    liste.forEach(
+        s -> {
+          UUID e = enseignantEffectif(s, enseignants);
+          if (e != null) {
+            personnes.add(e);
+          }
+        });
+    Map<UUID, String> noms = affectations.noms(personnes);
+    List<VueSeance> vues = new ArrayList<>();
+    for (Seance s : liste) {
+      ClasseScolaire classe = classes.get(s.getClasseId());
+      UUID salle =
+          s.getSalleId() != null ? s.getSalleId() : classe == null ? null : classe.salleId();
+      UUID effectif = enseignantEffectif(s, enseignants);
+      vues.add(
+          new VueSeance(
+              s,
+              classe == null ? null : classe.nom(),
+              classe == null ? null : classe.codeCycle(),
+              s.getMatiereId() == null ? null : matieres.get(s.getMatiereId()),
+              salle == null ? null : salles.get(salle),
+              enseignantPrevu(s, enseignants),
+              effectif,
+              effectif == null ? null : noms.get(effectif),
+              motifs ? s.getCauseAnnulation() : null,
+              motifs ? s.getMotifAnnulation() : null));
+    }
+    vues.sort(
+        Comparator.comparing((VueSeance v) -> v.seance().getDebut())
+            .thenComparing(v -> Objects.toString(v.classe(), ""))
+            .thenComparing(v -> Objects.toString(v.seance().getGroupe(), "")));
+    return vues;
+  }
+}

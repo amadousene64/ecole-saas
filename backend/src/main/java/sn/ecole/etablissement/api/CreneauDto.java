@@ -15,4 +15,5 @@ public record CreneauDto(
     LocalTime fin,
     Set<DayOfWeek> jours,
     TypeCreneau type,
-    String libelle) {}
+    String libelle,
+    boolean actif) {}

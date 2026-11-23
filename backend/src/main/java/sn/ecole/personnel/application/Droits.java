@@ -6,6 +6,10 @@ final class Droits {
   /** Affectations et annuaire du personnel : la direction et le censeur. */
   static final String GESTION = "hasAnyRole('DIRECTEUR','CENSEUR')";
 
+  /** Le personnel qui enseigne ou encadre : lectures des affectations par les autres modules. */
+  static final String LECTURE_EQUIPE =
+      "hasAnyRole('DIRECTEUR','CENSEUR','SECRETARIAT','SURVEILLANT','ENSEIGNANT')";
+
   /** Ses propres affectations en cours (« Mes classes »). */
   static final String MES_AFFECTATIONS = "hasAnyRole('ENSEIGNANT','SURVEILLANT')";
 

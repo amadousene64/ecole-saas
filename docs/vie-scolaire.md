@@ -166,11 +166,14 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   La génération fait `INSERT … ON CONFLICT DO NOTHING`, sous la marque « journée générée »
   (une ligne par école et par date). Deux requêtes simultanées donnent une seule séance, sans
   erreur.
-- **Moment de génération** :
-  - une tâche planifiée à 5 h (heure de Dakar) génère le jour même, et rattrape au plus les
-    7 jours précédents s'ils ont été manqués ;
-  - sinon, la première lecture des séances d'une date de l'année ;
-  - une annulation ou un remplacement à l'avance génèrent aussi leur journée.
+- **Moment de génération** : la première lecture des séances d'une date de l'année (jours passés
+  compris), ou une annulation, un remplacement, un jour non travaillé sur cette date. La génération
+  est déterministe (versions de semaine type et affectations datées) : une journée passée se
+  génère à l'identique à sa première lecture.
+  - **Écart au plan** : pas de tâche planifiée à 5 h. Une tâche sans utilisateur ne passe pas les
+    `@PreAuthorize` des lectures du référentiel, et il n'existe pas encore de contexte de
+    sécurité « système » ; à créer (avec revue de sécurité) si les statistiques (PR 11) ont
+    besoin des journées sans lecture.
 - **Jours sans séance** : hors des dates de l'année, jour férié ou de vacances, jour absent des
   créneaux de la grille, jour déclaré non travaillé.
 - **Calendrier modifié** (férié ou vacances ajoutés, modifiés ou retirés) : sur les journées déjà

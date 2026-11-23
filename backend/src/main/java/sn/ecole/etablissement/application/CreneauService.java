@@ -10,11 +10,13 @@ import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.ecole.etablissement.VerificateurUtilisationCreneau;
 import sn.ecole.etablissement.domain.Creneau;
 import sn.ecole.etablissement.domain.CreneauRepository;
 import sn.ecole.etablissement.domain.CycleRepository;
 import sn.ecole.etablissement.domain.TypeCreneau;
 import sn.ecole.shared.application.JournalAudit;
+import sn.ecole.shared.domain.ErreurMetier;
 
 /**
  * Grille horaire de chaque cycle : créneaux de cours et de pause, sans chevauchement un même jour.
@@ -31,16 +33,35 @@ public class CreneauService {
       LocalTime fin,
       Collection<DayOfWeek> jours,
       TypeCreneau type,
-      String libelle) {}
+      String libelle,
+      boolean actif) {
+
+    public Saisie(
+        LocalTime debut,
+        LocalTime fin,
+        Collection<DayOfWeek> jours,
+        TypeCreneau type,
+        String libelle) {
+      this(debut, fin, jours, type, libelle, true);
+    }
+  }
 
   private final CreneauRepository creneaux;
   private final CycleRepository cycles;
   private final JournalAudit journal;
   private final Clock horloge;
 
+  /** Modules qui placent des données sur un créneau (emploi du temps). */
+  private final List<VerificateurUtilisationCreneau> verificateurs;
+
   public CreneauService(
-      CreneauRepository creneaux, CycleRepository cycles, JournalAudit journal, Clock horloge) {
+      CreneauRepository creneaux,
+      CycleRepository cycles,
+      JournalAudit journal,
+      Clock horloge,
+      List<VerificateurUtilisationCreneau> verificateurs) {
     this.horloge = horloge;
+    this.verificateurs = List.copyOf(verificateurs);
     this.creneaux = creneaux;
     this.cycles = cycles;
     this.journal = journal;
@@ -70,7 +91,11 @@ public class CreneauService {
     Erreurs.verifierVersion(version, creneau);
     verrouillerCycle(creneau.getCycleId());
     Map<String, Object> avant = resume(creneau);
+    if (!creneau.memeHoraire(s.debut(), s.fin(), s.jours(), s.type()) && utilise(id)) {
+      throw creneauUtilise();
+    }
     creneau.modifier(s.debut(), s.fin(), s.jours(), s.type(), s.libelle());
+    creneau.activer(s.actif());
     verifierSansChevauchement(creneau);
     Creneau modifie = creneaux.save(creneau);
     journal.consigner(
@@ -84,6 +109,9 @@ public class CreneauService {
   @PreAuthorize(Droits.PEDAGOGIE)
   public void supprimer(UUID id) {
     Creneau creneau = charger(id);
+    if (utilise(id)) {
+      throw creneauUtilise();
+    }
     creneau.supprimer(horloge.instant());
     creneaux.save(creneau);
     journal.consigner("CRENEAU_SUPPRIME", "Creneau", id, resume(creneau));
@@ -114,8 +142,21 @@ public class CreneauService {
     return copies;
   }
 
+  private boolean utilise(UUID creneauId) {
+    return verificateurs.stream().anyMatch(v -> v.creneauUtilise(creneauId));
+  }
+
+  private static ErreurMetier creneauUtilise() {
+    return Erreurs.conflit(
+        "CRENEAU_UTILISE",
+        "Ce créneau est utilisé par l'emploi du temps : désactivez-le, ou créez un nouveau créneau"
+            + " pour un autre horaire.");
+  }
+
   private static Map<String, Object> resume(Creneau c) {
     return Map.of(
+        "actif",
+        c.isActif(),
         "cycle",
         c.getCycleId(),
         "debut",

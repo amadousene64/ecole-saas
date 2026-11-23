@@ -36,6 +36,24 @@ class CycleController {
   }
 
   @PutMapping(
+      path = "/{id}/appel",
+      consumes = MediaType.APPLICATION_JSON_VALUE,
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  @Operation(
+      summary =
+          "Mode d'appel du cycle (demi-journée ou séance) et heure de séparation du matin et de"
+              + " l'après-midi (directeur ; If-Match : version lue)")
+  ResponseEntity<CycleDto> reglerAppel(
+      @PathVariable UUID id,
+      @RequestHeader("If-Match") String ifMatch,
+      @Valid @RequestBody ReglageAppelRequete requete) {
+    Cycle cycle =
+        service.reglerAppel(
+            id, Reponses.version(ifMatch), requete.modeAppel(), requete.separationDemiJournee());
+    return Reponses.ok(mapper.versDto(cycle), cycle.getVersion());
+  }
+
+  @PutMapping(
       path = "/{id}",
       consumes = MediaType.APPLICATION_JSON_VALUE,
       produces = MediaType.APPLICATION_JSON_VALUE)

@@ -37,6 +37,7 @@ class DroitsServeurTest {
 
   private static final List<String> PAQUETS =
       List.of(
+          "sn.ecole.emploidutemps.application",
           "sn.ecole.etablissement.application",
           "sn.ecole.inscription.application",
           "sn.ecole.personnel.application",

@@ -81,7 +81,7 @@ public abstract class TestEtablissement extends TestIntegration {
     superUtilisateur()
         .execute(
             """
-            TRUNCATE ecole.affectation, ecole.membre_personnel, ecole.classe_option, ecole.option_enseignement, ecole.parametres_niveau_annee, ecole.parametres_cycle_annee, ecole.classe, ecole.salle, ecole.evenement_calendrier, ecole.periode,
+            TRUNCATE ecole.seance, ecole.cours_type, ecole.semaine_type, ecole.journee_seances, ecole.jour_non_travaille, ecole.affectation, ecole.membre_personnel, ecole.classe_option, ecole.option_enseignement, ecole.parametres_niveau_annee, ecole.parametres_cycle_annee, ecole.classe, ecole.salle, ecole.evenement_calendrier, ecole.periode,
               ecole.annee_scolaire, ecole.niveau_serie, ecole.niveau, ecole.serie, ecole.creneau, ecole.matiere, ecole.cycle,
               ecole.etablissement_image, ecole.etablissement CASCADE""");
     stockage.vider();

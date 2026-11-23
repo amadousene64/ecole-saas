@@ -39,7 +39,12 @@ class IsolementBaseTest extends TestEtablissement {
           "matiere",
           "creneau",
           "affectation",
-          "membre_personnel");
+          "membre_personnel",
+          "semaine_type",
+          "cours_type",
+          "seance",
+          "journee_seances",
+          "jour_non_travaille");
 
   private UUID anneeA;
   private UUID anneeB;
@@ -107,6 +112,42 @@ class IsolementBaseTest extends TestEtablissement {
                   + " VALUES (gen_random_uuid(), ?, ?, now())",
               membre.getKey(),
               membre.getValue());
+    }
+    // Emploi du temps : une version, un cours, une séance, une journée générée, un jour chômé.
+    for (UUID ecole : List.of(A, B)) {
+      superUtilisateur()
+          .update(
+              """
+              WITH c AS (SELECT id, annee_id FROM ecole.classe WHERE tenant_id = ? LIMIT 1),
+                   cr AS (SELECT id FROM ecole.creneau WHERE tenant_id = ? LIMIT 1),
+                   m AS (SELECT id FROM ecole.matiere WHERE tenant_id = ? LIMIT 1),
+                   s AS (INSERT INTO ecole.semaine_type (id, tenant_id, annee_id, classe_id, valable_du)
+                         SELECT gen_random_uuid(), ?, c.annee_id, c.id, DATE '2026-10-05' FROM c
+                         RETURNING id),
+                   ct AS (INSERT INTO ecole.cours_type
+                            (id, tenant_id, semaine_type_id, jour, creneau_id, matiere_id)
+                          SELECT gen_random_uuid(), ?, s.id, 1, cr.id, m.id FROM s, cr, m)
+              INSERT INTO ecole.seance (id, tenant_id, annee_id, classe_id, date, debut, fin,
+                                        creneau_id, matiere_id)
+              SELECT gen_random_uuid(), ?, c.annee_id, c.id, DATE '2026-11-02', TIME '08:00',
+                     TIME '10:00', cr.id, m.id
+              FROM c, cr, m""",
+              ecole,
+              ecole,
+              ecole,
+              ecole,
+              ecole,
+              ecole);
+      superUtilisateur()
+          .update(
+              "INSERT INTO ecole.journee_seances (id, tenant_id, date)"
+                  + " VALUES (gen_random_uuid(), ?, DATE '2026-11-02')",
+              ecole);
+      superUtilisateur()
+          .update(
+              "INSERT INTO ecole.jour_non_travaille (id, tenant_id, date, motif)"
+                  + " VALUES (gen_random_uuid(), ?, DATE '2026-11-03', 'Fête')",
+              ecole);
     }
     televerser(DIRECTEUR_A, A, "LOGO", png(32, 32), "a.png");
     televerser(DIRECTEUR_B, B, "LOGO", png(32, 32), "b.png");

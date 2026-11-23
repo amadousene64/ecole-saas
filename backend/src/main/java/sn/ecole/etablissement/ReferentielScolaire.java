@@ -1,6 +1,8 @@
 package sn.ecole.etablissement;
 
+import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -72,6 +74,46 @@ public interface ReferentielScolaire {
 
   record AnneeEtCycle(UUID anneeId, CodeCycle codeCycle) {}
 
+  /** Cycles de l'école et leur réglage d'appel, par code. Réservé au personnel. */
+  List<CycleScolaire> cycles();
+
+  record CycleScolaire(
+      UUID id, CodeCycle code, String libelle, ModeAppel modeAppel, LocalTime separation) {}
+
+  /** Créneaux de la grille de tous les cycles, actifs ou non, par heure. Réservé au personnel. */
+  List<CreneauScolaire> creneaux();
+
+  /** {@code cours} : créneau de cours (sinon pause). */
+  record CreneauScolaire(
+      UUID id,
+      UUID cycleId,
+      LocalTime debut,
+      LocalTime fin,
+      Set<DayOfWeek> jours,
+      boolean cours,
+      boolean actif,
+      String libelle) {
+
+    public CreneauScolaire {
+      jours = Set.copyOf(jours);
+    }
+  }
+
+  /** Salles de l'école, par nom, actives ou non. Réservé au personnel. */
+  List<SalleScolaire> salles();
+
+  record SalleScolaire(UUID id, String nom, boolean actif) {}
+
+  /** Jours fériés et vacances de l'année, par date (bornes incluses). Réservé au personnel. */
+  List<PeriodeChomee> joursChomes(UUID anneeId);
+
+  record PeriodeChomee(LocalDate debut, LocalDate fin, String libelle) {
+
+    public boolean contient(LocalDate jour) {
+      return !jour.isBefore(debut) && !jour.isAfter(fin);
+    }
+  }
+
   /** Matières de l'école, dans l'ordre d'affichage, actives ou non. Réservé au personnel. */
   List<MatiereScolaire> matieres();
 
@@ -93,7 +135,8 @@ public interface ReferentielScolaire {
       CodeCycle codeCycle,
       String nom,
       int capacite,
-      List<OptionScolaire> options) {
+      List<OptionScolaire> options,
+      UUID salleId) {
 
     public ClasseScolaire {
       options = List.copyOf(options);

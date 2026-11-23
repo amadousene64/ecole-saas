@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.ecole.etablissement.CodeCycle;
+import sn.ecole.etablissement.VerificateurUtilisationMatiere;
 import sn.ecole.etablissement.domain.Matiere;
 import sn.ecole.etablissement.domain.MatiereRepository;
 import sn.ecole.etablissement.domain.ModeleSenegalais;
@@ -18,8 +19,8 @@ import sn.ecole.shared.application.JournalAudit;
 
 /**
  * Matières de l'école, dans l'ordre d'affichage. Une matière qui ne sert plus se désactive ; la
- * suppression (logique) sera refusée quand des affectations ou un emploi du temps l'utiliseront.
- * Chaque création, modification ou suppression est tracée dans le journal d'audit.
+ * suppression (logique) est refusée dès qu'une affectation ou un emploi du temps l'utilise. Chaque
+ * création, modification ou suppression est tracée dans le journal d'audit.
  */
 @Service
 @Transactional
@@ -33,8 +34,16 @@ public class MatiereService {
   private final JournalAudit journal;
   private final Clock horloge;
 
-  public MatiereService(MatiereRepository matieres, JournalAudit journal, Clock horloge) {
+  /** Modules qui citent une matière (affectations, emploi du temps). */
+  private final List<VerificateurUtilisationMatiere> verificateurs;
+
+  public MatiereService(
+      MatiereRepository matieres,
+      JournalAudit journal,
+      Clock horloge,
+      List<VerificateurUtilisationMatiere> verificateurs) {
     this.horloge = horloge;
+    this.verificateurs = List.copyOf(verificateurs);
     this.matieres = matieres;
     this.journal = journal;
   }
@@ -74,6 +83,11 @@ public class MatiereService {
   @PreAuthorize(Droits.PEDAGOGIE)
   public void supprimer(UUID id) {
     Matiere matiere = charger(id);
+    if (verificateurs.stream().anyMatch(v -> v.matiereUtilisee(id))) {
+      throw Erreurs.conflit(
+          "MATIERE_UTILISEE",
+          "Cette matière est utilisée (affectations ou emploi du temps) : désactivez-la plutôt.");
+    }
     matiere.supprimer(horloge.instant());
     matieres.save(matiere);
     journal.consigner("MATIERE_SUPPRIMEE", "Matiere", id, resume(matiere));
