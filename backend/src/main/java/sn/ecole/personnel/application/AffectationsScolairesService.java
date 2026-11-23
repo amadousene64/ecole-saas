@@ -83,7 +83,9 @@ public class AffectationsScolairesService
       String id = utilisateur.toString();
       return "Compte …" + id.substring(id.length() - 4);
     }
-    return ((prenoms == null ? "" : prenoms) + " " + (nom == null ? "" : nom.toUpperCase(java.util.Locale.ROOT)))
+    return ((prenoms == null ? "" : prenoms)
+            + " "
+            + (nom == null ? "" : nom.toUpperCase(java.util.Locale.ROOT)))
         .strip();
   }
 }

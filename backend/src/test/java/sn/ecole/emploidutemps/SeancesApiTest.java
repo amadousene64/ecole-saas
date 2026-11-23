@@ -202,31 +202,45 @@ class SeancesApiTest extends TestEmploiDuTemps {
   void leSurveillantAnnuleUneSeanceDuJourDeSesCyclesPourAbsenceDeLEnseignant() throws Exception {
     emploiDuTempsDeLaSixiemeA();
     JsonNode s = seance(JOUR, sixiemeA, "10:00");
-    assertThat(annuler(SURVEILLANT_A, s, corps("cause", "AUTRE", "motif", "x")).code())
-        .isEqualTo("CAUSE_INVALIDE");
-    Reponse r = annuler(SURVEILLANT_A, s, corps());
+    // L'annulation générale (cause, motif, jour à venir) reste à la direction et au censeur.
+    assertThat(annuler(SURVEILLANT_A, s, corps("motif", "x")).code()).isEqualTo("ACCES_REFUSE");
+    Reponse r = absence(s);
     assertThat(r.statut()).as(r.corps().toString()).isEqualTo(200);
     assertThat(r.corps().path("cause").asText()).isEqualTo("ABSENCE_ENSEIGNANT");
     assertThat(r.corps().path("motif").asText()).isEqualTo("Absence de l'enseignant");
+    assertThat(absence(r.corps()).code()).isEqualTo("SEANCE_DEJA_ANNULEE");
 
-    assertThat(annuler(SURVEILLANT_A, seance(DEMAIN, sixiemeA, "08:00"), corps()).code())
-        .isEqualTo("SEANCE_HORS_JOUR");
+    assertThat(absence(seance(DEMAIN, sixiemeA, "08:00")).code()).isEqualTo("SEANCE_HORS_JOUR");
     // Le CI A n'est pas de ses cycles : même refus qu'une séance inconnue.
     JsonNode ci = seancesDe(DIRECTEUR_A, JOUR, ciA).getFirst();
-    Reponse horsCycle = annuler(SURVEILLANT_A, ci, corps());
+    Reponse horsCycle = absence(ci);
     Reponse inconnue =
         envoyer(
             HttpMethod.POST,
             SURVEILLANT_A,
-            "/api/v1/seances/" + UUID.randomUUID() + "/annulation",
+            "/api/v1/seances/" + UUID.randomUUID() + "/absence-enseignant",
             ci,
-            corps());
+            null);
     assertThat(horsCycle.code()).isEqualTo("HORS_PERIMETRE");
     assertThat(inconnue.statut() + inconnue.code() + inconnue.corps().path("detail"))
         .isEqualTo(horsCycle.statut() + horsCycle.code() + horsCycle.corps().path("detail"));
-    // Il ne voit que les séances de ses cycles.
-    assertThat(seances(SURVEILLANT_A, JOUR))
+    // Il ne voit que les séances de ses cycles, par son propre accès.
+    Reponse miennes = get(SURVEILLANT_A, A, "/api/v1/surveillance/seances");
+    assertThat(miennes.corps()).hasSize(2);
+    assertThat(miennes.corps())
         .allSatisfy(x -> assertThat(x.path("classeId").asText()).isEqualTo(sixiemeA.toString()));
+    assertThat(get(SURVEILLANT_A, A, "/api/v1/seances").code()).isEqualTo("ACCES_REFUSE");
+    assertThat(get(DIRECTEUR_A, A, "/api/v1/surveillance/seances").code())
+        .isEqualTo("ACCES_REFUSE");
+  }
+
+  private Reponse absence(JsonNode seance) throws Exception {
+    return envoyer(
+        HttpMethod.POST,
+        SURVEILLANT_A,
+        "/api/v1/seances/" + seance.path("id").asText() + "/absence-enseignant",
+        seance,
+        null);
   }
 
   @Test

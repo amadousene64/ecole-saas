@@ -5179,6 +5179,50 @@
         "tags" : [ "seance-controller" ]
       }
     },
+    "/api/v1/seances/{id}/absence-enseignant" : {
+      "post" : {
+        "operationId" : "seance_signalerAbsenceEnseignant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SeanceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Annule une séance du jour pour absence de l'enseignant (surveillant ; If-Match : version lue)",
+        "tags" : [ "seance-controller" ]
+      }
+    },
     "/api/v1/seances/{id}/annulation" : {
       "delete" : {
         "operationId" : "seance_retablir",
@@ -5567,6 +5611,46 @@
         },
         "summary" : "Tableau de bord de la direction (année en cours)",
         "tags" : [ "statistique-controller" ]
+      }
+    },
+    "/api/v1/surveillance/seances" : {
+      "get" : {
+        "operationId" : "seance_deMesCycles",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SeanceDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Séances d'une journée des classes de mes cycles (surveillant)",
+        "tags" : [ "seance-controller" ]
       }
     }
   },

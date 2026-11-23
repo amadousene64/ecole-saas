@@ -107,32 +107,16 @@ public class SeanceService {
     this.horloge = horloge;
   }
 
-  /**
-   * Séances de la journée (aujourd'hui par défaut), limitées au périmètre (le surveillant : les
-   * classes de ses cycles), filtrées par classe ou par cycle. Vide hors de l'année en cours.
-   */
-  @PreAuthorize(Droits.LECTURE_SEANCES)
+  /** Séances de la journée (aujourd'hui par défaut), filtrées par classe ou par cycle. */
+  @PreAuthorize(Droits.GESTION)
   public List<VueSeance> duJour(LocalDate date, UUID classeId, CodeCycle cycle) {
-    LocalDate jour = date != null ? date : generateur.aujourdhui();
-    if (classeId != null) {
-      perimetre.exigerClasse(classeId);
-    }
-    generateur.garantir(jour);
-    List<Seance> liste = seances.findByDateOrderByDebutAsc(jour);
-    Set<UUID> visibles =
-        perimetre.filtrer(liste.stream().map(Seance::getClasseId).distinct().toList());
-    Map<UUID, ClasseScolaire> classes = classes(jour);
-    List<Seance> retenues =
-        liste.stream()
-            .filter(s -> visibles.contains(s.getClasseId()))
-            .filter(s -> classeId == null || classeId.equals(s.getClasseId()))
-            .filter(
-                s ->
-                    cycle == null
-                        || (classes.containsKey(s.getClasseId())
-                            && classes.get(s.getClasseId()).codeCycle() == cycle))
-            .toList();
-    return vues(retenues, jour, classes, true);
+    return lister(date, classeId, cycle);
+  }
+
+  /** Séances de la journée des classes de mes cycles (surveillant). */
+  @PreAuthorize(Droits.SURVEILLANCE)
+  public List<VueSeance> deMesCycles(LocalDate date) {
+    return lister(date, null, null);
   }
 
   /**
@@ -152,49 +136,49 @@ public class SeanceService {
   }
 
   /**
-   * Annule une séance. Direction et censeur : une séance du jour ou à venir, motif obligatoire.
-   * Surveillant : une séance du jour de ses cycles, pour absence de l'enseignant seulement.
+   * Annule une séance du jour ou à venir (direction, censeur), motif obligatoire : absence de
+   * l'enseignant ou autre cause (AUTRE par défaut).
    */
-  @PreAuthorize(Droits.ANNULATION)
+  @PreAuthorize(Droits.GESTION)
   public VueSeance annuler(UUID id, int version, CauseAnnulation cause, String motif) {
     Seance s = charger(id);
     Erreurs.verifierVersion(version, s);
-    LocalDate aujourdhui = generateur.aujourdhui();
-    boolean gestion = aRole(RoleEcole.DIRECTEUR) || aRole(RoleEcole.CENSEUR);
-    CauseAnnulation retenue;
-    String motifRetenu;
-    if (gestion) {
-      retenue = cause == null ? CauseAnnulation.AUTRE : cause;
-      if (retenue != CauseAnnulation.ABSENCE_ENSEIGNANT && retenue != CauseAnnulation.AUTRE) {
-        throw Erreurs.invalide(
-            "CAUSE_INVALIDE",
-            "Pour une annulation en masse ou un jour non travaillé, utilisez l'action dédiée.");
-      }
-      if (s.getDate().isBefore(aujourdhui)) {
-        throw Erreurs.conflit("SEANCE_PASSEE", "Une séance passée ne s'annule plus.");
-      }
-      motifRetenu = motif;
-    } else {
-      // Surveillant : la séance du jour, l'absence de l'enseignant, rien d'autre.
-      if (cause != null && cause != CauseAnnulation.ABSENCE_ENSEIGNANT) {
-        throw Erreurs.invalide(
-            "CAUSE_INVALIDE", "Le surveillant annule une séance pour absence de l'enseignant.");
-      }
-      if (!s.getDate().equals(aujourdhui)) {
-        throw Erreurs.conflit(
-            "SEANCE_HORS_JOUR", "Le surveillant annule seulement une séance du jour.");
-      }
-      retenue = CauseAnnulation.ABSENCE_ENSEIGNANT;
-      motifRetenu = motif == null || motif.isBlank() ? "Absence de l'enseignant" : motif;
+    CauseAnnulation retenue = cause == null ? CauseAnnulation.AUTRE : cause;
+    if (retenue != CauseAnnulation.ABSENCE_ENSEIGNANT && retenue != CauseAnnulation.AUTRE) {
+      throw Erreurs.invalide(
+          "CAUSE_INVALIDE",
+          "Pour une annulation en masse ou un jour non travaillé, utilisez l'action dédiée.");
     }
-    s.annuler(retenue, motifRetenu);
+    if (s.getDate().isBefore(generateur.aujourdhui())) {
+      throw Erreurs.conflit("SEANCE_PASSEE", "Une séance passée ne s'annule plus.");
+    }
+    return annulerEtPublier(s, retenue, motif);
+  }
+
+  /**
+   * Le surveillant annule une séance du jour d'une classe de ses cycles : l'enseignant est absent.
+   * Aucune autre cause, aucun autre jour.
+   */
+  @PreAuthorize(Droits.SURVEILLANCE)
+  public VueSeance signalerAbsenceEnseignant(UUID id, int version) {
+    Seance s = charger(id);
+    Erreurs.verifierVersion(version, s);
+    if (!s.getDate().equals(generateur.aujourdhui())) {
+      throw Erreurs.conflit(
+          "SEANCE_HORS_JOUR", "Le surveillant annule seulement une séance du jour.");
+    }
+    return annulerEtPublier(s, CauseAnnulation.ABSENCE_ENSEIGNANT, "Absence de l'enseignant");
+  }
+
+  private VueSeance annulerEtPublier(Seance s, CauseAnnulation cause, String motif) {
+    s.annuler(cause, motif);
     seances.save(s);
     journal.consigner(
         "SEANCE_ANNULEE",
         "Seance",
-        id,
-        Map.of("date", s.getDate().toString(), "classe", s.getClasseId(), "cause", retenue));
-    publication.publishEvent(new SeancesAnnulees(s.getDate(), List.of(id), false));
+        s.getId(),
+        Map.of("date", s.getDate().toString(), "classe", s.getClasseId(), "cause", cause));
+    publication.publishEvent(new SeancesAnnulees(s.getDate(), List.of(s.getId()), false));
     return vue(s);
   }
 
@@ -364,7 +348,7 @@ public class SeanceService {
   }
 
   /** Jours déclarés non travaillés de l'année en cours. */
-  @PreAuthorize(Droits.LECTURE_SEANCES)
+  @PreAuthorize(Droits.GESTION)
   @Transactional(readOnly = true)
   public List<JourNonTravaille> joursNonTravailles() {
     return referentiel
@@ -374,6 +358,30 @@ public class SeanceService {
   }
 
   // ---
+
+  /** Séances de la journée dans le périmètre (le surveillant : les classes de ses cycles). */
+  private List<VueSeance> lister(LocalDate date, UUID classeId, CodeCycle cycle) {
+    LocalDate jour = date != null ? date : generateur.aujourdhui();
+    if (classeId != null) {
+      perimetre.exigerClasse(classeId);
+    }
+    generateur.garantir(jour);
+    List<Seance> liste = seances.findByDateOrderByDebutAsc(jour);
+    Set<UUID> visibles =
+        perimetre.filtrer(liste.stream().map(Seance::getClasseId).distinct().toList());
+    Map<UUID, ClasseScolaire> classes = classes(jour);
+    List<Seance> retenues =
+        liste.stream()
+            .filter(x -> visibles.contains(x.getClasseId()))
+            .filter(x -> classeId == null || classeId.equals(x.getClasseId()))
+            .filter(
+                x ->
+                    cycle == null
+                        || (classes.containsKey(x.getClasseId())
+                            && classes.get(x.getClasseId()).codeCycle() == cycle))
+            .toList();
+    return vues(retenues, jour, classes, true);
+  }
 
   /** Aujourd'hui ou plus tard, dans l'année en cours. */
   private AnneeEnCours journeeAVenir(LocalDate date) {
@@ -406,14 +414,6 @@ public class SeanceService {
       throw PerimetreScolaire.horsPerimetre();
     }
     return s.orElseThrow(() -> Erreurs.introuvable("SEANCE_INTROUVABLE", "Séance introuvable."));
-  }
-
-  private static boolean aRole(RoleEcole role) {
-    return org.springframework.security.core.context.SecurityContextHolder.getContext()
-        .getAuthentication()
-        .getAuthorities()
-        .stream()
-        .anyMatch(a -> ("ROLE_" + role.name()).equals(a.getAuthority()));
   }
 
   /** L'enseignant affecté : la matière dans la classe, ou le maître titulaire (demi-journée). */

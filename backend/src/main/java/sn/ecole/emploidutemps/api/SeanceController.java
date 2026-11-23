@@ -48,6 +48,26 @@ class SeanceController {
     return Reponses.ok(mapper.versSeances(service.duJour(date, classeId, cycle)));
   }
 
+  @GetMapping(path = "/api/v1/surveillance/seances", produces = MediaType.APPLICATION_JSON_VALUE)
+  @Operation(summary = "Séances d'une journée des classes de mes cycles (surveillant)")
+  ResponseEntity<List<SeanceDto>> deMesCycles(
+      @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+          LocalDate date) {
+    return Reponses.ok(mapper.versSeances(service.deMesCycles(date)));
+  }
+
+  @PostMapping(
+      path = "/api/v1/seances/{id}/absence-enseignant",
+      produces = MediaType.APPLICATION_JSON_VALUE)
+  @Operation(
+      summary =
+          "Annule une séance du jour pour absence de l'enseignant (surveillant ; If-Match :"
+              + " version lue)")
+  ResponseEntity<SeanceDto> signalerAbsenceEnseignant(
+      @PathVariable UUID id, @RequestHeader("If-Match") String ifMatch) {
+    return reponse(service.signalerAbsenceEnseignant(id, Reponses.version(ifMatch)));
+  }
+
   @GetMapping(path = "/api/v1/moi/seances", produces = MediaType.APPLICATION_JSON_VALUE)
   @Operation(summary = "Mes séances d'une journée (enseignant), remplacements compris")
   ResponseEntity<List<SeanceDto>> miennes(

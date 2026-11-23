@@ -940,11 +940,11 @@
       "expression" : "hasAnyRole('DIRECTEUR','SECRETARIAT')"
     },
     "SeanceService.annuler" : {
-      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT" ],
+      "roles" : [ "DIRECTEUR", "CENSEUR" ],
       "ecriture" : true,
       "conditionnel" : false,
       "perimetre" : false,
-      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')"
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
     },
     "SeanceService.annulerEnMasse" : {
       "roles" : [ "DIRECTEUR", "CENSEUR" ],
@@ -952,6 +952,13 @@
       "conditionnel" : false,
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
+    },
+    "SeanceService.deMesCycles" : {
+      "roles" : [ "SURVEILLANT" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('SURVEILLANT')"
     },
     "SeanceService.declarerJourNonTravaille" : {
       "roles" : [ "DIRECTEUR", "CENSEUR" ],
@@ -968,18 +975,18 @@
       "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
     },
     "SeanceService.duJour" : {
-      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT" ],
+      "roles" : [ "DIRECTEUR", "CENSEUR" ],
       "ecriture" : true,
       "conditionnel" : false,
       "perimetre" : false,
-      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')"
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
     },
     "SeanceService.joursNonTravailles" : {
-      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT" ],
+      "roles" : [ "DIRECTEUR", "CENSEUR" ],
       "ecriture" : false,
       "conditionnel" : false,
       "perimetre" : false,
-      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')"
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
     },
     "SeanceService.miennes" : {
       "roles" : [ "ENSEIGNANT" ],
@@ -1001,6 +1008,13 @@
       "conditionnel" : false,
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
+    },
+    "SeanceService.signalerAbsenceEnseignant" : {
+      "roles" : [ "SURVEILLANT" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('SURVEILLANT')"
     },
     "SerieService.creer" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT" ],

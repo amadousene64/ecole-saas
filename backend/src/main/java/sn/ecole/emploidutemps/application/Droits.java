@@ -13,13 +13,11 @@ final class Droits {
   static final String LECTURE_SEMAINE =
       "hasAnyRole('DIRECTEUR','CENSEUR','SECRETARIAT','SURVEILLANT')";
 
-  /** Séances d'une journée, avec le motif des annulations. */
-  static final String LECTURE_SEANCES = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')";
-
   /**
-   * Annuler une séance : le surveillant, une séance du jour de ses cycles, absence de l'enseignant.
+   * Le surveillant : séances du jour des classes de ses cycles, et annulation d'une séance du jour
+   * pour absence de l'enseignant.
    */
-  static final String ANNULATION = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')";
+  static final String SURVEILLANCE = "hasRole('SURVEILLANT')";
 
   /** Son emploi du temps et ses séances (remplacements compris). */
   static final String ENSEIGNANT = "hasRole('ENSEIGNANT')";
