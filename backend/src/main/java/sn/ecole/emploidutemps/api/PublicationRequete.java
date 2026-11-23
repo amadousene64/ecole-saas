@@ -13,10 +13,11 @@ import java.util.UUID;
  * tôt demain ; aujourd'hui pour la première version de la classe). Une liste vide arrête les cours.
  */
 public record PublicationRequete(
-    @NotNull LocalDate valableDu, @NotNull @Size(max = 200) List<@Valid @NotNull Cours> cours) {
+    @NotNull LocalDate valableDu,
+    @NotNull @Size(max = 200) List<@Valid @NotNull CoursPublie> cours) {
 
   /** {@code salleId} : facultative (sinon celle de la classe) ; {@code groupe} : demi-groupe. */
-  public record Cours(
+  public record CoursPublie(
       @NotNull DayOfWeek jour,
       @NotNull UUID creneauId,
       @NotNull UUID matiereId,

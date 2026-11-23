@@ -13,19 +13,20 @@ import sn.ecole.etablissement.ModeAppel;
  * déjà publiée (nulles s'il n'y en a pas). {@code jeton} : à renvoyer en If-Match pour publier.
  * {@code alertes} : conflits d'enseignant apparus après la publication.
  */
-public record SemaineDto(
+public record SemaineTypeDto(
     UUID classeId,
     String classe,
     CodeCycle codeCycle,
     ModeAppel modeAppel,
     int jeton,
-    Version enVigueur,
-    Version aVenir,
+    VersionSemaineType enVigueur,
+    VersionSemaineType aVenir,
     List<String> alertes) {
 
-  public record Version(UUID id, LocalDate valableDu, LocalDate valableAu, List<Cours> cours) {}
+  public record VersionSemaineType(
+      UUID id, LocalDate valableDu, LocalDate valableAu, List<CoursSemaineType> cours) {}
 
-  public record Cours(
+  public record CoursSemaineType(
       UUID id,
       DayOfWeek jour,
       UUID creneauId,

@@ -1423,7 +1423,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SemaineDto"
+                  "$ref" : "#/components/schemas/SemaineTypeDto"
                 }
               }
             },
@@ -1475,7 +1475,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/SemaineDto"
+                  "$ref" : "#/components/schemas/SemaineTypeDto"
                 }
               }
             },
@@ -6089,33 +6089,6 @@
         },
         "required" : [ "depuisCycleId" ]
       },
-      "Cours" : {
-        "type" : "object",
-        "properties" : {
-          "creneauId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "groupe" : {
-            "type" : "string",
-            "maxLength" : 30,
-            "minLength" : 0
-          },
-          "jour" : {
-            "type" : "string",
-            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
-          },
-          "matiereId" : {
-            "type" : "string",
-            "format" : "uuid"
-          },
-          "salleId" : {
-            "type" : "string",
-            "format" : "uuid"
-          }
-        },
-        "required" : [ "creneauId", "jour", "matiereId" ]
-      },
       "CoursEnseignantDto" : {
         "type" : "object",
         "properties" : {
@@ -6154,6 +6127,82 @@
           },
           "salle" : {
             "type" : "string"
+          }
+        }
+      },
+      "CoursPublie" : {
+        "type" : "object",
+        "properties" : {
+          "creneauId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupe" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "jour" : {
+            "type" : "string",
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+          },
+          "matiereId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "salleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "creneauId", "jour", "matiereId" ]
+      },
+      "CoursSemaineType" : {
+        "type" : "object",
+        "properties" : {
+          "creneauId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "debut" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "enseignant" : {
+            "type" : "string"
+          },
+          "enseignantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fin" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "groupe" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "jour" : {
+            "type" : "string",
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+          },
+          "matiere" : {
+            "type" : "string"
+          },
+          "matiereId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "salle" : {
+            "type" : "string"
+          },
+          "salleId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },
@@ -7559,7 +7608,7 @@
           "cours" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Cours"
+              "$ref" : "#/components/schemas/CoursPublie"
             },
             "maxItems" : 200,
             "minItems" : 0
@@ -7979,8 +8028,21 @@
       "SemaineDto" : {
         "type" : "object",
         "properties" : {
+          "lundi" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nombre" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "SemaineTypeDto" : {
+        "type" : "object",
+        "properties" : {
           "aVenir" : {
-            "$ref" : "#/components/schemas/Version"
+            "$ref" : "#/components/schemas/VersionSemaineType"
           },
           "alertes" : {
             "type" : "array",
@@ -8000,7 +8062,7 @@
             "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
           },
           "enVigueur" : {
-            "$ref" : "#/components/schemas/Version"
+            "$ref" : "#/components/schemas/VersionSemaineType"
           },
           "jeton" : {
             "type" : "integer",
@@ -8142,13 +8204,13 @@
           }
         }
       },
-      "Version" : {
+      "VersionSemaineType" : {
         "type" : "object",
         "properties" : {
           "cours" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/Cours"
+              "$ref" : "#/components/schemas/CoursSemaineType"
             }
           },
           "id" : {

@@ -38,7 +38,7 @@ class EmploiDuTempsController {
       summary =
           "Semaine type de la classe à une date (aujourd'hui par défaut) : version en vigueur et"
               + " suivante ; ETag : jeton à renvoyer pour publier")
-  ResponseEntity<SemaineDto> lire(
+  ResponseEntity<SemaineTypeDto> lire(
       @PathVariable UUID classeId,
       @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
           LocalDate date) {
@@ -54,7 +54,7 @@ class EmploiDuTempsController {
       summary =
           "Publie une nouvelle version de la semaine type (au plus tôt demain ; If-Match : jeton"
               + " lu)")
-  ResponseEntity<SemaineDto> publier(
+  ResponseEntity<SemaineTypeDto> publier(
       @PathVariable UUID classeId,
       @RequestHeader("If-Match") String ifMatch,
       @Valid @RequestBody PublicationRequete r) {

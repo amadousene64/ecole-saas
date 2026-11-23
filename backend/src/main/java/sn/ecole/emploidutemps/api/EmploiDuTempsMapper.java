@@ -13,11 +13,11 @@ import sn.ecole.emploidutemps.domain.JourNonTravaille;
 @Mapper
 interface EmploiDuTempsMapper {
 
-  SemaineDto versDto(VueSemaine vue);
+  SemaineTypeDto versDto(VueSemaine vue);
 
-  SemaineDto.Version versDto(VueVersion vue);
+  SemaineTypeDto.VersionSemaineType versDto(VueVersion vue);
 
-  SemaineDto.Cours versDto(VueCours vue);
+  SemaineTypeDto.CoursSemaineType versDto(VueCours vue);
 
   List<CoursEnseignantDto> versCoursEnseignant(List<VueCoursEnseignant> vues);
 
