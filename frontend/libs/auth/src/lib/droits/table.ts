@@ -156,6 +156,29 @@ export const PAGES: readonly PageDef[] = [
     groupes: { DIRECTEUR: 'Paramètres' },
     disponible: true,
   },
+  {
+    id: 'emploi-du-temps',
+    app: 'backoffice',
+    chemin: '/etablissement/emploi-du-temps',
+    libelle: 'Emploi du temps',
+    // Semaine type de chaque classe : la direction et le censeur la publient, le secrétariat la
+    // consulte (le surveillant la lit aussi côté serveur, depuis la vie scolaire plus tard).
+    icone: 'annees',
+    roles: ['DIRECTEUR', 'SECRETARIAT', 'CENSEUR'],
+    groupes: { DIRECTEUR: 'Vie scolaire', SECRETARIAT: 'Vie scolaire' },
+    disponible: true,
+  },
+  {
+    id: 'seances',
+    app: 'backoffice',
+    chemin: '/etablissement/seances',
+    libelle: 'Séances',
+    // Séances d'une journée : annulations, remplaçants, jour non travaillé.
+    icone: 'absence',
+    roles: ['DIRECTEUR', 'CENSEUR'],
+    groupes: { DIRECTEUR: 'Vie scolaire' },
+    disponible: true,
+  },
   // Modules pas encore construits : déclarés pour que la table décrive la cible, mais invisibles.
   {
     id: 'vie-scolaire-direction',
@@ -210,6 +233,26 @@ export const PAGES: readonly PageDef[] = [
     libelle: 'Mes classes',
     // Classes de ses affectations en cours, et leurs élèves (périmètre contrôlé par le serveur).
     icone: 'classes',
+    roles: ['ENSEIGNANT'],
+    disponible: true,
+  },
+  {
+    id: 'seances-surveillance',
+    app: 'vie-scolaire',
+    chemin: '/seances',
+    libelle: 'Séances du jour',
+    // Classes de ses cycles ; annuler une séance du jour pour absence de l'enseignant.
+    icone: 'absence',
+    roles: ['SURVEILLANT'],
+    disponible: true,
+  },
+  {
+    id: 'mes-seances',
+    app: 'vie-scolaire',
+    chemin: '/mes-seances',
+    libelle: 'Mes séances',
+    // Ses séances du jour (remplacements compris) et sa semaine.
+    icone: 'annees',
     roles: ['ENSEIGNANT'],
     disponible: true,
   },
@@ -290,6 +333,8 @@ export const ACTIONS = {
   'enseignements.ecrire': ['DIRECTEUR', 'CENSEUR', 'SECRETARIAT'],
   // Affecter, modifier la période, terminer (Droits.GESTION du module personnel).
   'affectations.gerer': ['DIRECTEUR', 'CENSEUR'],
+  // Semaine type, annulations, remplaçant, jour non travaillé (Droits.GESTION, emploidutemps).
+  'emploidutemps.gerer': ['DIRECTEUR', 'CENSEUR'],
   // Tableau de bord de la direction (accueil du directeur) : effectifs, dossiers, familles.
   'statistiques.voir': ['DIRECTEUR'],
 } as const satisfies Record<string, readonly RoleEcole[]>;

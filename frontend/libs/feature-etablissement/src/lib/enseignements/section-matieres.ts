@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatiereDto } from '@ecole/api-client';
 import { Confirmation, Pastille } from '@ecole/ui';
 import { Droits } from '../commun/droits';
-import { messageErreur } from '../commun/erreurs';
+import { codeErreur, messageErreur } from '../commun/erreurs';
 import { ServiceEnseignements } from '../services/service-enseignements';
 import { CYCLES, ModaleMatiere } from './modale-matiere';
 
@@ -117,6 +117,22 @@ import { CYCLES, ModaleMatiere } from './modale-matiere';
         (annulee)="aSupprimer.set(null)"
       />
     }
+    @if (aDesactiver(); as m) {
+      <ecole-confirmation
+        titre="Désactiver la matière"
+        [consequence]="
+          m.libelle +
+          ' est utilisée (affectations ou emploi du temps) : elle ne peut pas être supprimée. Désactivée, elle n’est plus proposée et reste dans ce qui l’utilise déjà.'
+        "
+        action="Désactiver"
+        testId="confirmer-desactivation-matiere"
+        [ouverte]="true"
+        [occupe]="occupe()"
+        [erreur]="erreurSuppression()"
+        (confirmee)="desactiver(m)"
+        (annulee)="aDesactiver.set(null)"
+      />
+    }
   `,
   styleUrl: '../../../../ui/src/lib/styles/ecran.scss',
 })
@@ -130,6 +146,8 @@ export class SectionMatieres {
     null,
   );
   protected readonly aSupprimer = signal<MatiereDto | null>(null);
+  /** Matière utilisée dont la suppression a été refusée : désactivation proposée. */
+  protected readonly aDesactiver = signal<MatiereDto | null>(null);
   protected readonly erreur = signal<string | null>(null);
   protected readonly erreurSuppression = signal<string | null>(null);
   protected readonly info = signal<string | null>(null);
@@ -183,6 +201,32 @@ export class SectionMatieres {
     try {
       await this.service.supprimerMatiere(m);
       this.aSupprimer.set(null);
+      await this.charger();
+    } catch (e) {
+      if (codeErreur(e) === 'MATIERE_UTILISEE') {
+        this.aSupprimer.set(null);
+        this.aDesactiver.set(m);
+      } else {
+        this.erreurSuppression.set(messageErreur(e));
+      }
+    } finally {
+      this.occupe.set(false);
+    }
+  }
+
+  protected async desactiver(m: MatiereDto): Promise<void> {
+    this.erreurSuppression.set(null);
+    this.occupe.set(true);
+    try {
+      await this.service.modifierMatiere(m, {
+        code: m.code ?? '',
+        libelle: m.libelle ?? '',
+        groupe: m.groupe,
+        cycles: m.cycles ?? [],
+        ordre: m.ordre,
+        actif: false,
+      });
+      this.aDesactiver.set(null);
       await this.charger();
     } catch (e) {
       this.erreurSuppression.set(messageErreur(e));

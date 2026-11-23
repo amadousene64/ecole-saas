@@ -39,6 +39,22 @@ export const ROUTES_ETABLISSEMENT: Route[] = [
       ),
   },
   {
+    path: 'emploi-du-temps',
+    title: 'Emploi du temps',
+    canActivate: [gardePage('emploi-du-temps')],
+    loadComponent: () =>
+      import('./emploi-du-temps/page-emploi-du-temps').then(
+        (m) => m.PageEmploiDuTemps,
+      ),
+  },
+  {
+    path: 'seances',
+    title: 'Séances',
+    canActivate: [gardePage('seances')],
+    loadComponent: () =>
+      import('./seances/page-seances').then((m) => m.PageSeances),
+  },
+  {
     path: 'annees',
     title: 'Années scolaires et périodes',
     canActivate: [gardePage('annees')],

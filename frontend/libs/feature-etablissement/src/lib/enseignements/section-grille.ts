@@ -5,11 +5,12 @@ import { MatSelectModule } from '@angular/material/select';
 import { CreneauDto, CycleDto } from '@ecole/api-client';
 import { Champ, Confirmation, Pastille } from '@ecole/ui';
 import { Droits } from '../commun/droits';
-import { messageErreur } from '../commun/erreurs';
+import { codeErreur, messageErreur } from '../commun/erreurs';
 import { requis } from '../commun/requis';
 import { ServiceEnseignements } from '../services/service-enseignements';
 import { ServiceStructure } from '../services/service-structure';
 import { heure, libelleJours, ModaleCreneau } from './modale-creneau';
+import { ModaleAppel } from './modale-appel';
 
 /**
  * Grille horaire de chaque cycle : créneaux de cours (un appel chacun) et de pause, par heure de
@@ -23,6 +24,7 @@ import { heure, libelleJours, ModaleCreneau } from './modale-creneau';
     MatButtonModule,
     MatFormFieldModule,
     MatSelectModule,
+    ModaleAppel,
     ModaleCreneau,
     Pastille,
   ],
@@ -46,6 +48,34 @@ import { heure, libelleJours, ModaleCreneau } from './modale-creneau';
       <p class="message erreur" role="alert" data-testid="erreur-grille">
         {{ message }}
       </p>
+    }
+    @if (cycleCourant(); as c) {
+      <section
+        class="carte"
+        aria-labelledby="titre-appel"
+        data-testid="carte-appel"
+      >
+        <h2 id="titre-appel">Appel</h2>
+        <p data-testid="mode-appel">
+          @if (c.modeAppel === 'DEMI_JOURNEE') {
+            Par demi-journée, par le maître titulaire : le matin avant
+            {{ heure(c.separationDemiJournee) }}, l'après-midi ensuite. Pas
+            d'emploi du temps par matière.
+          } @else {
+            Par séance : un appel par cours de l'emploi du temps.
+          }
+        </p>
+        @if (droits.estDirecteur()) {
+          <button
+            matButton="outlined"
+            type="button"
+            (click)="reglageAppel.set(true)"
+            data-testid="modifier-appel"
+          >
+            Modifier l'appel
+          </button>
+        }
+      </section>
     }
     @if (droits.peutOrganiser() && cycleId()) {
       <div class="actions">
@@ -83,6 +113,9 @@ import { heure, libelleJours, ModaleCreneau } from './modale-creneau';
                 <ecole-pastille ton="neutre">Pause</ecole-pastille>
               } @else {
                 Cours
+              }
+              @if (c.actif === false) {
+                <ecole-pastille ton="neutre">Désactivé</ecole-pastille>
               }
             </td>
             <td data-label="Libellé">{{ c.libelle ?? '' }}</td>
@@ -173,6 +206,30 @@ import { heure, libelleJours, ModaleCreneau } from './modale-creneau';
         (annulee)="aSupprimer.set(null)"
       />
     }
+    @if (aDesactiver(); as c) {
+      <ecole-confirmation
+        titre="Désactiver le créneau"
+        [consequence]="
+          'Le créneau de ' +
+          heure(c.debut) +
+          ' est utilisé par l’emploi du temps : il ne peut pas être supprimé ni changer d’horaire. Désactivé, il n’est plus proposé dans un nouvel emploi du temps et reste dans les séances existantes.'
+        "
+        action="Désactiver"
+        testId="confirmer-desactivation-creneau"
+        [ouverte]="true"
+        [occupe]="occupe()"
+        [erreur]="erreurSuppression()"
+        (confirmee)="desactiver(c)"
+        (annulee)="aDesactiver.set(null)"
+      />
+    }
+    @if (reglageAppel() && cycleCourant(); as c) {
+      <ecole-modale-appel
+        [cycle]="c"
+        (enregistre)="appelRegle($event)"
+        (fermee)="reglageAppel.set(false)"
+      />
+    }
   `,
   styleUrl: '../../../../ui/src/lib/styles/ecran.scss',
 })
@@ -190,6 +247,9 @@ export class SectionGrille {
     null,
   );
   protected readonly aSupprimer = signal<CreneauDto | null>(null);
+  /** Créneau utilisé dont la suppression a été refusée : désactivation proposée. */
+  protected readonly aDesactiver = signal<CreneauDto | null>(null);
+  protected readonly reglageAppel = signal(false);
   protected readonly source = signal<string | null>(null);
   protected readonly erreur = signal<string | null>(null);
   protected readonly erreurSuppression = signal<string | null>(null);
@@ -268,9 +328,42 @@ export class SectionGrille {
       this.aSupprimer.set(null);
       await this.chargerCreneaux();
     } catch (e) {
+      if (codeErreur(e) === 'CRENEAU_UTILISE') {
+        this.aSupprimer.set(null);
+        this.aDesactiver.set(c);
+      } else {
+        this.erreurSuppression.set(messageErreur(e));
+      }
+    } finally {
+      this.occupe.set(false);
+    }
+  }
+
+  protected async desactiver(c: CreneauDto): Promise<void> {
+    this.erreurSuppression.set(null);
+    this.occupe.set(true);
+    try {
+      await this.service.modifierCreneau(c, {
+        debut: heure(c.debut),
+        fin: heure(c.fin),
+        jours: c.jours ?? [],
+        type: c.type,
+        libelle: c.libelle,
+        actif: false,
+      });
+      this.aDesactiver.set(null);
+      await this.chargerCreneaux();
+    } catch (e) {
       this.erreurSuppression.set(messageErreur(e));
     } finally {
       this.occupe.set(false);
     }
+  }
+
+  protected appelRegle(cycle: CycleDto): void {
+    this.cycles.update((liste) =>
+      liste.map((c) => (c.id === cycle.id ? cycle : c)),
+    );
+    this.reglageAppel.set(false);
   }
 }
