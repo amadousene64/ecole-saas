@@ -187,7 +187,7 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'ReferentielScolaireService.joursChomes': { exception: INTERNE },
   'AffectationsScolairesService.enseignantsLe': { exception: INTERNE },
   'AffectationsScolairesService.noms': { exception: INTERNE },
-  'AffectationsScolairesService.cyclesSurveilles': { exception: INTERNE },
+  'AffectationsScolairesService.mesCyclesSurveilles': { exception: INTERNE },
   'AffectationsScolairesService.matiereUtilisee': { exception: INTERNE },
   'UtilisationEmploiDuTemps.matiereUtilisee': { exception: INTERNE },
   'UtilisationEmploiDuTemps.creneauUtilise': { exception: INTERNE },

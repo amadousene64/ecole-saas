@@ -5617,14 +5617,6 @@
       "get" : {
         "operationId" : "seance_deMesCycles",
         "parameters" : [ {
-          "in" : "query",
-          "name" : "date",
-          "required" : false,
-          "schema" : {
-            "type" : "string",
-            "format" : "date"
-          }
-        }, {
           "description" : "École demandée (dev). En production : sous-domaine.",
           "in" : "header",
           "name" : "X-Tenant-Id",
@@ -5649,7 +5641,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Séances d'une journée des classes de mes cycles (surveillant)",
+        "summary" : "Séances d'aujourd'hui des classes de mes cycles (surveillant)",
         "tags" : [ "seance-controller" ]
       }
     }

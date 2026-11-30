@@ -32,6 +32,7 @@ import sn.ecole.etablissement.CodeCycle;
 import sn.ecole.etablissement.ModeAppel;
 import sn.ecole.etablissement.ReferentielScolaire;
 import sn.ecole.etablissement.ReferentielScolaire.AnneeEnCours;
+import sn.ecole.etablissement.ReferentielScolaire.AnneeEtCycle;
 import sn.ecole.etablissement.ReferentielScolaire.AnneeScolaireInfo;
 import sn.ecole.etablissement.ReferentielScolaire.ClasseScolaire;
 import sn.ecole.etablissement.ReferentielScolaire.CreneauScolaire;
@@ -39,9 +40,11 @@ import sn.ecole.etablissement.ReferentielScolaire.CycleScolaire;
 import sn.ecole.etablissement.ReferentielScolaire.MatiereScolaire;
 import sn.ecole.etablissement.ReferentielScolaire.SalleScolaire;
 import sn.ecole.personnel.AffectationsScolaires;
+import sn.ecole.personnel.AffectationsScolaires.CycleSurveille;
 import sn.ecole.personnel.AffectationsScolaires.Enseignants;
 import sn.ecole.shared.application.JournalAudit;
 import sn.ecole.shared.application.PerimetreScolaire;
+import sn.ecole.shared.domain.RoleEcole;
 
 /**
  * Semaine type de chaque classe, en versions datées. Une version publiée ne change plus : modifier
@@ -143,7 +146,7 @@ public class EmploiDuTempsService {
   @Transactional(readOnly = true)
   public VueSemaine semaine(UUID classeId, LocalDate date) {
     // Le périmètre avant l'existence : même refus pour une classe inconnue ou hors périmètre.
-    perimetre.exigerClasse(classeId);
+    exigerClasseLisible(classeId);
     ClasseScolaire classe = referentiel.classe(classeId);
     LocalDate jour = date != null ? date : LocalDate.now(horloge);
     List<SemaineType> versions = semaines.findByClasseIdOrderByValableDuAsc(classeId);
@@ -676,6 +679,25 @@ public class EmploiDuTempsService {
       Map<UUID, CreneauScolaire> creneaux,
       Map<UUID, MatiereScolaire> matieres,
       Map<UUID, SalleScolaire> salles) {}
+
+  /**
+   * Direction, censeur, secrétariat : toute l'école. Sinon, seul le surveillant passe le
+   * {@code @PreAuthorize} : les classes de ses cycles aujourd'hui, quels que soient ses autres
+   * rôles (enseignant, comptable) qui n'ouvrent rien ici. Même refus pour une classe inconnue.
+   */
+  private void exigerClasseLisible(UUID classeId) {
+    if (Erreurs.aUnRole(RoleEcole.DIRECTEUR, RoleEcole.CENSEUR, RoleEcole.SECRETARIAT)) {
+      perimetre.exigerClasse(classeId);
+      return;
+    }
+    AnneeEtCycle ac = referentiel.anneesEtCyclesDesClasses(List.of(classeId)).get(classeId);
+    if (ac == null
+        || !affectations
+            .mesCyclesSurveilles()
+            .contains(new CycleSurveille(ac.anneeId(), ac.codeCycle()))) {
+      throw PerimetreScolaire.horsPerimetre();
+    }
+  }
 
   private Libelles libelles() {
     Map<UUID, CycleScolaire> cycles = new HashMap<>();

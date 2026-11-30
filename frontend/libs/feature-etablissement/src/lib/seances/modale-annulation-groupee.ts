@@ -144,6 +144,7 @@ type Portee = 'ECOLE' | 'CYCLE' | 'ENSEIGNANT' | 'CLASSE';
               maxlength="200"
               data-testid="champ-groupee-motif"
             />
+            <mat-hint>N'indiquez pas de raison médicale.</mat-hint>
             @if (
               formulaire.controls.motif.invalid &&
               formulaire.controls.motif.touched

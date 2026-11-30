@@ -18,12 +18,19 @@ final class Reponses {
     return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(corps);
   }
 
+  /**
+   * Réponse versionnée : l'ETag sert au verrou optimiste, pas au cache. Jamais mise en cache non
+   * plus (motifs, noms des enseignants).
+   */
   static <T> ResponseEntity<T> ok(T corps, Integer version) {
-    return ResponseEntity.ok().eTag(etag(version)).body(corps);
+    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).eTag(etag(version)).body(corps);
   }
 
   static <T> ResponseEntity<T> cree(String chemin, T corps, Integer version) {
-    return ResponseEntity.created(URI.create(chemin)).eTag(etag(version)).body(corps);
+    return ResponseEntity.created(URI.create(chemin))
+        .cacheControl(CacheControl.noStore())
+        .eTag(etag(version))
+        .body(corps);
   }
 
   /** « "3" » ou « W/"3" » devient 3. */

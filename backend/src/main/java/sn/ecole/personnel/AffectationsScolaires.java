@@ -25,10 +25,11 @@ public interface AffectationsScolaires {
   Map<UUID, String> noms(Collection<UUID> utilisateurs);
 
   /**
-   * Cycles que l'utilisateur surveille ce jour-là, par année : le seul périmètre des actions de
-   * surveillant, quels que soient ses autres rôles.
+   * Cycles que l'utilisateur connecté surveille aujourd'hui, par année : le seul périmètre des
+   * actions de surveillant, quels que soient ses autres rôles. Réservé au rôle surveillant (un rôle
+   * retiré retire le périmètre).
    */
-  Set<CycleSurveille> cyclesSurveilles(UUID utilisateur, LocalDate jour);
+  Set<CycleSurveille> mesCyclesSurveilles();
 
   record CycleSurveille(UUID anneeId, CodeCycle codeCycle) {}
 

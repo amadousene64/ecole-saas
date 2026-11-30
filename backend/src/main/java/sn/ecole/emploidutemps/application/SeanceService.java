@@ -60,8 +60,8 @@ public class SeanceService {
 
   /**
    * Séance et ses libellés. {@code enseignantId} : l'enseignant qui fait l'appel (le remplaçant
-   * s'il y en a un). {@code cause} et {@code motif} : nuls pour l'enseignant, qui voit seulement «
-   * annulée ».
+   * s'il y en a un). {@code enseignantPrevuId}, {@code cause} et {@code motif} : nuls pour
+   * l'enseignant, qui voit seulement « annulée ».
    */
   public record VueSeance(
       Seance seance,
@@ -118,13 +118,16 @@ public class SeanceService {
     return lister(date, classeId, cycle);
   }
 
-  /** Séances de la journée des classes de mes cycles (surveillant). */
+  /**
+   * Séances d'aujourd'hui des classes de mes cycles (surveillant) : ni les autres jours, ni les
+   * cycles d'une affectation passée ou à venir.
+   */
   @PreAuthorize(Droits.SURVEILLANCE)
-  public List<VueSeance> deMesCycles(LocalDate date) {
-    LocalDate jour = date != null ? date : generateur.aujourdhui();
+  public List<VueSeance> deMesCycles() {
+    LocalDate jour = generateur.aujourdhui();
     generateur.garantir(jour);
     Map<UUID, ClasseScolaire> classes = classes(jour);
-    Set<CycleSurveille> cycles = affectations.cyclesSurveilles(Erreurs.utilisateurCourant(), jour);
+    Set<CycleSurveille> cycles = affectations.mesCyclesSurveilles();
     List<Seance> retenues =
         seances.findByDateOrderByDebutAsc(jour).stream()
             .filter(s -> dansMesCycles(s, classes, cycles))
@@ -134,11 +137,15 @@ public class SeanceService {
 
   /**
    * Mes séances de la journée : celles que j'enseigne sans remplaçant, et celles où je remplace.
+   * L'enseignant ne génère que la journée d'aujourd'hui : un autre jour n'a que les séances déjà
+   * générées (par la direction ou le censeur).
    */
   @PreAuthorize(Droits.ENSEIGNANT)
   public List<VueSeance> miennes(LocalDate date) {
     LocalDate jour = date != null ? date : generateur.aujourdhui();
-    generateur.garantir(jour);
+    if (jour.equals(generateur.aujourdhui())) {
+      generateur.garantir(jour);
+    }
     UUID moi = Erreurs.utilisateurCourant();
     Enseignants enseignants = affectations.enseignantsLe(jour);
     List<Seance> mes =
@@ -166,6 +173,9 @@ public class SeanceService {
       throw Erreurs.conflit("SEANCE_PASSEE", "Une séance passée ne s'annule plus.");
     }
     exigerNonTerminee(s);
+    if (retenue == CauseAnnulation.ABSENCE_ENSEIGNANT) {
+      exigerSansRemplacant(s);
+    }
     return annulerEtPublier(s, retenue, motif);
   }
 
@@ -181,9 +191,7 @@ public class SeanceService {
     Optional<Seance> trouvee = seances.findById(id);
     if (trouvee.isEmpty()
         || !dansMesCycles(
-            trouvee.get(),
-            classes(trouvee.get().getDate()),
-            affectations.cyclesSurveilles(Erreurs.utilisateurCourant(), aujourdhui))) {
+            trouvee.get(), classes(trouvee.get().getDate()), affectations.mesCyclesSurveilles())) {
       throw PerimetreScolaire.horsPerimetre();
     }
     Seance s = trouvee.get();
@@ -193,6 +201,7 @@ public class SeanceService {
           "SEANCE_HORS_JOUR", "Le surveillant annule seulement une séance du jour.");
     }
     exigerNonTerminee(s);
+    exigerSansRemplacant(s);
     return annulerEtPublier(s, CauseAnnulation.ABSENCE_ENSEIGNANT, "Absence de l'enseignant");
   }
 
@@ -201,6 +210,15 @@ public class SeanceService {
     if (s.estTermineeA(LocalDateTime.now(horloge))) {
       throw Erreurs.conflit(
           "SEANCE_TERMINEE", "Cette séance est terminée : elle ne s'annule plus.");
+    }
+  }
+
+  /** Avec un remplaçant, la séance a lieu : l'absence de l'enseignant prévu ne l'annule pas. */
+  private static void exigerSansRemplacant(Seance s) {
+    if (s.getRemplacantId() != null) {
+      throw Erreurs.conflit(
+          "SEANCE_REMPLACEE",
+          "Un remplaçant est désigné pour cette séance : retirez-le avant de l'annuler.");
     }
   }
 
@@ -286,10 +304,18 @@ public class SeanceService {
     return vue(s);
   }
 
+  /**
+   * Retire le remplaçant d'une séance pas encore terminée : celui qui a fait l'appel d'une séance
+   * passée ou terminée ne change plus.
+   */
   @PreAuthorize(Droits.GESTION)
   public VueSeance retirerRemplacant(UUID id, int version) {
     Seance s = charger(id);
     Erreurs.verifierVersion(version, s);
+    if (s.estTermineeA(LocalDateTime.now(horloge))) {
+      throw Erreurs.conflit(
+          "SEANCE_TERMINEE", "Cette séance est terminée : son remplaçant ne change plus.");
+    }
     if (s.getRemplacantId() == null) {
       return vue(s);
     }
@@ -304,8 +330,9 @@ public class SeanceService {
   }
 
   /**
-   * Annule les séances prévues d'une journée (aujourd'hui ou plus tard) pour toute l'école, un
-   * cycle, un enseignant ou une classe. Renvoie le nombre de séances annulées.
+   * Annule les séances prévues et pas encore terminées d'une journée (aujourd'hui ou plus tard)
+   * pour toute l'école, un cycle, un enseignant ou une classe. Renvoie le nombre de séances
+   * annulées. Seul le jour non travaillé annule aussi les séances terminées.
    */
   @PreAuthorize(Droits.GESTION)
   public int annulerEnMasse(
@@ -325,13 +352,23 @@ public class SeanceService {
           case ENSEIGNANT -> exiger(enseignantId, "l'enseignant");
           case CLASSE -> exiger(classeId, "la classe");
         };
-    generateur.garantir(date);
     Map<UUID, ClasseScolaire> classes = new HashMap<>();
     referentiel.classes(annee.id()).forEach(c -> classes.put(c.id(), c));
+    if (portee == Portee.CLASSE && !classes.containsKey(classeId)) {
+      throw Erreurs.introuvable("CLASSE_INTROUVABLE", "Classe introuvable dans l'année en cours.");
+    }
+    if (portee == Portee.ENSEIGNANT
+        && !appartenances
+            .rolesPour(ContexteTenant.exiger(), enseignantId)
+            .contains(RoleEcole.ENSEIGNANT)) {
+      throw Erreurs.introuvable("ENSEIGNANT_INTROUVABLE", "Enseignant introuvable dans l'école.");
+    }
+    generateur.garantir(date);
     Enseignants enseignants = affectations.enseignantsLe(date);
+    LocalDateTime maintenant = LocalDateTime.now(horloge);
     List<UUID> annulees = new ArrayList<>();
     for (Seance s : seances.findByDateOrderByDebutAsc(date)) {
-      if (!s.estPrevue()) {
+      if (!s.estPrevue() || s.estTermineeA(maintenant)) {
         continue;
       }
       boolean concernee =
@@ -518,7 +555,8 @@ public class SeanceService {
               classe == null ? null : classe.codeCycle(),
               s.getMatiereId() == null ? null : matieres.get(s.getMatiereId()),
               salle == null ? null : salles.get(salle),
-              enseignantPrevu(s, enseignants),
+              // Le remplaçant (vue sans motifs) n'a pas à savoir qui il remplace.
+              motifs ? enseignantPrevu(s, enseignants) : null,
               effectif,
               effectif == null ? null : noms.get(effectif),
               motifs ? s.getCauseAnnulation() : null,

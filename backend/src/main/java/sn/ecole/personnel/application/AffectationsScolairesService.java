@@ -1,5 +1,6 @@
 package sn.ecole.personnel.application;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
@@ -7,7 +8,9 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.ecole.etablissement.VerificateurUtilisationMatiere;
@@ -29,11 +32,13 @@ public class AffectationsScolairesService
 
   private final AffectationRepository affectations;
   private final MembrePersonnelRepository membres;
+  private final Clock horloge;
 
   public AffectationsScolairesService(
-      AffectationRepository affectations, MembrePersonnelRepository membres) {
+      AffectationRepository affectations, MembrePersonnelRepository membres, Clock horloge) {
     this.affectations = affectations;
     this.membres = membres;
+    this.horloge = horloge;
   }
 
   @Override
@@ -70,12 +75,14 @@ public class AffectationsScolairesService
   }
 
   @Override
-  @PreAuthorize(Droits.LECTURE_EQUIPE)
-  public Set<CycleSurveille> cyclesSurveilles(UUID utilisateur, LocalDate jour) {
-    return affectations.findByUtilisateurId(utilisateur).stream()
-        .filter(a -> a.getType() == TypeAffectation.SURVEILLANCE && a.estEnCoursLe(jour))
+  @PreAuthorize(Droits.SURVEILLANT)
+  public Set<CycleSurveille> mesCyclesSurveilles() {
+    UUID moi = UUID.fromString(SecurityContextHolder.getContext().getAuthentication().getName());
+    LocalDate aujourdhui = LocalDate.now(horloge);
+    return affectations.findByUtilisateurId(moi).stream()
+        .filter(a -> a.getType() == TypeAffectation.SURVEILLANCE && a.estEnCoursLe(aujourdhui))
         .map(a -> new CycleSurveille(a.getAnneeId(), a.getCodeCycle()))
-        .collect(java.util.stream.Collectors.toUnmodifiableSet());
+        .collect(Collectors.toUnmodifiableSet());
   }
 
   /** Une matière qu'une affectation (en cours ou passée) cite ne se supprime plus. */

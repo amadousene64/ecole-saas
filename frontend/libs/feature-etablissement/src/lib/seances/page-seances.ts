@@ -240,7 +240,7 @@ type Annulation = { seance: SeanceDto; cause: 'ABSENCE_ENSEIGNANT' | 'AUTRE' };
         "
         action="Annuler la séance"
         motif="obligatoire"
-        libelleMotif="Motif (lu par la vie scolaire : aucune information médicale)"
+        aideMotif="N'indiquez pas de raison médicale."
         [motifInitial]="
           a.cause === 'ABSENCE_ENSEIGNANT' ? 'Absence de l’enseignant' : ''
         "
@@ -284,6 +284,7 @@ type Annulation = { seance: SeanceDto; cause: 'ABSENCE_ENSEIGNANT' | 'AUTRE' };
         action="Déclarer non travaillée"
         motif="obligatoire"
         libelleMotif="Motif (fête décrétée…)"
+        aideMotif="N'indiquez pas de raison médicale."
         testId="confirmer-jour-non-travaille"
         [ouverte]="true"
         [occupe]="occupe()"

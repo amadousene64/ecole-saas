@@ -49,11 +49,9 @@ class SeanceController {
   }
 
   @GetMapping(path = "/api/v1/surveillance/seances", produces = MediaType.APPLICATION_JSON_VALUE)
-  @Operation(summary = "Séances d'une journée des classes de mes cycles (surveillant)")
-  ResponseEntity<List<SeanceDto>> deMesCycles(
-      @RequestParam(name = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
-          LocalDate date) {
-    return Reponses.ok(mapper.versSeances(service.deMesCycles(date)));
+  @Operation(summary = "Séances d'aujourd'hui des classes de mes cycles (surveillant)")
+  ResponseEntity<List<SeanceDto>> deMesCycles() {
+    return Reponses.ok(mapper.versSeances(service.deMesCycles()));
   }
 
   @PostMapping(

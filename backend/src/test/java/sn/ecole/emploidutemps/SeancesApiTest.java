@@ -260,6 +260,159 @@ class SeancesApiTest extends TestEmploiDuTemps {
   }
 
   @Test
+  void leSurveillantNeVoitQueLesSeancesDAujourdhuiDeSesCyclesEnVigueur() throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    // Toujours aujourd'hui, quelle que soit la date demandée.
+    assertThat(get(SURVEILLANT_A, A, "/api/v1/surveillance/seances?date=" + DEMAIN).corps())
+        .hasSize(2)
+        .allSatisfy(x -> assertThat(x.path("date").asText()).isEqualTo(JOUR.toString()));
+    // Surveillance du moyen qui finit ce soir (fin exclue : demain), ou qui commence demain.
+    UUID partant = UUID.fromString("01930000-0000-7000-8000-0000000001e4");
+    UUID arrivant = UUID.fromString("01930000-0000-7000-8000-0000000001e5");
+    surveiller(partant, List.of("MOYEN"), RENTREE, DEMAIN);
+    surveiller(arrivant, List.of("MOYEN"), DEMAIN, null);
+    assertThat(get(partant, A, "/api/v1/surveillance/seances").corps()).hasSize(2);
+    assertThat(get(arrivant, A, "/api/v1/surveillance/seances").corps()).isEmpty();
+    JsonNode svt = seance(JOUR, sixiemeA, "10:00");
+    assertThat(absence(arrivant, svt).code()).isEqualTo("HORS_PERIMETRE");
+
+    horloge.avancer(Duration.ofDays(1));
+    assertThat(get(partant, A, "/api/v1/surveillance/seances").corps()).isEmpty();
+    assertThat(absence(partant, seance(DEMAIN, sixiemeA, "15:00")).code())
+        .isEqualTo("HORS_PERIMETRE");
+    assertThat(get(arrivant, A, "/api/v1/surveillance/seances").corps())
+        .hasSize(2)
+        .allSatisfy(x -> assertThat(x.path("date").asText()).isEqualTo(DEMAIN.toString()));
+  }
+
+  @Test
+  void lAnnulationEnMasseLaisseLesSeancesTermineesSeulLeJourNonTravailleLesAnnule()
+      throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    horloge.avancer(Duration.ofHours(1)); // 11 h : la séance de 8 h est terminée.
+    Reponse greve =
+        post(
+            DIRECTEUR_A,
+            A,
+            "/api/v1/seances/annulations",
+            corps("date", JOUR.toString(), "portee", "ECOLE", "motif", "Grève"));
+    assertThat(greve.statut()).as(greve.corps().toString()).isEqualTo(200);
+    // SVT à 10 h et la matinée du CI A ; pas les maths de 8 h.
+    assertThat(greve.corps().path("seances").asInt()).isEqualTo(2);
+    assertThat(seance(JOUR, sixiemeA, "08:00").path("statut").asText()).isEqualTo("PREVUE");
+
+    Reponse chome =
+        post(
+            DIRECTEUR_A,
+            A,
+            "/api/v1/jours-non-travailles",
+            corps("date", JOUR.toString(), "motif", "Tamkharit (décret)"));
+    assertThat(chome.corps().path("seances").asInt()).isEqualTo(3);
+    assertThat(seance(JOUR, sixiemeA, "08:00").path("cause").asText())
+        .isEqualTo("JOUR_NON_TRAVAILLE");
+  }
+
+  @Test
+  void lAnnulationEnMasseVersUneClasseOuUnEnseignantInconnusEstRefusee() throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    Reponse classe =
+        post(
+            DIRECTEUR_A,
+            A,
+            "/api/v1/seances/annulations",
+            corps(
+                "date",
+                DEMAIN.toString(),
+                "portee",
+                "CLASSE",
+                "classeId",
+                UUID.randomUUID(),
+                "motif",
+                "Sortie"));
+    assertThat(classe.statut()).isEqualTo(404);
+    assertThat(classe.code()).isEqualTo("CLASSE_INTROUVABLE");
+    // Une personne de l'école sans le rôle enseignant n'est pas une cible.
+    Reponse enseignant =
+        post(
+            DIRECTEUR_A,
+            A,
+            "/api/v1/seances/annulations",
+            corps(
+                "date",
+                DEMAIN.toString(),
+                "portee",
+                "ENSEIGNANT",
+                "enseignantId",
+                SECRETARIAT_A,
+                "motif",
+                "Grève"));
+    assertThat(enseignant.statut()).isEqualTo(404);
+    assertThat(enseignant.code()).isEqualTo("ENSEIGNANT_INTROUVABLE");
+    assertThat(seances(DIRECTEUR_A, DEMAIN))
+        .allSatisfy(s -> assertThat(s.path("statut").asText()).isEqualTo("PREVUE"));
+  }
+
+  @Test
+  void avecUnRemplacantLaSeanceALieuEtSonRemplacantNeSeRetirePlusUneFoisTerminee()
+      throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    UUID libre = UUID.fromString("01930000-0000-7000-8000-0000000001e6");
+    sn.ecole.Fixtures.appartenance(superUtilisateur(), A, libre, "ENSEIGNANT");
+    publie(sixiemeB, 0, JOUR, List.of(cours("WEDNESDAY", m10, maths)));
+    JsonNode s = seance(JOUR, sixiemeB, "10:00");
+    String url = "/api/v1/seances/" + s.path("id").asText() + "/remplacant";
+    Reponse designe = envoyer(HttpMethod.PUT, DIRECTEUR_A, url, s, corps("remplacantId", libre));
+    assertThat(designe.statut()).as(designe.corps().toString()).isEqualTo(200);
+    assertThat(designe.brut().getHeader("Cache-Control")).contains("no-store");
+
+    // Le remplaçant voit sa séance, sans savoir qui il remplace.
+    assertThat(get(libre, A, "/api/v1/moi/seances").corps())
+        .singleElement()
+        .satisfies(
+            x -> {
+              assertThat(x.path("enseignantId").asText()).isEqualTo(libre.toString());
+              assertThat(x.path("enseignantPrevuId").isNull()).isTrue();
+            });
+    // La séance a lieu : l'absence de l'enseignant prévu ne l'annule pas.
+    assertThat(absence(designe.corps()).code()).isEqualTo("SEANCE_REMPLACEE");
+    assertThat(
+            annuler(
+                    DIRECTEUR_A,
+                    designe.corps(),
+                    corps("cause", "ABSENCE_ENSEIGNANT", "motif", "Absent"))
+                .code())
+        .isEqualTo("SEANCE_REMPLACEE");
+
+    horloge.avancer(Duration.ofHours(3)); // 13 h : la séance (10 h – 12 h) est terminée.
+    JsonNode terminee = seance(JOUR, sixiemeB, "10:00");
+    assertThat(envoyer(HttpMethod.DELETE, DIRECTEUR_A, url, terminee, null).code())
+        .isEqualTo("SEANCE_TERMINEE");
+    assertThat(seance(JOUR, sixiemeB, "10:00").path("remplacantId").asText())
+        .isEqualTo(libre.toString());
+  }
+
+  @Test
+  void lEnseignantNeGenereQueLaJourneeDAujourdhui() throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    assertThat(get(ENSEIGNANT, A, "/api/v1/moi/seances?date=" + DEMAIN).corps()).isEmpty();
+    assertThat(journeeGeneree(DEMAIN)).isZero();
+    assertThat(get(ENSEIGNANT, A, "/api/v1/moi/seances").corps()).hasSize(1);
+    assertThat(journeeGeneree(JOUR)).isEqualTo(1);
+    // Générée à l'avance par la direction, la journée lui est visible.
+    seances(DIRECTEUR_A, DEMAIN);
+    assertThat(get(ENSEIGNANT, A, "/api/v1/moi/seances?date=" + DEMAIN).corps()).hasSize(2);
+  }
+
+  private int journeeGeneree(LocalDate date) {
+    return superUtilisateur()
+        .queryForObject(
+            "SELECT count(*) FROM ecole.journee_seances WHERE tenant_id = ? AND date = ?",
+            Integer.class,
+            A,
+            date);
+  }
+
+  @Test
   void unJourPasseAuDelaDeLaFenetreNEstPasGenere() throws Exception {
     emploiDuTempsDeLaSixiemeA();
     LocalDate ancien = JOUR.minusDays(9); // lundi 26 octobre, jour de classe de l'année
@@ -276,9 +429,13 @@ class SeancesApiTest extends TestEmploiDuTemps {
   }
 
   private Reponse absence(JsonNode seance) throws Exception {
+    return absence(SURVEILLANT_A, seance);
+  }
+
+  private Reponse absence(UUID surveillant, JsonNode seance) throws Exception {
     return envoyer(
         HttpMethod.POST,
-        SURVEILLANT_A,
+        surveillant,
         "/api/v1/seances/" + seance.path("id").asText() + "/absence-enseignant",
         seance,
         null);
@@ -287,9 +444,11 @@ class SeancesApiTest extends TestEmploiDuTemps {
   @Test
   void lEnseignantVoitSesSeancesAnnuleesSansMotifNiCause() throws Exception {
     emploiDuTempsDeLaSixiemeA();
-    annuler(DIRECTEUR_A, seance(JOUR, sixiemeA, "08:00"), corps("motif", "Raison privée"));
-    JsonNode miennes = get(ENSEIGNANT, A, "/api/v1/moi/seances").corps();
+    // Demain (une séance terminée ne s'annule plus), journée générée par la direction.
+    annuler(DIRECTEUR_A, seance(DEMAIN, sixiemeA, "08:00"), corps("motif", "Raison privée"));
+    JsonNode miennes = get(ENSEIGNANT, A, "/api/v1/moi/seances?date=" + DEMAIN).corps();
     assertThat(miennes)
+        .filteredOn(s -> s.path("debut").asText().startsWith("08:00"))
         .singleElement()
         .satisfies(
             s -> {

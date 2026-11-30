@@ -45,12 +45,12 @@
       (input)="saisie.set($any($event.target).value)"
       [attr.aria-required]="motif() === 'obligatoire'"
       [attr.aria-invalid]="tentee() && motifManquant()"
-      [attr.aria-describedby]="
-          tentee() && motifManquant() ? id + '-motif-erreur' : null
-        "
+      [attr.aria-describedby]="descriptionMotif()"
       data-testid="motif-confirmation"
     ></textarea>
-    @if (tentee() && motifManquant()) {
+    @if (aideMotif(); as aide) {
+    <p class="ecole-confirmation__aide" [id]="id + '-motif-aide'">{{ aide }}</p>
+    } @if (tentee() && motifManquant()) {
     <p
       class="ecole-confirmation__erreur"
       [id]="id + '-motif-erreur'"

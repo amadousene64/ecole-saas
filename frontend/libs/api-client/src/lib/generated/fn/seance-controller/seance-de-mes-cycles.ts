@@ -10,7 +10,6 @@ import { RequestBuilder } from '../../request-builder';
 import { SeanceDto } from '../../models/seance-dto';
 
 export interface SeanceDeMesCycles$Params {
-  date?: string;
 
 /**
  * École demandée (dev). En production : sous-domaine.
@@ -21,7 +20,6 @@ export interface SeanceDeMesCycles$Params {
 export function seanceDeMesCycles(http: HttpClient, rootUrl: string, params?: SeanceDeMesCycles$Params, context?: HttpContext): Observable<StrictHttpResponse<Array<SeanceDto>>> {
   const rb = new RequestBuilder(rootUrl, seanceDeMesCycles.PATH, 'get');
   if (params) {
-    rb.query('date', params.date, {});
     rb.header('X-Tenant-Id', params['X-Tenant-Id'], {});
   }
 

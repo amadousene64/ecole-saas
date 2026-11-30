@@ -8,6 +8,7 @@ import static sn.ecole.Fixtures.DIRECTEUR_B;
 import static sn.ecole.Fixtures.SECRETARIAT_A;
 import static sn.ecole.Fixtures.SURVEILLANT_A;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -63,6 +64,34 @@ class SemaineTypeApiTest extends TestEmploiDuTemps {
     }
     assertThat(refus).containsOnly(refus.getFirst());
     assertThat(refus.getFirst()).startsWith("403 HORS_PERIMETRE");
+  }
+
+  @Test
+  void unSurveillantQuiAUnAutreRoleNeLitQueLesClassesDeSesCycles() throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    // Comptable (rien ici) et surveillant du moyen : la 6e A, pas le CI A.
+    surveiller(COMPTABLE_A, List.of("MOYEN"), RENTREE, null);
+    assertThat(get(COMPTABLE_A, A, url(sixiemeA)).statut()).isEqualTo(200);
+    assertThat(get(COMPTABLE_A, A, url(ciA)).code()).isEqualTo("HORS_PERIMETRE");
+    // Enseignant de SVT en 6e A et surveillant de l'élémentaire : le CI A, pas la 6e A où il
+    // enseigne (sa propre semaine passe par « Mon emploi du temps »).
+    surveiller(COLLEGUE, List.of("ELEMENTAIRE"), RENTREE, null);
+    assertThat(get(COLLEGUE, A, url(ciA)).statut()).isEqualTo(200);
+    assertThat(get(COLLEGUE, A, url(sixiemeA)).code()).isEqualTo("HORS_PERIMETRE");
+    // Une surveillance terminée (fin exclue : demain) n'ouvre plus rien le lendemain.
+    UUID ancien = UUID.fromString("01930000-0000-7000-8000-0000000001e4");
+    surveiller(ancien, List.of("MOYEN"), RENTREE, DEMAIN);
+    assertThat(get(ancien, A, url(sixiemeA)).statut()).isEqualTo(200);
+    horloge.avancer(Duration.ofDays(1));
+    assertThat(get(ancien, A, url(sixiemeA)).code()).isEqualTo("HORS_PERIMETRE");
+  }
+
+  @Test
+  void laSemaineTypeLueNEstJamaisMiseEnCache() throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    Reponse r = get(CENSEUR_A, A, url(sixiemeA));
+    assertThat(r.etag()).isEqualTo("\"1\"");
+    assertThat(r.brut().getHeader("Cache-Control")).contains("no-store");
   }
 
   @Test

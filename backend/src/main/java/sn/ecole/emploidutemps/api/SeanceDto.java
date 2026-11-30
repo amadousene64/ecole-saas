@@ -10,8 +10,9 @@ import sn.ecole.etablissement.CodeCycle;
 
 /**
  * Séance d'une journée. {@code enseignantId} : celui qui fait l'appel (le remplaçant s'il y en a
- * un) ; {@code remplacantId} : nul sans remplacement. {@code cause} et {@code motif} : absents pour
- * l'enseignant, qui voit seulement le statut.
+ * un) ; {@code remplacantId} : nul sans remplacement. {@code cause}, {@code motif} et {@code
+ * enseignantPrevuId} : absents pour l'enseignant (le remplaçant compris), qui voit seulement le
+ * statut.
  */
 public record SeanceDto(
     UUID id,

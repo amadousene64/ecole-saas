@@ -169,9 +169,12 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   (une ligne par école et par date). Deux requêtes simultanées donnent une seule séance, sans
   erreur.
 - **Moment de génération** : la première lecture des séances d'une date de l'année (jours passés
-  compris), ou une annulation, un remplacement, un jour non travaillé sur cette date. La génération
-  est déterministe (versions de semaine type et affectations datées) : une journée passée se
-  génère à l'identique à sa première lecture.
+  compris, 7 jours au plus), ou une annulation, un remplacement, un jour non travaillé sur cette
+  date. La génération est déterministe (versions de semaine type et affectations datées) : une
+  journée passée se génère à l'identique à sa première lecture.
+  - Seules la direction et le censeur génèrent une autre journée qu'aujourd'hui (lecture,
+    annulation ou remplacement à l'avance). L'enseignant et le surveillant ne génèrent que la
+    journée d'aujourd'hui ; un autre jour, l'enseignant ne voit que les séances déjà générées.
   - **Écart au plan** : pas de tâche planifiée à 5 h. Une tâche sans utilisateur ne passe pas les
     `@PreAuthorize` des lectures du référentiel, et il n'existe pas encore de contexte de
     sécurité « système » ; à créer (avec revue de sécurité) si les statistiques (PR 11) ont
@@ -180,19 +183,27 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   créneaux de la grille, jour déclaré non travaillé.
 - **Calendrier modifié** (férié ou vacances ajoutés, modifiés ou retirés) : sur les journées déjà
   générées, à partir d'aujourd'hui, les séances d'un jour devenu chômé sont retirées (suppression
-  logique), et celles d'un jour redevenu ouvré sont générées.
+  logique), et celles d'un jour redevenu ouvré sont générées. Ce retrait ne publie pas encore
+  `SeancesAnnulees` : voir la PR 4.
 
 ### Annulations
 
 - **Séance annulée** : aucun appel attendu, aucune absence comptée, la séance sort des
   statistiques de présence. Motif obligatoire, journalisé (`SEANCE_ANNULEE`).
-  - Direction et censeur : une séance du jour ou à venir.
-  - Surveillant : une séance du jour, dans ses cycles, motif « absence de l'enseignant »
-    seulement.
+  - Direction et censeur : une séance du jour ou à venir, pas encore terminée.
+  - Surveillant : une séance du jour, pas encore terminée, dans les cycles qu'il surveille
+    aujourd'hui (quels que soient ses autres rôles), motif « absence de l'enseignant » seulement.
+  - Une séance qui a un remplaçant a lieu : elle ne s'annule pas pour « absence de l'enseignant »
+    (`SEANCE_REMPLACEE`) ; on retire d'abord le remplaçant.
+  - Le motif est lu par la vie scolaire : l'écran rappelle « N'indiquez pas de raison médicale ».
 - **Rétablir** (direction, censeur) : tant que la séance n'a pas commencé ; jamais pour une
   séance d'un jour non travaillé.
 - **Annulation en masse** (direction, censeur), un jour donné, aujourd'hui ou plus tard :
-  - pour toute l'école, un cycle, un enseignant ou une classe (grève, sortie…) ;
+  - pour toute l'école, un cycle, un enseignant ou une classe (grève, sortie…) ; une classe hors
+    de l'année en cours ou une personne sans le rôle enseignant : 404 (`CLASSE_INTROUVABLE`,
+    `ENSEIGNANT_INTROUVABLE`) ;
+  - seulement les séances pas encore terminées : le jour non travaillé est la seule action qui
+    annule toute la journée, appels compris ;
   - motif obligatoire, journalisée (`SEANCES_ANNULEES`).
 - **Jour non travaillé** (direction, censeur) :
   - pour les fêtes décrétées au dernier moment (Korité, Tabaski, Tamkharit, Maouloud) ;
@@ -219,7 +230,10 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   le jour même (PR 4).
 - Son périmètre ne s'élargit pas : la fiche d'un élève, les autres séances et les autres jours
   restent refusés (`HORS_PERIMETRE`).
-- L'enseignant prévu ne fait plus l'appel de cette séance.
+- L'enseignant prévu ne fait plus l'appel de cette séance. Le remplaçant ne reçoit pas
+  l'identifiant de l'enseignant qu'il remplace.
+- Le remplaçant d'une séance passée ou terminée ne se retire plus (`SEANCE_TERMINEE`) : celui qui
+  a fait l'appel ne change pas.
 
 ### Changement de la semaine type en cours d'année
 
@@ -257,13 +271,17 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
 |---|---|---|---|
 | Direction, censeur | Toute l'école | Toute l'école | Semaine type, annulation (à l'avance, en masse), jour non travaillé, remplaçant ; mode d'appel (direction) |
 | Secrétariat | Toute l'école, lecture seule | — | — |
-| Surveillant | Classes de ses cycles | Classes de ses cycles | Annuler une séance du jour (absence de l'enseignant) |
+| Surveillant | Classes de ses cycles | Aujourd'hui, classes de ses cycles | Annuler une séance du jour (absence de l'enseignant) |
 | Enseignant | La sienne, d'après ses affectations | Les siennes et celles où il remplace | — |
 | Comptable, parent, élève | Rien pour l'instant | Rien | — |
 
 - Les noms des enseignants sont visibles à l'intérieur de ce périmètre.
 - Le motif d'une annulation n'est visible que de la direction, du censeur et du surveillant.
   L'enseignant voit seulement « annulée ».
+- Pour chaque point d'accès, le périmètre le plus restrictif s'applique. Le périmètre du surveillant
+  se calcule aujourd'hui, d'après ses affectations en cours : un autre rôle (enseignant, comptable)
+  ne l'élargit pas.
+- Les réponses (listes et réponses avec ETag) portent `Cache-Control: no-store`.
 
 ### Tests (en plus des tests d'isolement A/B et de droits par endpoint)
 
@@ -286,6 +304,12 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   mode d'appel, menus figés.
 - **e2e** : la direction saisit la semaine type d'une classe de l'école E2E ; l'enseignant voit sa
   séance du jour, puis la voit annulée.
+
+### À reprendre en PR 4
+
+- **Calendrier modifié** : la réconciliation retire les séances d'un jour devenu chômé sans publier
+  `SeancesAnnulees`. La PR 4 publie l'événement pour ces séances, et l'appel les traite comme un
+  jour non travaillé : absences neutralisées, aucune notification (#97).
 
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
 

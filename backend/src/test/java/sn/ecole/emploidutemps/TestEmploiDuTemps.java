@@ -171,6 +171,24 @@ abstract class TestEmploiDuTemps extends TestEtablissement {
     assertThat(r.statut()).as(r.corps().toString()).isEqualTo(201);
   }
 
+  /** Affectation de surveillance de l'école A (le rôle SURVEILLANT est ajouté au besoin). */
+  protected void surveiller(UUID qui, List<String> cycles, LocalDate debut, LocalDate fin)
+      throws Exception {
+    Fixtures.appartenance(superUtilisateur(), A, qui, "SURVEILLANT");
+    Map<String, Object> c =
+        corps(
+            "type", "SURVEILLANCE",
+            "anneeId", annee,
+            "utilisateurId", qui,
+            "cycles", cycles,
+            "debut", debut.toString());
+    if (fin != null) {
+      c.put("fin", fin.toString());
+    }
+    Reponse r = post(DIRECTEUR_A, A, "/api/v1/affectations", c);
+    assertThat(r.statut()).as(r.corps().toString()).isEqualTo(201);
+  }
+
   // --- Emploi du temps ---
 
   protected static Map<String, Object> cours(String jour, UUID creneau, UUID matiere) {

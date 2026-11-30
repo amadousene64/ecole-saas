@@ -10,6 +10,9 @@ final class Droits {
   static final String LECTURE_EQUIPE =
       "hasAnyRole('DIRECTEUR','CENSEUR','SECRETARIAT','SURVEILLANT','ENSEIGNANT')";
 
+  /** Ses propres cycles surveillés (périmètre des actions de surveillant). */
+  static final String SURVEILLANT = "hasRole('SURVEILLANT')";
+
   /** Ses propres affectations en cours (« Mes classes »). */
   static final String MES_AFFECTATIONS = "hasAnyRole('ENSEIGNANT','SURVEILLANT')";
 

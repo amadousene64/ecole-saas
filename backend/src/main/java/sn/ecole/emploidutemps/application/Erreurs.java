@@ -1,11 +1,15 @@
 package sn.ecole.emploidutemps.application;
 
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import sn.ecole.shared.domain.EntiteAuditee;
 import sn.ecole.shared.domain.ErreurMetier;
+import sn.ecole.shared.domain.RoleEcole;
 import sn.ecole.shared.domain.TypeErreur;
 
 /** Erreurs et contrôles communs aux services du module. */
@@ -35,6 +39,17 @@ final class Erreurs {
   static ErreurMetier conflitDeVersion() {
     return conflit(
         "CONFLIT_VERSION", "La donnée a été modifiée entre-temps : rechargez-la puis recommencez.");
+  }
+
+  /** L'utilisateur connecté a au moins l'un de ces rôles dans l'école courante. */
+  static boolean aUnRole(RoleEcole... roles) {
+    Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+    if (auth == null) {
+      return false;
+    }
+    Set<String> autorites = new HashSet<>();
+    auth.getAuthorities().forEach(a -> autorites.add(a.getAuthority()));
+    return Arrays.stream(roles).anyMatch(r -> autorites.contains(r.autorite()));
   }
 
   static UUID utilisateurCourant() {
