@@ -22,6 +22,7 @@ import sn.ecole.emploidutemps.SeancesAnnulees;
 import sn.ecole.emploidutemps.domain.CauseAnnulation;
 import sn.ecole.emploidutemps.domain.JourNonTravaille;
 import sn.ecole.emploidutemps.domain.JourNonTravailleRepository;
+import sn.ecole.emploidutemps.domain.Journees;
 import sn.ecole.emploidutemps.domain.Regles;
 import sn.ecole.emploidutemps.domain.Seance;
 import sn.ecole.emploidutemps.domain.SeanceRepository;
@@ -32,6 +33,7 @@ import sn.ecole.etablissement.ReferentielScolaire.ClasseScolaire;
 import sn.ecole.etablissement.ReferentielScolaire.MatiereScolaire;
 import sn.ecole.etablissement.ReferentielScolaire.SalleScolaire;
 import sn.ecole.personnel.AffectationsScolaires;
+import sn.ecole.personnel.AffectationsScolaires.CycleSurveille;
 import sn.ecole.personnel.AffectationsScolaires.Enseignants;
 import sn.ecole.shared.application.AppartenanceService;
 import sn.ecole.shared.application.JournalAudit;
@@ -76,6 +78,7 @@ public class SeanceService {
   private final SeanceRepository seances;
   private final JourNonTravailleRepository joursNonTravailles;
   private final GenerateurSeances generateur;
+  private final Journees journees;
   private final ReferentielScolaire referentiel;
   private final AffectationsScolaires affectations;
   private final AppartenanceService appartenances;
@@ -88,6 +91,7 @@ public class SeanceService {
       SeanceRepository seances,
       JourNonTravailleRepository joursNonTravailles,
       GenerateurSeances generateur,
+      Journees journees,
       ReferentielScolaire referentiel,
       AffectationsScolaires affectations,
       AppartenanceService appartenances,
@@ -98,6 +102,7 @@ public class SeanceService {
     this.seances = seances;
     this.joursNonTravailles = joursNonTravailles;
     this.generateur = generateur;
+    this.journees = journees;
     this.referentiel = referentiel;
     this.affectations = affectations;
     this.appartenances = appartenances;
@@ -116,7 +121,15 @@ public class SeanceService {
   /** Séances de la journée des classes de mes cycles (surveillant). */
   @PreAuthorize(Droits.SURVEILLANCE)
   public List<VueSeance> deMesCycles(LocalDate date) {
-    return lister(date, null, null);
+    LocalDate jour = date != null ? date : generateur.aujourdhui();
+    generateur.garantir(jour);
+    Map<UUID, ClasseScolaire> classes = classes(jour);
+    Set<CycleSurveille> cycles = affectations.cyclesSurveilles(Erreurs.utilisateurCourant(), jour);
+    List<Seance> retenues =
+        seances.findByDateOrderByDebutAsc(jour).stream()
+            .filter(s -> dansMesCycles(s, classes, cycles))
+            .toList();
+    return vues(retenues, jour, classes, true);
   }
 
   /**
@@ -152,6 +165,7 @@ public class SeanceService {
     if (s.getDate().isBefore(generateur.aujourdhui())) {
       throw Erreurs.conflit("SEANCE_PASSEE", "Une séance passée ne s'annule plus.");
     }
+    exigerNonTerminee(s);
     return annulerEtPublier(s, retenue, motif);
   }
 
@@ -161,13 +175,41 @@ public class SeanceService {
    */
   @PreAuthorize(Droits.SURVEILLANCE)
   public VueSeance signalerAbsenceEnseignant(UUID id, int version) {
-    Seance s = charger(id);
+    // Ses cycles seulement, quels que soient ses autres rôles ; même refus pour une séance
+    // inconnue ou hors de ses cycles.
+    LocalDate aujourdhui = generateur.aujourdhui();
+    Optional<Seance> trouvee = seances.findById(id);
+    if (trouvee.isEmpty()
+        || !dansMesCycles(
+            trouvee.get(),
+            classes(trouvee.get().getDate()),
+            affectations.cyclesSurveilles(Erreurs.utilisateurCourant(), aujourdhui))) {
+      throw PerimetreScolaire.horsPerimetre();
+    }
+    Seance s = trouvee.get();
     Erreurs.verifierVersion(version, s);
-    if (!s.getDate().equals(generateur.aujourdhui())) {
+    if (!s.getDate().equals(aujourdhui)) {
       throw Erreurs.conflit(
           "SEANCE_HORS_JOUR", "Le surveillant annule seulement une séance du jour.");
     }
+    exigerNonTerminee(s);
     return annulerEtPublier(s, CauseAnnulation.ABSENCE_ENSEIGNANT, "Absence de l'enseignant");
+  }
+
+  /** Une séance terminée ne s'annule plus : son appel a pu être fait. */
+  private void exigerNonTerminee(Seance s) {
+    if (s.estTermineeA(LocalDateTime.now(horloge))) {
+      throw Erreurs.conflit(
+          "SEANCE_TERMINEE", "Cette séance est terminée : elle ne s'annule plus.");
+    }
+  }
+
+  /** La classe de la séance est d'un cycle que l'utilisateur surveille, pour son année. */
+  private static boolean dansMesCycles(
+      Seance s, Map<UUID, ClasseScolaire> classes, Set<CycleSurveille> cycles) {
+    ClasseScolaire classe = classes.get(s.getClasseId());
+    return classe != null
+        && cycles.contains(new CycleSurveille(classe.anneeId(), classe.codeCycle()));
   }
 
   private VueSeance annulerEtPublier(Seance s, CauseAnnulation cause, String motif) {
@@ -223,6 +265,8 @@ public class SeanceService {
           "REMPLACANT_INVALIDE", "C'est déjà l'enseignant prévu pour cette séance.");
     }
     generateur.garantir(s.getDate());
+    // Deux désignations simultanées du même remplaçant ne passent pas toutes les deux.
+    journees.verrouillerGeneration();
     boolean occupe =
         seances.findByDateOrderByDebutAsc(s.getDate()).stream()
             .filter(autre -> !autre.getId().equals(s.getId()) && autre.estPrevue())

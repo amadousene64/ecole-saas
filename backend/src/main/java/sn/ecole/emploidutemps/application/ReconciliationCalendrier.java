@@ -56,6 +56,7 @@ class ReconciliationCalendrier {
     if (annee.isEmpty() || !annee.get().id().equals(e.anneeId())) {
       return;
     }
+    journees.verrouillerGeneration();
     int retirees = 0;
     for (LocalDate d : journees.genereesDepuis(depuis)) {
       if (d.isAfter(e.fin())) {

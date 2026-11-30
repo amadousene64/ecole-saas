@@ -4,7 +4,9 @@ import java.time.LocalDate;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import sn.ecole.etablissement.CodeCycle;
 
 /**
  * Lecture des affectations pour les autres modules (emploi du temps, appel) : qui enseigne quoi, et
@@ -21,6 +23,14 @@ public interface AffectationsScolaires {
    * jamais connecté. Le module appelant a déjà vérifié que l'utilisateur peut voir ces personnes.
    */
   Map<UUID, String> noms(Collection<UUID> utilisateurs);
+
+  /**
+   * Cycles que l'utilisateur surveille ce jour-là, par année : le seul périmètre des actions de
+   * surveillant, quels que soient ses autres rôles.
+   */
+  Set<CycleSurveille> cyclesSurveilles(UUID utilisateur, LocalDate jour);
+
+  record CycleSurveille(UUID anneeId, CodeCycle codeCycle) {}
 
   record ClasseMatiere(UUID classeId, UUID matiereId) {}
 

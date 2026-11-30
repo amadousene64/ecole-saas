@@ -17,6 +17,16 @@ public interface Journees {
    */
   boolean marquer(LocalDate date);
 
+  /** Vrai si la journée a déjà été générée (lecture sans verrou). */
+  boolean estGeneree(LocalDate date);
+
+  /**
+   * Verrou de transaction sur la génération des séances de l'école : pris pour générer une journée,
+   * publier une semaine type, réconcilier le calendrier ou désigner un remplaçant, il empêche une
+   * génération de lire une version que publie une autre transaction.
+   */
+  void verrouillerGeneration();
+
   /** Journées déjà générées à partir de {@code date} (incluse), par date. */
   List<LocalDate> genereesDepuis(LocalDate date);
 

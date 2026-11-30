@@ -175,8 +175,8 @@ class SeancesApiTest extends TestEmploiDuTemps {
     assertThat(retablie.statut()).as(retablie.corps().toString()).isEqualTo(200);
     assertThat(retablie.corps().path("statut").asText()).isEqualTo("PREVUE");
 
-    // Une séance commencée (8 h, il est 10 h) ne se rétablit plus.
-    JsonNode commencee = seance(JOUR, sixiemeA, "08:00");
+    // Une séance commencée (10 h, il est 10 h) ne se rétablit plus.
+    JsonNode commencee = seance(JOUR, sixiemeA, "10:00");
     JsonNode annuleeDuJour = annuler(DIRECTEUR_A, commencee, corps("motif", "Panne")).corps();
     assertThat(
             envoyer(
@@ -232,6 +232,47 @@ class SeancesApiTest extends TestEmploiDuTemps {
     assertThat(get(SURVEILLANT_A, A, "/api/v1/seances").code()).isEqualTo("ACCES_REFUSE");
     assertThat(get(DIRECTEUR_A, A, "/api/v1/surveillance/seances").code())
         .isEqualTo("ACCES_REFUSE");
+  }
+
+  @Test
+  void uneSeanceTermineeNeSAnnulePlus() throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    horloge.avancer(Duration.ofHours(1)); // 11 h : la séance de 8 h est terminée.
+    JsonNode terminee = seance(JOUR, sixiemeA, "08:00");
+    assertThat(annuler(DIRECTEUR_A, terminee, corps("motif", "Trop tard")).code())
+        .isEqualTo("SEANCE_TERMINEE");
+    assertThat(absence(terminee).code()).isEqualTo("SEANCE_TERMINEE");
+    assertThat(seance(JOUR, sixiemeA, "08:00").path("statut").asText()).isEqualTo("PREVUE");
+  }
+
+  @Test
+  void leSurveillantNAgitQueSurSesCyclesMemeAvecUnAutreRole() throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    // Surveillant (cycle moyen) et aussi secrétariat, qui voit toute l'école : ses actions de
+    // surveillant restent limitées à ses cycles.
+    sn.ecole.Fixtures.appartenance(superUtilisateur(), A, SURVEILLANT_A, "SECRETARIAT");
+    assertThat(get(SURVEILLANT_A, A, "/api/v1/surveillance/seances").corps())
+        .allSatisfy(x -> assertThat(x.path("classeId").asText()).isEqualTo(sixiemeA.toString()));
+    JsonNode ci = seancesDe(DIRECTEUR_A, JOUR, ciA).getFirst();
+    assertThat(absence(ci).code()).isEqualTo("HORS_PERIMETRE");
+    assertThat(seancesDe(DIRECTEUR_A, JOUR, ciA).getFirst().path("statut").asText())
+        .isEqualTo("PREVUE");
+  }
+
+  @Test
+  void unJourPasseAuDelaDeLaFenetreNEstPasGenere() throws Exception {
+    emploiDuTempsDeLaSixiemeA();
+    LocalDate ancien = JOUR.minusDays(9); // lundi 26 octobre, jour de classe de l'année
+    assertThat(seances(DIRECTEUR_A, ancien)).isEmpty();
+    assertThat(
+            superUtilisateur()
+                .queryForObject(
+                    "SELECT count(*) FROM ecole.journee_seances WHERE date = ?",
+                    Integer.class,
+                    ancien))
+        .isZero();
+    // Dans la fenêtre de rattrapage (7 jours), la journée se génère.
+    assertThat(seances(DIRECTEUR_A, JOUR.minusDays(2))).isNotEmpty();
   }
 
   private Reponse absence(JsonNode seance) throws Exception {

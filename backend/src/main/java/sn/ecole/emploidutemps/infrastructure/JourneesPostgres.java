@@ -47,6 +47,26 @@ class JourneesPostgres implements Journees {
 
   @Override
   @Transactional(propagation = Propagation.MANDATORY)
+  public boolean estGeneree(LocalDate date) {
+    return !em.createNativeQuery(
+            "SELECT 1 FROM journee_seances WHERE tenant_id = :tenant AND date = :date")
+        .setParameter("tenant", ContexteTenant.exiger())
+        .setParameter("date", date)
+        .getResultList()
+        .isEmpty();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public void verrouillerGeneration() {
+    em.createNativeQuery(
+            "SELECT 1 FROM (SELECT pg_advisory_xact_lock(hashtextextended(:cle, 0))) verrou")
+        .setParameter("cle", "emploidutemps:" + ContexteTenant.exiger() + ":generation")
+        .getSingleResult();
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
   public List<LocalDate> genereesDepuis(LocalDate date) {
     List<?> lignes =
         em.createNativeQuery(

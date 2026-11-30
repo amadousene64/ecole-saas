@@ -71,11 +71,28 @@ class GenerateurSeances {
         .filter(a -> !date.isBefore(a.dateDebut()) && !date.isAfter(a.dateFin()));
   }
 
-  /** Génère la journée si elle ne l'a pas encore été ; sans effet hors de l'année en cours. */
+  /**
+   * Jours passés qu'une lecture peut encore générer : au-delà, les horaires et le mode d'appel
+   * actuels (non datés) ne décrivent plus sûrement la journée, qui reste sans séance.
+   */
+  static final int JOURS_RATTRAPES = 7;
+
+  /**
+   * Génère la journée si elle ne l'a pas encore été ; sans effet hors de l'année en cours, ni plus
+   * de {@link #JOURS_RATTRAPES} jours dans le passé.
+   */
   @Transactional(propagation = Propagation.MANDATORY)
   void garantir(LocalDate date) {
+    if (date.isBefore(aujourdhui().minusDays(JOURS_RATTRAPES)) || journees.estGeneree(date)) {
+      return;
+    }
     Optional<AnneeEnCours> annee = anneeDe(date);
-    if (annee.isPresent() && journees.marquer(date)) {
+    if (annee.isEmpty()) {
+      return;
+    }
+    // Sous verrou : une publication de semaine type ou un calendrier modifié en même temps attend.
+    journees.verrouillerGeneration();
+    if (journees.marquer(date)) {
       generer(annee.get(), date, null);
     }
   }

@@ -240,6 +240,7 @@ type Annulation = { seance: SeanceDto; cause: 'ABSENCE_ENSEIGNANT' | 'AUTRE' };
         "
         action="Annuler la séance"
         motif="obligatoire"
+        libelleMotif="Motif (lu par la vie scolaire : aucune information médicale)"
         [motifInitial]="
           a.cause === 'ABSENCE_ENSEIGNANT' ? 'Absence de l’enseignant' : ''
         "

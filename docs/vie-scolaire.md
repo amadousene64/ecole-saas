@@ -112,7 +112,9 @@ notifications), maquettes 13 (tableau de bord du censeur), 17 (poste de surveill
 ## PR 3 : emploi du temps (plan validé le 23/11/2026)
 
 Module `emploidutemps` (nouveau), et compléments dans `etablissement` (mode d'appel, créneau
-désactivable). Toutes les dates du jour viennent du `Clock` injecté. L'assistant de mise en place
+désactivable ; `ReferentielScolaire` lit aussi cycles, créneaux, salles, jours chômés et la salle
+d'une classe) et dans `personnel` (`AffectationsScolaires` : enseignants en vigueur à une date,
+noms). Toutes les dates du jour viennent du `Clock` injecté. L'assistant de mise en place
 est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine type, classe par classe.
 
 ### Mode d'appel par cycle
@@ -199,8 +201,10 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
     saisies sont neutralisées et aucune notification d'absence ne part ;
   - motif obligatoire, journalisé (`JOUR_NON_TRAVAILLE`) ;
   - le jour reste marqué : aucune séance n'y est plus générée.
-- Chaque annulation publie l'événement `SeancesAnnulees` (identifiants, date, cause). La PR 4
-  (appel) s'y abonne :
+- Chaque annulation (une séance, en masse ou jour non travaillé) publie l'événement
+  `SeancesAnnulees` : date, identifiants des séances, et `jourNonTravaille` (vrai seulement pour
+  une journée déclarée non travaillée). La PR 4 (appel) s'y abonne, et passe par l'outbox pour
+  toute notification :
   - pour une séance annulée, l'appel est refusé ;
   - pour un jour non travaillé, les absences déjà saisies sont neutralisées et leurs
     notifications ne partent pas.

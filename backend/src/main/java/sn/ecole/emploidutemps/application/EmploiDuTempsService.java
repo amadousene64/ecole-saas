@@ -183,6 +183,8 @@ public class EmploiDuTempsService {
   public VueSemaine publier(
       UUID classeId, int jeton, LocalDate valableDu, List<SaisieCours> saisie) {
     journees.verrouillerClasse(classeId);
+    // Aucune journée ne se génère pendant la publication : la réconciliation les voit toutes.
+    journees.verrouillerGeneration();
     ClasseScolaire classe = referentiel.classe(classeId);
     AnneeScolaireInfo annee = referentiel.annee(classe.anneeId());
     if (annee.cloturee()) {

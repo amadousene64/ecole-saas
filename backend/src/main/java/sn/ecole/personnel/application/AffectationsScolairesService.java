@@ -69,6 +69,15 @@ public class AffectationsScolairesService
     return noms;
   }
 
+  @Override
+  @PreAuthorize(Droits.LECTURE_EQUIPE)
+  public Set<CycleSurveille> cyclesSurveilles(UUID utilisateur, LocalDate jour) {
+    return affectations.findByUtilisateurId(utilisateur).stream()
+        .filter(a -> a.getType() == TypeAffectation.SURVEILLANCE && a.estEnCoursLe(jour))
+        .map(a -> new CycleSurveille(a.getAnneeId(), a.getCodeCycle()))
+        .collect(java.util.stream.Collectors.toUnmodifiableSet());
+  }
+
   /** Une matière qu'une affectation (en cours ou passée) cite ne se supprime plus. */
   @Override
   @PreAuthorize(Droits.LECTURE_EQUIPE)
