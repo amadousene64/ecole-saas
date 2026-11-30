@@ -57,6 +57,13 @@
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
     },
+    "AffectationsScolairesService.cyclesSurveilles" : {
+      "roles" : [ "DIRECTEUR", "SECRETARIAT", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SECRETARIAT','SURVEILLANT','ENSEIGNANT')"
+    },
     "AffectationsScolairesService.enseignantsLe" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
       "ecriture" : false,
