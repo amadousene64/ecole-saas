@@ -16,11 +16,16 @@ import {
   URL_API,
 } from './support';
 
-// Emploi du temps et séances (école E2E) : la direction publie la semaine type d'une classe de 6e ;
-// l'enseignant voit sa séance du jour (demi-journée du CP dont il est titulaire), la voit annulée
-// puis rétablie. Rejouable : une nouvelle version vaut à partir de demain, l'affectation est
-// terminée à la fin (« Mes classes » attend un enseignant sans classe).
+// Scénarios de enseignant.e2e (école E2E), dans l'ordre et sur un seul worker : chacun l'affecte
+// puis termine son affectation, et « Mes classes » commence par un enseignant sans classe. En
+// parallèle, l'un verrait les affectations de l'autre.
+// 1. Affectations et périmètre : la direction l'affecte à une matière d'une classe ; il la voit
+//    aussitôt dans « Mes classes » ; la fin d'affectation la lui retire aussitôt.
+// 2. Emploi du temps et séances : la direction publie la semaine type d'une classe de 6e ;
+//    l'enseignant voit sa séance du jour (demi-journée du CP dont il est titulaire), la voit
+//    annulée puis rétablie. Rejouable : une nouvelle version vaut à partir de demain.
 exigerInfra();
+test.describe.configure({ mode: 'default' });
 
 const expect = expectBase.configure({ timeout: 15_000 });
 
@@ -30,6 +35,10 @@ const FIN = '20:00';
 const CLASSE_6E = 'E2E 6e';
 
 type Json = Record<string, unknown>;
+
+/** Affectation créée par le scénario, terminée dans `afterEach`. */
+let aTerminer: { entetes: Record<string, string>; affectation: Json } | null =
+  null;
 
 /** L'élément cherché, ou un échec explicite. */
 function trouver<T>(liste: T[], filtre: (x: T) => boolean, quoi: string): T {
@@ -180,6 +189,86 @@ async function terminer(
   );
 }
 
+// Après le scénario, même en échec ou au-delà du délai (le `request` du test est alors fermé) :
+// une affectation laissée en place donnerait une classe à l'enseignant dans « Mes classes ».
+test.afterEach(async ({ request }) => {
+  if (aTerminer) {
+    await terminer(request, aTerminer.entetes, aTerminer.affectation);
+    aTerminer = null;
+  }
+});
+
+test('la direction affecte un enseignant : « Mes classes » suit l’affectation, sa fin vaut aussitôt', async ({
+  page,
+  browser,
+  request,
+}) => {
+  const classe = await garantirClasseE2E(request);
+  await garantirMatieresE2E(request);
+
+  // L'enseignant se présente une première fois : sans affectation, aucune classe.
+  await seConnecter(page, COMPTES_E2E.enseignant);
+  await lienMenu(page, 'Mes classes').click();
+  await expect(page.getByTestId('aucune-classe')).toBeVisible();
+  await verifierAccessibilite(page, 'Mes classes (aucune)');
+
+  // La direction l'affecte (backoffice, second navigateur).
+  const contexteDirection = await browser.newContext({
+    baseURL: 'http://localhost:4200',
+  });
+  const direction = await contexteDirection.newPage();
+  try {
+    await seConnecter(direction, COMPTES_E2E.directeur);
+    await lienMenu(direction, 'Affectations').click();
+    await expect(direction.getByTestId('table-affectations')).toBeVisible();
+    await verifierAccessibilite(direction, 'Affectations');
+
+    await direction.getByTestId('nouvelle-affectation').click();
+    await expect(direction.getByTestId('modale-affectation')).toBeVisible();
+    await direction.getByTestId('champ-personne').click();
+    // Il s'est déjà connecté : l'annuaire porte son nom.
+    await direction
+      .getByRole('option', { name: /FICTIF E2E Enseignant/ })
+      .click();
+    await direction.getByTestId('champ-classe-affectation').click();
+    await direction.getByRole('option', { name: classe, exact: true }).click();
+    await direction.getByTestId('champ-matiere-affectation').click();
+    await direction.getByRole('option', { name: 'Mathématiques' }).click();
+    await verifierAccessibilite(direction, 'Modale : nouvelle affectation');
+    await direction.getByTestId('enregistrer-affectation').click();
+    const ligne = direction.getByTestId(
+      `affectation-Mathématiques · ${classe}`,
+    );
+    await expect(ligne).toContainText('En cours');
+    await expect(ligne).toContainText('FICTIF E2E Enseignant');
+
+    // Aussitôt : la classe apparaît chez l'enseignant, avec ses élèves.
+    await page.bringToFront();
+    await page.reload();
+    const carte = page.getByTestId(`voir-eleves-${classe}`);
+    await expect(carte).toBeVisible();
+    await carte.click();
+    await expect(page.getByTestId('table-eleves-classe')).toBeVisible();
+    await verifierAccessibilite(page, 'Mes classes : élèves');
+
+    // Fin d'affectation confirmée (commencée aujourd'hui : annulée, sans trace dans la liste).
+    await direction.bringToFront();
+    await ligne.getByRole('button', { name: /Terminer/ }).click();
+    await verifierAccessibilite(
+      direction,
+      'Confirmation : terminer une affectation',
+    );
+    await direction.getByTestId('confirmer-action').click();
+    await expect(ligne).toHaveCount(0);
+  } finally {
+    await contexteDirection.close();
+  }
+
+  // Aussitôt : plus de classe, et l'API refuse la liste des élèves.
+  await page.reload();
+  await expect(page.getByTestId('aucune-classe')).toBeVisible();
+});
+
 test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, annulée puis rétablie', async ({
   page,
   browser,
@@ -199,6 +288,7 @@ test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, 
   await garantirCreneau(request, entetes, 'ELEMENTAIRE');
   await garantirCreneau(request, entetes, 'MOYEN');
   const affectation = await affecterTitulaire(request, entetes, cp);
+  aTerminer = { entetes, affectation };
   await seanceDuJourPrevue(request, entetes, cp);
 
   const contexteDirection = await browser.newContext({
@@ -209,6 +299,9 @@ test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, 
     // --- La direction publie l'emploi du temps de la 6e (nouvelle version à partir de demain).
     await seConnecter(direction, COMPTES_E2E.directeur);
     await lienMenu(direction, 'Emploi du temps').click();
+    // Une liste sans option (classes pas encore chargées) ne s'ouvre pas : attendre que la
+    // première classe soit choisie.
+    await expect(direction.getByTestId('filtre-classe-edt')).toHaveText(/\S/);
     await direction.getByTestId('filtre-classe-edt').click();
     await direction
       .getByRole('option', { name: CLASSE_6E, exact: true })
@@ -216,6 +309,14 @@ test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, 
     await expect(direction.getByTestId('grille-edt')).toBeVisible();
     await verifierAccessibilite(direction, 'Emploi du temps');
     await direction.getByTestId('modifier-emploi-du-temps').click();
+    // Rejouable dans la journée : la version de demain publiée par une exécution précédente a
+    // déjà ce cours, on le retire avant de l'ajouter (sinon EDT_CONFLIT_CLASSE).
+    const retirer = direction
+      .getByTestId(`case-MONDAY-${DEBUT}`)
+      .getByRole('button', { name: /^Retirer/ });
+    while ((await retirer.count()) > 0) {
+      await retirer.first().click();
+    }
     await direction.getByTestId(`ajouter-MONDAY-${DEBUT}`).click();
     await expect(direction.getByTestId('modale-cours')).toBeVisible();
     await direction.getByTestId('champ-cours-matiere').click();
@@ -233,6 +334,7 @@ test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, 
     );
 
     // --- L'enseignant voit sa séance du jour (après-midi du CP, dont il est titulaire).
+    await page.bringToFront();
     await seConnecter(page, COMPTES_E2E.enseignant);
     await lienMenu(page, 'Mes séances').click();
     const maSeance = page.getByTestId(`ma-seance-${cp}-${DEBUT}`);
@@ -240,6 +342,8 @@ test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, 
     await verifierAccessibilite(page, 'Mes séances');
 
     // --- La direction l'annule (motif) : l'enseignant la voit annulée, sans le motif.
+    // Une page en arrière-plan ralentit ses animations : un clic n'y est jamais « stable ».
+    await direction.bringToFront();
     await lienMenu(direction, 'Séances').click();
     const ligne = direction.getByTestId(`seance-${cp}-${DEBUT}`);
     await expect(ligne).toBeVisible();
@@ -257,12 +361,12 @@ test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, 
     await expect(maSeance).not.toContainText('Sortie pédagogique E2E');
 
     // --- Rétablie avant son début : l'enseignant la retrouve prévue.
+    await direction.bringToFront();
     await ligne.getByRole('button', { name: /Rétablir/ }).click();
     await expect(ligne).toContainText('Prévue');
     await page.reload();
     await expect(maSeance).toContainText('Prévue');
   } finally {
-    await contexteDirection.close();
-    await terminer(request, entetes, affectation);
+    await contexteDirection.close().catch(() => undefined);
   }
 });
