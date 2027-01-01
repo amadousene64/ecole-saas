@@ -1,0 +1,164 @@
+// Feuille d'appel : une ligne par élève, deux boutons à portée de pouce, bilan et validation
+// toujours visibles en bas de l'écran.
+.contexte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ecole-espace-3);
+  margin: 0 0 var(--ecole-espace-2);
+}
+
+.feuille {
+  max-width: 720px;
+  margin: var(--ecole-espace-4) 0 0;
+  padding: 0;
+  border: 1px solid var(--ecole-bordure);
+  border-radius: var(--ecole-rayon-carte);
+  background: var(--ecole-surface);
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ecole-espace-2) var(--ecole-espace-3);
+    min-height: var(--ecole-hauteur-ligne);
+    padding: var(--ecole-espace-2) var(--ecole-espace-4);
+
+    & + li {
+      border-top: 1px solid var(--ecole-bordure);
+    }
+  }
+}
+
+.photo {
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.identite {
+  display: flex;
+  flex: 1 1 6rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.identite .detail {
+  white-space: nowrap;
+}
+
+.hors-groupe .identite strong {
+  color: var(--ecole-texte-secondaire);
+  font-weight: 400;
+}
+
+.choix {
+  display: flex;
+  gap: var(--ecole-espace-2);
+}
+
+.bascule,
+.groupe {
+  min-height: 44px;
+  border: 1px solid var(--ecole-bordure-champ);
+  border-radius: var(--ecole-rayon-controle);
+  background: var(--ecole-surface);
+  color: var(--ecole-texte);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.bascule {
+  min-width: 76px;
+  padding: 0 var(--ecole-espace-3);
+}
+
+.bascule[aria-pressed='true'] {
+  border-color: transparent;
+  color: var(--ecole-sur-primaire);
+}
+
+.absence[aria-pressed='true'] {
+  background: var(--ecole-bissap);
+}
+
+.retard[aria-pressed='true'] {
+  background: var(--ecole-safran);
+}
+
+// Heure d'arrivée et demi-groupe : sous le nom, sur toute la ligne.
+.precision {
+  display: flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ecole-espace-2);
+
+  input {
+    min-height: 44px;
+    padding: 0 var(--ecole-espace-3);
+    border: 1px solid var(--ecole-bordure-champ);
+    border-radius: var(--ecole-rayon-controle);
+    background: var(--ecole-surface);
+    color: var(--ecole-texte);
+    font: inherit;
+  }
+}
+
+.groupe {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 0 var(--ecole-espace-3);
+  border-color: transparent;
+  background: none;
+  color: var(--ecole-primaire);
+
+  &[aria-pressed='true'] {
+    background: var(--ecole-primaire-doux);
+  }
+}
+
+.bilan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ecole-espace-3);
+  max-width: 720px;
+  box-sizing: border-box;
+  margin-top: var(--ecole-espace-3);
+  padding: var(--ecole-espace-3) var(--ecole-espace-4);
+  border: 1px solid var(--ecole-bordure);
+  border-radius: var(--ecole-rayon-carte);
+  background: var(--ecole-surface);
+
+  p {
+    margin: 0;
+  }
+
+  &.fixe {
+    position: sticky;
+    bottom: 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    z-index: 2;
+  }
+}
+
+@media (max-width: 599.98px) {
+  .bilan button {
+    width: 100%;
+  }
+
+  .feuille li {
+    padding-inline: var(--ecole-espace-3);
+  }
+
+  // Nom et boutons sur une seule ligne, même sur un petit téléphone.
+  .bascule {
+    min-width: 64px;
+    padding: 0 var(--ecole-espace-2);
+  }
+}

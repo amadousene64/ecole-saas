@@ -77,6 +77,28 @@ class CouchesTests {
         .check(CLASSES);
   }
 
+  /**
+   * Séances et élèves lus pour l'appel : ces ports ne contrôlent pas le périmètre, l'appel le fait.
+   * Aucun autre module ne s'en sert.
+   */
+  @Test
+  void seulLAppelLitLesPortsSansControleDePerimetre() {
+    noClasses()
+        .that()
+        .resideOutsideOfPackages("sn.ecole.viescolaire..", "sn.ecole.inscription..")
+        .should()
+        .dependOnClassesThat()
+        .haveNameMatching("sn\\.ecole\\.inscription\\.ElevesDeClasse.*")
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .resideOutsideOfPackages("sn.ecole.viescolaire..", "sn.ecole.emploidutemps..")
+        .should()
+        .dependOnClassesThat()
+        .haveNameMatching("sn\\.ecole\\.emploidutemps\\.SeancesScolaires.*")
+        .check(CLASSES);
+  }
+
   @Test
   void seulsLeFiltreHttpEtExecutionPourTenantOuvrentUnContexteDEcole() {
     noClasses()

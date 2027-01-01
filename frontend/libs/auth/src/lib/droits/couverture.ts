@@ -175,12 +175,23 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'SeanceService.deMesCycles': { page: 'seances-surveillance' },
   'SeanceService.signalerAbsenceEnseignant': { page: 'seances-surveillance' },
   'SeanceService.miennes': { page: 'mes-seances' },
+  // Appel d'une séance, ouvert depuis « Mes séances ».
+  'AppelService.miens': { page: 'mes-seances' },
+  'AppelService.feuille': { page: 'mes-seances' },
+  'AppelService.faire': { page: 'mes-seances' },
+  'AppelService.corriger': { page: 'mes-seances' },
   // Mode d'appel du cycle, réglé depuis « Matières et horaires » : directeur seul.
   'CycleService.reglerAppel': {
     page: 'enseignements',
     action: 'etablissement.direction',
   },
   // Lectures et contrôles entre modules.
+  'SeancesScolairesService.seance': { exception: INTERNE },
+  'SeancesScolairesService.verrouiller': { exception: INTERNE },
+  'SeancesScolairesService.aMaCharge': { exception: INTERNE },
+  'SeanceService.pourAppel': { exception: INTERNE },
+  'ElevesDeClasseService.inscrits': { exception: INTERNE },
+  'ElevesDeClasseService.parInscriptions': { exception: INTERNE },
   'ReferentielScolaireService.cycles': { exception: INTERNE },
   'ReferentielScolaireService.creneaux': { exception: INTERNE },
   'ReferentielScolaireService.salles': { exception: INTERNE },

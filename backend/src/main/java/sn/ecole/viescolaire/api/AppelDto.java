@@ -37,5 +37,12 @@ public record AppelDto(
       String nom,
       String photoUrl,
       StatutPresence statut,
-      LocalTime heureArrivee) {}
+      LocalTime heureArrivee) {
+
+    /** Jamais de nom ni d'URL de photo dans un journal applicatif. */
+    @Override
+    public String toString() {
+      return "EleveAppel[" + inscriptionId + "]";
+    }
+  }
 }

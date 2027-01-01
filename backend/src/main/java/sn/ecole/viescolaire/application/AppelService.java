@@ -65,6 +65,7 @@ public class AppelService {
   private final PresenceRepository presences;
   private final SeancesScolaires seances;
   private final ElevesDeClasse eleves;
+  private final PerimetreScolaire perimetre;
   private final JournalAudit journal;
   private final Clock horloge;
 
@@ -73,12 +74,14 @@ public class AppelService {
       PresenceRepository presences,
       SeancesScolaires seances,
       ElevesDeClasse eleves,
+      PerimetreScolaire perimetre,
       JournalAudit journal,
       Clock horloge) {
     this.appels = appels;
     this.presences = presences;
     this.seances = seances;
     this.eleves = eleves;
+    this.perimetre = perimetre;
     this.journal = journal;
     this.horloge = horloge;
   }
@@ -127,8 +130,10 @@ public class AppelService {
   }
 
   /**
-   * Fait l'appel : une ligne par élève de la classe. Rejoué avec la même clé (réseau coupé avant la
-   * réponse), il renvoie l'appel déjà enregistré sans rien changer.
+   * Fait l'appel : une ligne par élève de la classe. La même saisie rejouée avec la même clé
+   * (réseau coupé avant la réponse) renvoie l'appel déjà enregistré sans rien changer. Une saisie
+   * différente est refusée, même avec la même clé : une absence cochée entre-temps ne se perd pas
+   * en silence.
    */
   @PreAuthorize(Droits.ENSEIGNANT)
   public VueAppel faire(UUID seanceId, UUID cleIdempotence, List<Saisie> saisies) {
@@ -136,7 +141,7 @@ public class AppelService {
     SeanceScolaire s = exigerMienne(seances.verrouiller(seanceId));
     Optional<Appel> existant = appels.findBySeanceId(s.id());
     if (existant.isPresent()) {
-      if (existant.get().estLaSaisie(cleIdempotence)) {
+      if (existant.get().estLaSaisie(cleIdempotence) && identique(existant.get(), saisies)) {
         return vue(s, existant.get());
       }
       throw conflit(
@@ -170,6 +175,22 @@ public class AppelService {
             "absents", compter(pointages, StatutPresence.ABSENT),
             "retards", compter(pointages, StatutPresence.RETARD)));
     return vue(s, appel);
+  }
+
+  private boolean identique(Appel appel, List<Saisie> saisies) {
+    Map<UUID, Pointage> enregistres = new HashMap<>();
+    presencesDe(appel).forEach((id, p) -> enregistres.put(id, p.pointage()));
+    Map<UUID, Pointage> envoyes = new HashMap<>();
+    for (Saisie saisie : saisies) {
+      boolean retard = saisie.statut() == StatutPresence.RETARD && saisie.heureArrivee() != null;
+      if (saisie.statut() == StatutPresence.RETARD && !retard) {
+        return false;
+      }
+      envoyes.put(
+          saisie.inscriptionId(),
+          new Pointage(saisie.statut(), retard ? saisie.heureArrivee() : null));
+    }
+    return enregistres.equals(envoyes);
   }
 
   /** Corrige l'appel, jusqu'à la fin de la journée. Sans changement, rien n'est écrit. */
@@ -231,13 +252,17 @@ public class AppelService {
     FenetreAppel fenetre = fenetre(s);
     EtatAppel etat = fenetre.etat(s.prevue(), appel != null, maintenant);
     List<Ligne> lignes = new ArrayList<>();
+    if (etat == EtatAppel.ANNULE) {
+      // Séance annulée, même après l'appel : aucune liste.
+      return new VueAppel(s, etat, false, appel, lignes);
+    }
     if (appel != null) {
       Map<UUID, Presence> connues = presencesDe(appel);
       for (EleveInscrit e : elevesDe(s, connues)) {
         Presence p = connues.get(e.inscriptionId());
         lignes.add(new Ligne(e, p == null ? Pointage.PRESENT : p.pointage()));
       }
-    } else if (etat != EtatAppel.ANNULE) {
+    } else {
       Set<UUID> horsGroupe = horsGroupe(s);
       for (EleveInscrit e : eleves.inscrits(s.classeId(), s.date())) {
         lignes.add(
@@ -288,16 +313,21 @@ public class AppelService {
    * Une saisie par élève attendu, ni plus ni moins : si la liste de la classe a changé depuis la
    * lecture, l'enseignant la recharge plutôt que de manquer un élève.
    */
-  private static Map<UUID, Pointage> pointages(
+  private Map<UUID, Pointage> pointages(
       SeanceScolaire s, List<Saisie> saisies, List<EleveInscrit> attendus) {
     if (attendus.isEmpty()) {
       throw conflit("CLASSE_SANS_ELEVE", "Aucun élève n'est inscrit dans cette classe.");
     }
     Map<UUID, Pointage> pointages = new LinkedHashMap<>();
+    LocalTime derniereArrivee = fenetre(s).derniereArrivee(s.fin(), LocalDateTime.now(horloge));
     for (Saisie saisie : saisies) {
       Pointage p =
           Pointage.valider(
-              saisie.statut(), saisie.heureArrivee(), s.debut(), s.fin(), s.groupe() != null);
+              saisie.statut(),
+              saisie.heureArrivee(),
+              s.debut(),
+              derniereArrivee,
+              s.groupe() != null);
       if (pointages.put(saisie.inscriptionId(), p) != null) {
         throw new ErreurMetier(
             "ELEVE_EN_DOUBLE", TypeErreur.INVALIDE, "Un élève figure deux fois dans l'appel.");
@@ -337,16 +367,20 @@ public class AppelService {
   }
 
   /**
-   * La séance est faite par l'utilisateur. Le remplaçant d'un autre jour n'y a plus accès : il ne
-   * voit la classe que pour sa séance, le jour même.
+   * La séance est faite par l'utilisateur. Un autre jour, il doit encore voir la classe : ni le
+   * remplaçant, ni un enseignant qui a quitté la classe depuis ne relit ses anciennes listes.
    */
   private SeanceScolaire exigerMienne(Optional<SeanceScolaire> seance) {
     UUID moi = utilisateurCourant();
     LocalDate aujourdhui = LocalDate.now(horloge);
     return seance
         .filter(s -> moi.equals(s.enseignantId()))
-        .filter(s -> !s.remplacee() || s.date().equals(aujourdhui))
+        .filter(s -> s.date().equals(aujourdhui) || relitEncore(s))
         .orElseThrow(PerimetreScolaire::horsPerimetre);
+  }
+
+  private boolean relitEncore(SeanceScolaire s) {
+    return !s.remplacee() && perimetre.voitClasse(s.classeId());
   }
 
   private static UUID utilisateurCourant() {

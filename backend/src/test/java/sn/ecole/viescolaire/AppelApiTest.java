@@ -197,13 +197,16 @@ class AppelApiTest extends TestEmploiDuTemps {
     assertThat(statuts(r.corps())).containsExactly("ABSENT", "RETARD", "PRESENT");
     assertThat(r.corps().path("eleves").get(1).path("heureArrivee").asText()).startsWith("08:20");
 
-    // Rejouée (réseau coupé avant la réponse), même avec un contenu différent : même appel.
-    Reponse rejouee = faire(ENSEIGNANT, A, maths, cle, tousPresents());
+    // Rejouée à l'identique (réseau coupé avant la réponse) : même appel.
+    Reponse rejouee = faire(ENSEIGNANT, A, maths, cle, corps);
     assertThat(rejouee.statut()).isEqualTo(200);
     assertThat(statuts(rejouee.corps())).containsExactly("ABSENT", "RETARD", "PRESENT");
     assertThat(compter("appel")).isEqualTo(1);
     assertThat(compter("presence")).isEqualTo(3);
-    assertThat(faire(ENSEIGNANT, maths, tousPresents()).code()).isEqualTo("APPEL_DEJA_FAIT");
+    // Modifiée avant d'être renvoyée : refusée, jamais ignorée en silence.
+    assertThat(faire(ENSEIGNANT, A, maths, cle, tousPresents()).code())
+        .isEqualTo("APPEL_DEJA_FAIT");
+    assertThat(faire(ENSEIGNANT, maths, corps).code()).isEqualTo("APPEL_DEJA_FAIT");
 
     JsonNode resumes = get(ENSEIGNANT, A, "/api/v1/moi/appels").corps();
     assertThat(resumes).hasSize(1);
@@ -411,6 +414,33 @@ class AppelApiTest extends TestEmploiDuTemps {
         .isEqualTo("HORS_PERIMETRE");
     horloge.avancer(Duration.ofDays(1));
     assertThat(get(REMPLACANT, A, url(jeudi)).code()).isEqualTo("HORS_PERIMETRE");
+  }
+
+  @Test
+  void unEnseignantQuiAQuitteLaClasseNeRelitPlusSesListes() throws Exception {
+    JsonNode maths = seance(JOUR, sixiemeA, "08:00");
+    faire(ENSEIGNANT, maths, tousPresents());
+    // Ses affectations à la classe se terminent ce soir (fin : premier jour où elles ne valent plus).
+    superUtilisateur()
+        .update(
+            "UPDATE ecole.affectation SET fin = ? WHERE utilisateur_id = ? AND classe_id = ?",
+            DEMAIN,
+            ENSEIGNANT,
+            sixiemeA);
+    assertThat(get(ENSEIGNANT, A, url(maths)).statut()).isEqualTo(200);
+    horloge.avancer(Duration.ofDays(1));
+    assertThat(get(ENSEIGNANT, A, url(maths)).code()).isEqualTo("HORS_PERIMETRE");
+  }
+
+  @Test
+  void annuleeApresLAppelLaSeanceNeMontrePlusDeListe() throws Exception {
+    JsonNode svtDuJour = seance(JOUR, sixiemeA, "10:00");
+    assertThat(faire(COLLEGUE, svtDuJour, tousPresents()).statut()).isEqualTo(200);
+    JsonNode annulee = annuler(DIRECTEUR_A, svtDuJour, corps("motif", "Panne")).corps();
+    assertThat(annulee.path("statut").asText()).isEqualTo("ANNULEE");
+    JsonNode f = get(COLLEGUE, A, url(svtDuJour)).corps();
+    assertThat(f.path("etat").asText()).isEqualTo("ANNULE");
+    assertThat(f.path("eleves")).isEmpty();
   }
 
   @Test

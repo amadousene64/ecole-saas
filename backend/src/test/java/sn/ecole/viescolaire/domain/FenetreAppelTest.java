@@ -40,6 +40,17 @@ class FenetreAppelTest {
     assertThat(HUIT_HEURES.ouverte(EtatAppel.FAIT, lendemain)).isFalse();
   }
 
+  @ParameterizedTest
+  @CsvSource({
+    "2026-11-04T07:50, 08:00",
+    "2026-11-04T08:05, 08:15",
+    "2026-11-04T09:55, 10:00",
+    "2026-11-04T23:55, 10:00"
+  })
+  void unRetardNEstPasDansLeFutur(LocalDateTime maintenant, LocalTime attendue) {
+    assertThat(HUIT_HEURES.derniereArrivee(LocalTime.of(10, 0), maintenant)).isEqualTo(attendue);
+  }
+
   @Test
   void uneSeanceAnnuleeNAttendAucunAppel() {
     LocalDateTime pendant = JOUR.atTime(8, 30);

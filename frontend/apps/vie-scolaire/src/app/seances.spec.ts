@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import {
   Api,
+  appelMiens,
   emploiDuTempsMaSemaine,
   seanceDeMesCycles,
   seanceMiennes,
@@ -17,7 +19,7 @@ function api(reponses: Map<unknown, unknown>) {
     return reponses.get(fn);
   });
   TestBed.configureTestingModule({
-    providers: [{ provide: Api, useValue: { invoke } }],
+    providers: [provideRouter([]), { provide: Api, useValue: { invoke } }],
   });
   return invoke;
 }
@@ -68,6 +70,7 @@ describe('MesSeances', () => {
     api(
       new Map<unknown, unknown>([
         [seanceMiennes, [{ ...MATHS, statut: 'ANNULEE' }]],
+        [appelMiens, [{ seanceId: 's1', etat: 'ANNULE' }]],
         [
           emploiDuTempsMaSemaine,
           [
@@ -92,5 +95,37 @@ describe('MesSeances', () => {
     expect(
       racine.querySelector('[data-testid="ma-semaine"]')?.textContent,
     ).toContain('Mercredi');
+  });
+
+  it('propose l’appel à faire et résume celui qui est fait', async () => {
+    const svt = { ...MATHS, id: 's2', debut: '10:00:00', matiere: 'SVT' };
+    api(
+      new Map<unknown, unknown>([
+        [seanceMiennes, [MATHS, svt]],
+        [
+          appelMiens,
+          [
+            { seanceId: 's1', etat: 'FAIT', absents: 2, retards: 1 },
+            { seanceId: 's2', etat: 'A_FAIRE', absents: 0, retards: 0 },
+          ],
+        ],
+        [emploiDuTempsMaSemaine, []],
+      ]),
+    );
+    const fixture = TestBed.createComponent(MesSeances);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const racine = fixture.nativeElement as HTMLElement;
+    const ligne = (h: string) =>
+      racine.querySelector(`[data-testid="ma-seance-6E A-${h}"]`);
+    expect(ligne('08:00')?.textContent).toContain('2 absents, 1 retard');
+    expect(
+      ligne('08:00')?.querySelector('[data-testid^="faire-appel"]'),
+    ).toBeNull();
+    expect(
+      ligne('10:00')
+        ?.querySelector('[data-testid^="faire-appel"]')
+        ?.getAttribute('href'),
+    ).toBe('/mes-seances/s2/appel');
   });
 });

@@ -5,7 +5,7 @@ leur ressembler (mise en page, espacements, styles des composants), pas seulemen
 les couleurs. En cas de doute entre ce dossier et le style par défaut d'Angular Material,
 ce dossier l'emporte. Les données affichées sont fictives.
 
-**Charte de janvier 2027.** Les images 01, 03, 04, 05, 11, 15 et 21 à 24 montrent la charte en
+**Charte de janvier 2027.** Les images 01, 03, 04, 05, 11, 15 et 21 à 25 montrent la charte en
 vigueur (captures de l'application avec des données fictives ; 15 est une reproduction). Les autres
 sont antérieures : leur **mise en page** reste valable, mais leurs couleurs, leurs titres, leurs
 états et leur menu suivent désormais l'image 01.
@@ -28,6 +28,7 @@ sont antérieures : leur **mise en page** reste valable, mais leurs couleurs, le
 | 19 / 20 | Espace parent : fil de l'enfant, activation |
 | 21 / 22 | Emploi du temps d'une classe (couleur par groupe de matières), séances d'une journée groupées par horaire |
 | 23 / 24 | Téléphone : séances de l'enseignant, enfants du parent |
+| 25 | Téléphone : appel d'une classe (présents par défaut, absents et retards d'un toucher) |
 
 ## Règles de composants à respecter (visibles sur les maquettes)
 

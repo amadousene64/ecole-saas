@@ -429,18 +429,18 @@
       "expression" : "hasAnyRole('DIRECTEUR','SECRETARIAT')"
     },
     "ElevesDeClasseService.inscrits" : {
-      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "roles" : [ "ENSEIGNANT" ],
       "ecriture" : false,
       "conditionnel" : false,
       "perimetre" : false,
-      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
+      "expression" : "hasRole('ENSEIGNANT')"
     },
     "ElevesDeClasseService.parInscriptions" : {
-      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "roles" : [ "ENSEIGNANT" ],
       "ecriture" : false,
       "conditionnel" : false,
       "perimetre" : false,
-      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
+      "expression" : "hasRole('ENSEIGNANT')"
     },
     "EmploiDuTempsService.maSemaine" : {
       "roles" : [ "ENSEIGNANT" ],
@@ -1045,11 +1045,11 @@
       "expression" : "hasRole('ENSEIGNANT')"
     },
     "SeanceService.pourAppel" : {
-      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "roles" : [ "ENSEIGNANT" ],
       "ecriture" : false,
       "conditionnel" : false,
       "perimetre" : false,
-      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
+      "expression" : "hasRole('ENSEIGNANT')"
     },
     "SeanceService.retablir" : {
       "roles" : [ "DIRECTEUR", "CENSEUR" ],
@@ -1080,18 +1080,18 @@
       "expression" : "hasRole('ENSEIGNANT')"
     },
     "SeancesScolairesService.seance" : {
-      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "roles" : [ "ENSEIGNANT" ],
       "ecriture" : false,
       "conditionnel" : false,
       "perimetre" : false,
-      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
+      "expression" : "hasRole('ENSEIGNANT')"
     },
     "SeancesScolairesService.verrouiller" : {
-      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "roles" : [ "ENSEIGNANT" ],
       "ecriture" : true,
       "conditionnel" : false,
       "perimetre" : false,
-      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
+      "expression" : "hasRole('ENSEIGNANT')"
     },
     "SerieService.creer" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT" ],
