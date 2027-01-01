@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
+import { RouterLink } from '@angular/router';
 import {
   ClasseDto,
   CoursPublie,
@@ -14,7 +15,15 @@ import {
   SemaineTypeDto,
 } from '@ecole/api-client';
 import { Acces } from '@ecole/auth';
-import { CHAMPS_FORMULAIRE, Champ, Confirmation, EnTetePage } from '@ecole/ui';
+import {
+  CHAMPS_FORMULAIRE,
+  Champ,
+  Confirmation,
+  EnTetePage,
+  EtatVide,
+} from '@ecole/ui';
+import { Droits } from '../commun/droits';
+import { nomCycle } from '../commun/etiquettes';
 import { messageErreur } from '../commun/erreurs';
 import { heure } from '../enseignements/modale-creneau';
 import { ServiceAnnees } from '../services/service-annees';
@@ -50,18 +59,26 @@ interface CoursBrouillon extends CoursPublie {
     Confirmation,
     DatePipe,
     EnTetePage,
+    EtatVide,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     ModaleCours,
+    RouterLink,
   ],
   template: `
     <ecole-en-tete-page
       titre="Emploi du temps"
       sousTitre="La semaine type de chaque classe ; les séances du jour en découlent"
     >
-      @if (peutGerer() && semaine() && !edition() && parSeance()) {
+      @if (
+        peutGerer() &&
+        semaine() &&
+        !edition() &&
+        parSeance() &&
+        creneaux().length > 0
+      ) {
         <button
           actions
           matButton="filled"
@@ -131,6 +148,25 @@ interface CoursBrouillon extends CoursPublie {
           par matière. Les séances du matin et de l'après-midi suivent la grille
           horaire du cycle.
         </p>
+      } @else if (creneaux().length === 0) {
+        <ecole-etat-vide
+          titre="Grille horaire à créer"
+          [detail]="
+            'Le cycle ' +
+            nomCycle({ code: s.codeCycle }) +
+            ' n’a encore aucun créneau de cours. Ajoutez-les d’abord : l’emploi du temps se remplit ensuite.'
+          "
+        >
+          @if (droits.peutOrganiser()) {
+            <a
+              matButton="filled"
+              routerLink="/etablissement/enseignements"
+              fragment="grille"
+              data-testid="creer-grille"
+              >Créer la grille horaire</a
+            >
+          }
+        </ecole-etat-vide>
       } @else {
         @if (!edition()) {
           <p class="aide" data-testid="edt-version">
@@ -270,12 +306,6 @@ interface CoursBrouillon extends CoursPublie {
                     }
                   </tr>
                 }
-              } @empty {
-                <tr>
-                  <td [attr.colspan]="jours().length + 1" class="aide">
-                    Aucun créneau de cours dans la grille de ce cycle.
-                  </td>
-                </tr>
               }
             </tbody>
           </table>
@@ -347,7 +377,9 @@ export class PageEmploiDuTemps {
   protected readonly peutGerer = inject(Acces).signalPour(
     'emploidutemps.gerer',
   );
+  protected readonly droits = inject(Droits);
   protected readonly heure = heure;
+  protected readonly nomCycle = nomCycle;
   protected readonly veille = (iso: string) => plusJours(iso, -1);
 
   protected readonly classes = signal<ClasseDto[]>([]);

@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatTabsModule } from '@angular/material/tabs';
+import { ActivatedRoute } from '@angular/router';
 import { CHAMPS_FORMULAIRE, EnTetePage } from '@ecole/ui';
 import { SectionGrille } from './section-grille';
 import { SectionMatieres } from './section-matieres';
@@ -22,6 +23,7 @@ import { SectionMatieres } from './section-matieres';
       mat-stretch-tabs="false"
       mat-align-tabs="start"
       animationDuration="0ms"
+      [selectedIndex]="ongletInitial"
     >
       <mat-tab label="Matières">
         <ng-template matTabContent><ecole-section-matieres /></ng-template>
@@ -33,4 +35,8 @@ import { SectionMatieres } from './section-matieres';
   `,
   styleUrl: '../../../../ui/src/lib/styles/ecran.scss',
 })
-export class PageEnseignements {}
+export class PageEnseignements {
+  /** `#grille` : lien de l'emploi du temps quand la grille horaire est vide. */
+  protected readonly ongletInitial =
+    inject(ActivatedRoute).snapshot.fragment === 'grille' ? 1 : 0;
+}
