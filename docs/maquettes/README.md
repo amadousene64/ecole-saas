@@ -36,8 +36,9 @@ sont antérieures : leur **mise en page** reste valable, mais leurs couleurs, le
 - Champs de 48 px de haut, bordure 1 px #7E8A84, rayon 10 px, fond blanc.
 - Onglets **alignés à gauche**, largeur de leur texte, soulignement craie de 3 px sous l'actif.
 - En-tête de page : titre Andika 30/700, sous-titre gris, actions alignées à droite sur la même ligne.
-- Formulaires de 720 px au plus, **toujours dans une carte** (`.carte-formulaire`) ; bouton principal
-  dans un pied séparé par un trait, à droite.
+- Formulaires **toujours dans une carte** (`.carte-formulaire`), de la largeur de la page, sur trois
+  colonnes ; 720 px au plus dans les modales et les assistants. Bouton principal dans un pied séparé
+  par un trait, à droite.
 - Cartes : fond blanc, bordure 1 px #DDE3DF, rayon 14 px, sans ombre.
 - Tableaux : en-têtes gris en minuscules, **lignes de 56 px**, une action visible par ligne et les
   autres dans « ⋯ » (`ecole-menu-actions`), une seule barre de défilement (celle de la

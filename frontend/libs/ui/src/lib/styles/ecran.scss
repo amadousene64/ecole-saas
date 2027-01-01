@@ -12,10 +12,11 @@ h1 {
 .colonne-formulaire {
   max-width: 720px;
 }
-// --- Formulaires : 720 px au plus, une colonne, deux à partir de 900 px de large ---
+// --- Formulaires : 720 px au plus, une colonne, deux à partir de 900 px de large (pleine largeur et
+// trois colonnes dans une .carte-formulaire, plus bas) ---
 // Les champs (ecole-champ, mat-form-field, .champ) occupent une colonne ; tout autre enfant (actions, messages,
 // titres, groupes) prend toute la largeur. Largeur adaptée au contenu : .champ-court (date, code,
-// nombre), .champ-moyen, .champ-plein (adresse, observations : les deux colonnes).
+// nombre), .champ-moyen, .champ-plein (adresse, observations : toute la ligne).
 .formulaire {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -196,9 +197,11 @@ td[data-label='Actions'] {
     flex: 0 1 15rem;
   }
 }
-// Formulaire posé dans une carte : même largeur que lui, titre compris.
+// Formulaire posé dans une page : carte de toute la largeur, alignée sur les tableaux. Les colonnes
+// dépendent de la largeur de la carte : trois quand elle le permet. Les modales et les assistants
+// gardent 720 px.
 .carte-formulaire {
-  max-width: 768px;
+  container-type: inline-size;
   box-sizing: border-box;
   margin-bottom: var(--ecole-espace-sections);
 
@@ -208,6 +211,22 @@ td[data-label='Actions'] {
     font-size: var(--ecole-titre-section-taille);
     line-height: var(--ecole-titre-section-interligne);
     font-weight: var(--ecole-titre-section-graisse);
+  }
+}
+.carte-formulaire .formulaire {
+  max-width: none;
+}
+.carte-formulaire > p {
+  max-width: 80ch;
+}
+@container (min-width: 800px) {
+  .carte-formulaire .formulaire {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  // Quatre champs exactement : une seule ligne, plutôt qu'un champ isolé.
+  .carte-formulaire
+    .formulaire:has(> ecole-champ:nth-child(4) + :not(ecole-champ)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 td.chiffres {

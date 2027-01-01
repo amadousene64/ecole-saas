@@ -77,8 +77,12 @@ Les écrans des libs feature chargent `ecran.scss` par `styleUrls` (tableaux, ac
 - `.formulaire` : 720 px au plus, une colonne, **deux à partir de 900 px** de large ; écart
   `--ecole-espace-champs`. Les champs (`mat-form-field`, `.champ`) prennent une colonne ; tout
   autre enfant (`.actions`, message, titre, groupe) prend toute la largeur.
+- Dans une page (`.carte-formulaire`) : carte de **toute la largeur**, alignée sur les tableaux, et
+  **trois colonnes** dès que la carte fait 800 px (une seule ligne pour quatre champs exactement). Modales et assistants gardent 720 px.
+- Fichier : `<label class="deposer">` autour du champ (envoi immédiat) ou champ natif, au style de la
+  charte (`_base.scss`) ; jamais le bouton gris du navigateur.
 - Largeur adaptée au contenu : `.champ-court` (date, nombre, code : 16 rem au plus),
-  `.champ-moyen` (24 rem), `.champ-plein` (les deux colonnes : adresse, observations).
+  `.champ-moyen` (24 rem), `.champ-plein` (toute la ligne : adresse, observations).
 - `.groupe-champs` (un `fieldset`) : mêmes colonnes que le formulaire, `--ecole-espace-groupes`
   entre deux groupes.
 - `.grille` (filtres) et `.grille-cartes` (cartes) pour ce qui n'est pas un formulaire.

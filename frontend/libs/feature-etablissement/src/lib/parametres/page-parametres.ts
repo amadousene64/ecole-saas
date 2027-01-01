@@ -128,20 +128,6 @@ import { CarteImage } from './carte-image';
             <mat-hint>Affichée sur la page de connexion.</mat-hint>
           </mat-form-field>
         </ecole-champ>
-        <ecole-champ libelle="Phrase d'accueil" class="champ-plein">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              formControlName="phraseAccueil"
-              maxlength="200"
-              data-testid="champ-phrase-accueil"
-            />
-            <mat-hint
-              >Une courte phrase sous le nom de l'école, sur la page de
-              connexion.</mat-hint
-            >
-          </mat-form-field>
-        </ecole-champ>
         <ecole-champ libelle="Téléphone">
           <mat-form-field appearance="outline">
             <input
@@ -161,6 +147,20 @@ import { CarteImage } from './carte-image';
             @if (formulaire.controls.email.hasError('email')) {
               <mat-error>Adresse e-mail invalide.</mat-error>
             }
+          </mat-form-field>
+        </ecole-champ>
+        <ecole-champ libelle="Phrase d'accueil" class="champ-plein">
+          <mat-form-field appearance="outline">
+            <input
+              matInput
+              formControlName="phraseAccueil"
+              maxlength="200"
+              data-testid="champ-phrase-accueil"
+            />
+            <mat-hint
+              >Une courte phrase sous le nom de l'école, sur la page de
+              connexion.</mat-hint
+            >
           </mat-form-field>
         </ecole-champ>
         <ecole-champ libelle="Fuseau horaire">
