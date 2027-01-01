@@ -1,0 +1,92 @@
+:host {
+  display: block;
+  margin-bottom: var(--ecole-espace-sections);
+}
+
+.barre {
+  position: relative;
+  display: flex;
+  gap: var(--ecole-espace-1);
+  height: 44px;
+}
+
+.periode {
+  display: flex;
+  align-items: center;
+  flex-basis: 0;
+  min-width: 0;
+  padding: 0 var(--ecole-espace-3);
+  overflow: hidden;
+  background: #d5e2db;
+  color: var(--ecole-tableau);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &:first-child {
+    border-radius: 8px 0 0 8px;
+  }
+
+  &:nth-last-child(1 of .periode) {
+    border-radius: 0 8px 8px 0;
+  }
+
+  &.en-cours,
+  &.passee {
+    background: var(--ecole-tableau);
+    color: var(--ecole-sur-primaire);
+  }
+}
+
+.aujourdhui {
+  position: absolute;
+  top: -6px;
+  bottom: -6px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--ecole-craie);
+
+  span {
+    position: absolute;
+    top: 15px;
+    left: 12px;
+    padding: var(--ecole-espace-1) var(--ecole-espace-2);
+    border-radius: 6px;
+    background: var(--ecole-craie);
+    color: var(--ecole-tableau);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  &.a-gauche span {
+    right: 12px;
+    left: auto;
+  }
+}
+
+.mois {
+  position: relative;
+  height: 18px;
+  margin-top: var(--ecole-espace-3);
+  color: var(--ecole-texte-secondaire);
+  font-size: 13px;
+  line-height: 18px;
+
+  span {
+    position: absolute;
+  }
+}
+
+// Téléphone : un mois sur deux, sinon les noms se touchent.
+@media (max-width: 599.98px) {
+  .mois span:nth-child(even) {
+    display: none;
+  }
+
+  // Le repère craie suffit : son étiquette recouvrirait la période suivante.
+  .aujourdhui span {
+    display: none;
+  }
+}

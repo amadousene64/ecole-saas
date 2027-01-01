@@ -5,6 +5,6 @@ import { CoquilleApplication } from '@ecole/auth';
 @Component({
   imports: [CoquilleApplication],
   selector: 'ecole-root',
-  template: '<ecole-coquille-application titre="Back-office" />',
+  template: '<ecole-coquille-application titre="Administration" />',
 })
 export class App {}

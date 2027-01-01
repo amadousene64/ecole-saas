@@ -6,33 +6,36 @@
   flex-wrap: wrap;
   gap: var(--ecole-espace-3) var(--ecole-espace-4);
   margin-bottom: var(--ecole-espace-sections);
+
+  // Téléphone étroit : le groupe défile plutôt que d'être coupé.
+  mat-button-toggle-group {
+    max-width: 100%;
+    overflow-x: auto;
+  }
 }
 .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: var(--ecole-espace-sections);
+  gap: var(--ecole-espace-5) var(--ecole-espace-6);
   margin-bottom: var(--ecole-espace-sections);
 }
-.kpi {
-  padding: var(--ecole-espace-carte);
-}
-.kpi h2,
-.graphique h2 {
+.kpi h2 {
   margin: 0;
-  font-size: var(--ecole-libelle-taille, 13px);
-  line-height: var(--ecole-libelle-interligne, 18px);
-  font-weight: 600;
   color: var(--ecole-texte-secondaire);
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  font-weight: 400;
 }
-.graphique h2 {
-  font-size: 16px;
-  line-height: 24px;
-  color: var(--ecole-texte);
+.graphique h2,
+.a-traiter h2 {
+  margin: 0;
 }
 .valeur {
   margin: var(--ecole-espace-1) 0 var(--ecole-espace-2);
-  font-size: 32px;
-  line-height: 40px;
+  font-family: var(--ecole-police-titre);
+  font-size: 34px;
+  line-height: 42px;
   font-weight: 700;
 }
 .detail {
@@ -60,15 +63,73 @@ progress {
 }
 .graphiques {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ecole-espace-sections);
 }
 .graphique {
-  padding: var(--ecole-espace-carte);
   min-width: 0;
 }
-.graphique.large {
-  grid-column: 1 / -1;
+// Effectifs et « À traiter » côte à côte, puis les deux autres graphiques à parts égales.
+@media (min-width: 900px) {
+  .graphiques {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .graphique {
+    grid-column: span 3;
+  }
+  .graphique.large {
+    grid-column: span 4;
+  }
+  .a-traiter {
+    grid-column: span 2;
+  }
+}
+.a-traiter {
+  a {
+    display: flex;
+    align-items: center;
+    gap: var(--ecole-espace-4);
+    padding: var(--ecole-espace-3) 0;
+    border-bottom: 1px solid var(--ecole-bordure);
+    color: var(--ecole-texte);
+    text-decoration: none;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &:hover span > strong {
+      color: var(--ecole-primaire);
+      text-decoration: underline;
+    }
+  }
+
+  // Même ligne de base que le titre du graphique voisin (bouton de 44 px).
+  h2 {
+    line-height: 44px;
+  }
+
+  span > * {
+    display: block;
+  }
+
+  .nombre {
+    min-width: 48px;
+    font-family: var(--ecole-police-titre);
+    font-size: 22px;
+  }
+
+  .bissap {
+    color: var(--ecole-bissap);
+  }
+
+  .safran {
+    color: var(--ecole-safran);
+  }
+
+  .fleuve {
+    color: var(--ecole-fleuve);
+  }
 }
 .graphique header {
   display: flex;

@@ -14,22 +14,30 @@ header {
   gap: var(--ecole-espace-3);
   min-height: 56px;
   padding: 0 var(--ecole-espace-4);
-  background: var(--ecole-surface);
-  border-bottom: 1px solid var(--ecole-bordure);
+  background: var(--ecole-tableau);
+  color: var(--ecole-sur-primaire);
 }
 
-.titre {
-  font-weight: 700;
-  color: var(--ecole-primaire);
+.noms {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .ecole {
-  padding: var(--ecole-espace-1) var(--ecole-espace-3);
-  border-radius: 999px;
-  background: var(--ecole-primaire-doux);
-  color: var(--ecole-primaire-survol);
   overflow: hidden;
   text-overflow: ellipsis;
+  font-family: var(--ecole-police-titre);
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.titre {
+  color: var(--ecole-sur-tableau-discret);
+  font-size: var(--ecole-libelle-taille);
+  line-height: var(--ecole-libelle-interligne);
   white-space: nowrap;
 }
 
@@ -49,10 +57,13 @@ header {
     list-style: none;
     cursor: pointer;
     font-weight: 600;
-    color: var(--ecole-primaire);
 
     &:hover {
-      background: var(--ecole-primaire-doux);
+      background: var(--ecole-tableau-survol);
+    }
+
+    &:focus-visible {
+      outline-color: var(--ecole-craie);
     }
   }
 
@@ -73,6 +84,7 @@ header {
   border: 1px solid var(--ecole-bordure);
   border-radius: var(--ecole-rayon-carte);
   background: var(--ecole-surface);
+  color: var(--ecole-texte);
 
   button {
     min-height: 44px;
@@ -139,9 +151,18 @@ main {
       color: var(--ecole-primaire);
     }
 
+    // Repère craie derrière l'icône de la page où l'on est.
+    ecole-icone {
+      padding: var(--ecole-espace-1) var(--ecole-espace-4);
+      border-radius: 12px;
+    }
+
     &.actif {
-      background: var(--ecole-primaire-doux);
-      color: var(--ecole-primaire);
+      color: var(--ecole-tableau);
+
+      ecole-icone {
+        background: var(--ecole-craie);
+      }
     }
   }
 }
@@ -162,5 +183,5 @@ main {
 .menu .role {
   font-size: var(--ecole-libelle-taille);
   font-weight: 400;
-  color: var(--ecole-texte-secondaire);
+  color: var(--ecole-sur-tableau-discret);
 }

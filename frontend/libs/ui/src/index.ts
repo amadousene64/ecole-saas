@@ -21,3 +21,8 @@ export * from './lib/modales/confirmation';
 export * from './lib/formulaires/champ';
 export * from './lib/formats/nationalites';
 export * from './lib/assistant/assistant';
+export * from './lib/classe/classe';
+export * from './lib/avatar/avatar';
+export * from './lib/ecusson/ecusson';
+export * from './lib/menu-actions/menu-actions';
+export * from './lib/frise-annee/frise-annee';

@@ -159,11 +159,11 @@ describe('Acces', () => {
     expect(acces.menu().map((e) => e.libelle)).toEqual([
       'Accueil',
       'Élèves',
+      'Emploi du temps',
+      'Séances',
       'Classes',
       'Matières et horaires',
       'Affectations',
-      'Emploi du temps',
-      'Séances',
     ]);
     expect(acces.libelleRole()).toBe('Censeur');
     expect(acces.peut('eleves.sensible.lire')).toBe(true);

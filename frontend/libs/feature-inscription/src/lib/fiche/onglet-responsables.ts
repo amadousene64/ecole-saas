@@ -2,7 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { LienParentalDto, ResponsableDto } from '@ecole/api-client';
-import { Confirmation, Pastille } from '@ecole/ui';
+import { Avatar, Confirmation, MenuActions, Pastille } from '@ecole/ui';
 import { Droits } from '../commun/droits';
 import { messageErreur } from '../commun/erreurs';
 import { libelleLien } from '../commun/etiquettes';
@@ -18,6 +18,8 @@ import { ModaleResponsable } from './modale-responsable';
 @Component({
   selector: 'ecole-onglet-responsables',
   imports: [
+    Avatar,
+    MenuActions,
     MatButtonModule,
     MatSlideToggleModule,
     Pastille,
@@ -67,8 +69,14 @@ import { ModaleResponsable } from './modale-responsable';
         @for (l of liens(); track l.id) {
           <tr [attr.data-testid]="'lien-' + l.responsable?.nom">
             <td data-label="Responsable">
-              {{ l.responsable?.prenoms }} {{ l.responsable?.nom }}
-              <div class="aide">{{ l.responsable?.telephone }}</div>
+              <span class="personne"
+                ><ecole-avatar
+                  [nom]="l.responsable?.prenoms + ' ' + l.responsable?.nom"
+                /><span
+                  >{{ l.responsable?.prenoms }} {{ l.responsable?.nom }}
+                  <div class="aide">{{ l.responsable?.telephone }}</div></span
+                ></span
+              >
             </td>
             <td data-label="Lien">{{ libelleLien(l.type) }}</td>
             <td data-label="Rôles">
@@ -119,30 +127,39 @@ import { ModaleResponsable } from './modale-responsable';
                     {{ l.responsable?.prenoms }} {{ l.responsable?.nom }}</span
                   >
                 </button>
-                @if (l.responsable; as r) {
+                <ecole-menu-actions
+                  [libelle]="
+                    'Autres actions : ' +
+                    l.responsable?.prenoms +
+                    ' ' +
+                    l.responsable?.nom
+                  "
+                >
+                  @if (l.responsable; as r) {
+                    <button
+                      matButton
+                      type="button"
+                      (click)="genererCode(r)"
+                      [disabled]="occupe()"
+                      [attr.data-testid]="'code-' + r.nom"
+                    >
+                      Code d'activation<span class="sr-only">
+                        pour {{ r.prenoms }} {{ r.nom }}</span
+                      >
+                    </button>
+                  }
                   <button
                     matButton
                     type="button"
-                    (click)="genererCode(r)"
+                    (click)="aRetirer.set(l)"
                     [disabled]="occupe()"
-                    [attr.data-testid]="'code-' + r.nom"
+                    [attr.data-testid]="'retirer-' + l.responsable?.nom"
                   >
-                    Code d'activation<span class="sr-only">
-                      pour {{ r.prenoms }} {{ r.nom }}</span
+                    Retirer le lien<span class="sr-only">
+                      de {{ l.responsable?.nom }}</span
                     >
-                  </button>
-                }
-                <button
-                  matButton
-                  type="button"
-                  (click)="aRetirer.set(l)"
-                  [disabled]="occupe()"
-                  [attr.data-testid]="'retirer-' + l.responsable?.nom"
+                  </button></ecole-menu-actions
                 >
-                  Retirer le lien<span class="sr-only">
-                    de {{ l.responsable?.nom }}</span
-                  >
-                </button>
               </td>
             }
           </tr>

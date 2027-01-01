@@ -254,6 +254,10 @@ test("le secrétariat inscrit un élève et génère un code d'activation", asyn
   await expect(page.getByTestId(`lien-${NOM_RESPONSABLE}`)).toBeVisible();
   await verifierAccessibilite(page, 'Fiche élève, onglet Responsables');
 
+  await page
+    .getByTestId(`lien-${NOM_RESPONSABLE}`)
+    .getByTestId('autres-actions')
+    .click();
   await page.getByTestId(`code-${NOM_RESPONSABLE}`).click();
   const valeur = page.getByTestId('code-valeur');
   await expect(valeur).toBeVisible();

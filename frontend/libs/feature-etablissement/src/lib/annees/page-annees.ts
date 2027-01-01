@@ -2,6 +2,7 @@ import {
   CHAMPS_FORMULAIRE,
   Confirmation,
   EnTetePage,
+  MenuActions,
   Pastille,
   TonStatut,
 } from '@ecole/ui';
@@ -49,6 +50,7 @@ const CONFIRMATIONS: Record<
   selector: 'ecole-page-annees',
   providers: [CHAMPS_FORMULAIRE],
   imports: [
+    MenuActions,
     EnTetePage,
     DatePipe,
     RouterLink,
@@ -150,14 +152,16 @@ const CONFIRMATIONS: Record<
                 </button>
               }
               @if (droits.peutEcrire() && a.statut === 'PREPARATION') {
-                <button
-                  matButton
-                  type="button"
-                  (click)="demander('supprimer', a)"
-                  data-testid="supprimer-annee"
+                <ecole-menu-actions [libelle]="'Autres actions : ' + a.libelle"
+                  ><button
+                    matButton
+                    type="button"
+                    (click)="demander('supprimer', a)"
+                    data-testid="supprimer-annee"
+                  >
+                    Supprimer
+                  </button></ecole-menu-actions
                 >
-                  Supprimer
-                </button>
               }
             </td>
           </tr>

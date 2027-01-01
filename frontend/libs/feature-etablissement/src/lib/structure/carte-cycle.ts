@@ -106,14 +106,16 @@ import { ServiceStructure } from '../services/service-structure';
         <p class="message ok" role="status">Cycle enregistré.</p>
       }
       @if (modifiable()) {
-        <button
-          matButton="filled"
-          type="submit"
-          [disabled]="occupe() || incompatible()"
-          data-testid="enregistrer-cycle"
-        >
-          Enregistrer
-        </button>
+        <div class="pied">
+          <button
+            matButton="filled"
+            type="submit"
+            [disabled]="occupe() || incompatible()"
+            data-testid="enregistrer-cycle"
+          >
+            Enregistrer
+          </button>
+        </div>
       }
     </form>
   `,

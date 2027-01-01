@@ -32,7 +32,7 @@
     font-size: var(--ecole-titre-page-taille);
     line-height: var(--ecole-titre-page-interligne);
     font-weight: var(--ecole-titre-page-graisse);
-    letter-spacing: -0.01em;
+    font-family: var(--ecole-police-titre);
   }
 
   h2,
@@ -41,6 +41,16 @@
     font-size: var(--ecole-titre-section-taille);
     line-height: var(--ecole-titre-section-interligne);
     font-weight: var(--ecole-titre-section-graisse);
+    font-family: var(--ecole-police-titre);
+  }
+
+  // Sous-titres (groupes à l'intérieur d'une section).
+  h3,
+  h4 {
+    margin: 0 0 var(--ecole-espace-3);
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 600;
   }
 
   .libelle {
@@ -111,7 +121,9 @@
 
   // --- Lien de retour au-dessus d'un titre (maquette 04) : vert, sans soulignement ---
   .retour {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ecole-espace-1);
     margin-bottom: var(--ecole-espace-4);
     font-size: var(--ecole-libelle-taille);
     line-height: var(--ecole-libelle-interligne);
@@ -123,7 +135,7 @@
     text-decoration: underline;
   }
 
-  // --- Carte : rayon 12, bordure 1 px, sans ombre ---
+  // --- Carte : rayon 14, bordure 1 px, sans ombre ---
   .carte {
     background: var(--ecole-surface);
     border: 1px solid var(--ecole-bordure);
@@ -131,53 +143,65 @@
     padding: var(--ecole-espace-carte);
   }
 
-  // --- Pastille de statut : un point ET un texte, jamais la couleur seule ---
+  .carte > h2:first-child,
+  .carte > h3:first-child {
+    margin-top: 0;
+  }
+
+  // --- État : une icône ET un mot, jamais la couleur seule (ecole-pastille) ---
   .pastille {
     display: inline-flex;
     align-items: center;
-    gap: var(--ecole-espace-2);
-    padding: var(--ecole-espace-1) var(--ecole-espace-3) var(--ecole-espace-1)
-      var(--ecole-espace-2);
-    border-radius: 999px;
-    font-size: var(--ecole-libelle-taille);
-    line-height: var(--ecole-libelle-interligne);
-    font-weight: var(--ecole-libelle-graisse);
+    gap: var(--ecole-espace-1);
+    font-size: 14px;
+    line-height: 20px;
+    font-weight: 600;
     white-space: nowrap;
+    vertical-align: middle;
     color: var(--ecole-texte-secondaire);
-    background: var(--ecole-fond);
-    border: 1px solid var(--ecole-bordure);
-
-    &::before {
-      content: '';
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-      flex: none;
-    }
 
     &.primaire {
       color: var(--ecole-primaire);
-      background: var(--ecole-primaire-doux);
-      border-color: transparent;
     }
 
     &.safran {
       color: var(--ecole-safran);
-      background: var(--ecole-safran-fond);
-      border-color: transparent;
     }
 
     &.bissap {
       color: var(--ecole-bissap);
-      background: var(--ecole-bissap-fond);
-      border-color: transparent;
     }
 
     &.fleuve {
       color: var(--ecole-fleuve);
-      background: var(--ecole-fleuve-fond);
-      border-color: transparent;
+    }
+  }
+
+  // --- Étiquette de classe (ecole-classe) : la couleur de son cycle, partout la même ---
+  .etiquette-classe {
+    display: inline-block;
+    padding: var(--ecole-espace-1) var(--ecole-espace-2);
+    border-radius: 5px;
+    background: var(--ecole-groupe-e-fond);
+    color: var(--ecole-groupe-e);
+    font-size: 14px;
+    line-height: 18px;
+    font-weight: 700;
+    white-space: nowrap;
+
+    &.elementaire {
+      background: var(--ecole-elementaire-fond);
+      color: var(--ecole-elementaire-texte);
+    }
+
+    &.moyen {
+      background: var(--ecole-moyen-fond);
+      color: var(--ecole-moyen-texte);
+    }
+
+    &.secondaire {
+      background: var(--ecole-secondaire-fond);
+      color: var(--ecole-secondaire-texte);
     }
   }
 
@@ -299,6 +323,11 @@
 
         &[colspan]::before {
           content: none;
+        }
+
+        // Personne (avatar et nom), actions : à droite, sous leur intitulé.
+        .personne {
+          justify-content: flex-end;
         }
       }
     }

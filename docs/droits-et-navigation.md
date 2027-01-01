@@ -25,11 +25,12 @@ ni sur une route**. Quand il existe, on passe l'indicateur à `true` et on branc
 
 | Rôle | Application | Menu |
 |---|---|---|
-| Directeur | back-office | Accueil, Élèves, *Classes et années* (Classes et salles, Années et périodes), *Paramètres* (Établissement, Structure pédagogique, Matières et horaires) |
-| Secrétariat | back-office | Accueil, Élèves et inscriptions, Import, Classes et salles, *Paramètres de l'école* (Années, périodes et calendrier, Profil et logo, Niveaux et séries, Matières et horaires) |
-| Censeur | back-office | Accueil, Élèves, Classes (lecture seule), Matières et horaires |
-| Comptable | back-office | Accueil, Élèves et payeurs |
-| Surveillant, Enseignant | vie scolaire | Accueil |
+| Directeur | administration | Accueil, Élèves, *Vie scolaire* (Emploi du temps, Séances), *Organisation* (Classes et salles, Matières et horaires, Affectations), *École* (Années et périodes, Structure pédagogique, Établissement) |
+| Secrétariat | administration | Accueil, Élèves et inscriptions, Import, *Vie scolaire* (Emploi du temps), *Organisation* (Classes et salles, Matières et horaires), *École* (Années, périodes et calendrier, Niveaux et séries, Profil et logo) |
+| Censeur | administration | Accueil, Élèves, *Vie scolaire* (Emploi du temps, Séances), *Organisation* (Classes en lecture seule, Matières et horaires, Affectations) |
+| Comptable | administration | Accueil, Élèves et payeurs |
+| Surveillant | vie scolaire | Accueil, Séances du jour |
+| Enseignant | vie scolaire | Accueil, Mes classes, Mes séances |
 | Parent, Élève | espace parent | Accueil (Mes enfants) ; pas de barre du bas tant qu'il y a moins de deux entrées |
 
 Vie scolaire, Notes et bulletins, Finances, Communication, Notes/Paiements/Messages (parent) sont

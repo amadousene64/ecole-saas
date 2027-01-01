@@ -1,4 +1,4 @@
-import { Champ } from '@ecole/ui';
+import { Champ, MenuActions } from '@ecole/ui';
 import { Component, inject, signal } from '@angular/core';
 import {
   NonNullableFormBuilder,
@@ -18,6 +18,7 @@ import { ServiceClasses } from '../services/service-classes';
 @Component({
   selector: 'ecole-section-salles',
   imports: [
+    MenuActions,
     Champ,
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -53,9 +54,11 @@ import { ServiceClasses } from '../services/service-classes';
                 <button matButton type="button" (click)="modifier(s)">
                   Modifier
                 </button>
-                <button matButton type="button" (click)="supprimer(s)">
-                  Supprimer
-                </button>
+                <ecole-menu-actions [libelle]="'Autres actions : ' + s.nom"
+                  ><button matButton type="button" (click)="supprimer(s)">
+                    Supprimer
+                  </button></ecole-menu-actions
+                >
               </td>
             }
           </tr>
@@ -68,55 +71,59 @@ import { ServiceClasses } from '../services/service-classes';
     </table>
 
     @if (droits.peutEcrire()) {
-      <h2>
-        {{
-          edition() ? 'Modifier la salle ' + edition()!.nom : 'Nouvelle salle'
-        }}
-      </h2>
-      <form
-        [formGroup]="formulaire"
-        (ngSubmit)="enregistrer()"
-        class="formulaire"
-        data-testid="form-salle"
-      >
-        <ecole-champ libelle="Nom">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              formControlName="nom"
-              data-testid="champ-salle-nom"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        <ecole-champ libelle="Capacité" class="champ-court">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              type="number"
-              min="1"
-              max="500"
-              formControlName="capacite"
-              data-testid="champ-salle-capacite"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        @if (edition()) {
-          <mat-checkbox formControlName="actif">Salle utilisée</mat-checkbox>
-        }
-        <div class="actions">
-          <button
-            matButton="filled"
-            type="submit"
-            [disabled]="occupe()"
-            data-testid="enregistrer-salle"
-          >
-            {{ edition() ? 'Enregistrer' : 'Ajouter' }}
-          </button>
+      <section class="carte carte-formulaire">
+        <h2>
+          {{
+            edition() ? 'Modifier la salle ' + edition()!.nom : 'Nouvelle salle'
+          }}
+        </h2>
+        <form
+          [formGroup]="formulaire"
+          (ngSubmit)="enregistrer()"
+          class="formulaire"
+          data-testid="form-salle"
+        >
+          <ecole-champ libelle="Nom">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                formControlName="nom"
+                data-testid="champ-salle-nom"
+              />
+            </mat-form-field>
+          </ecole-champ>
+          <ecole-champ libelle="Capacité" class="champ-court">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                type="number"
+                min="1"
+                max="500"
+                formControlName="capacite"
+                data-testid="champ-salle-capacite"
+              />
+            </mat-form-field>
+          </ecole-champ>
           @if (edition()) {
-            <button matButton="outlined" type="button" (click)="annuler()">Annuler</button>
+            <mat-checkbox formControlName="actif">Salle utilisée</mat-checkbox>
           }
-        </div>
-      </form>
+          <div class="actions">
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="occupe()"
+              data-testid="enregistrer-salle"
+            >
+              {{ edition() ? 'Enregistrer' : 'Ajouter' }}
+            </button>
+            @if (edition()) {
+              <button matButton="outlined" type="button" (click)="annuler()">
+                Annuler
+              </button>
+            }
+          </div>
+        </form>
+      </section>
     }
   `,
   styleUrl: '../../../../ui/src/lib/styles/ecran.scss',

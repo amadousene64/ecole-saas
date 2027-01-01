@@ -161,6 +161,7 @@
     <div class="ecole-marque-contenu">
       <div class="ecole-identite">
         <img class="ecole-logo" id="ecole-logo" alt="" hidden>
+        <img class="ecole-ecusson" src="${url.resourcesPath}/img/ecusson.svg" alt="">
         <div class="ecole-textes">
           <p class="ecole-plateforme" id="ecole-plateforme">${msg("ecolePlateforme")}</p>
           <p class="ecole-nom" id="ecole-nom" hidden></p>

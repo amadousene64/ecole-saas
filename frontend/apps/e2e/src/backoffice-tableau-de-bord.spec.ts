@@ -45,7 +45,7 @@ test('le directeur voit ses chiffres clés et trois graphiques dessinés', async
     'familles ont activé leur compte',
   );
   // Les trois cycles ont leur ligne, avec leur nom (la couleur n'est jamais seule).
-  for (const cycle of ['Primaire', 'Collège', 'Lycée']) {
+  for (const cycle of ['Élémentaire', 'Moyen', 'Secondaire']) {
     await expect(page.getByTestId('kpi-inscrits')).toContainText(cycle);
   }
 
@@ -118,13 +118,13 @@ test('les filtres de cycle et de période relancent la demande avec les bons par
   await demande;
 
   const carte = page.locator('[data-testid="kpi-inscrits"]');
-  await expect(carte).toContainText('Collège');
-  await expect(carte).not.toContainText('Lycée');
+  await expect(carte).toContainText('Moyen');
+  await expect(carte).not.toContainText('Secondaire');
   const moyen = nombre(await carte.locator('.valeur').textContent());
   expect(moyen).toBeLessThanOrEqual(total);
 
   await page.getByTestId('cycle-TOUS').click();
-  await expect(carte).toContainText('Lycée');
+  await expect(carte).toContainText('Secondaire');
 });
 
 test('à 390 px : pas de défilement horizontal, graphiques empilés, axe', async ({

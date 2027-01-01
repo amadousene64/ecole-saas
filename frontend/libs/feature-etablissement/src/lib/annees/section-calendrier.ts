@@ -1,4 +1,4 @@
-import { Champ } from '@ecole/ui';
+import { Champ, MenuActions } from '@ecole/ui';
 import { DatePipe } from '@angular/common';
 import { requis } from '../commun/requis';
 import {
@@ -28,6 +28,7 @@ import { ServiceAnnees } from '../services/service-annees';
 @Component({
   selector: 'ecole-section-calendrier',
   imports: [
+    MenuActions,
     Champ,
     DatePipe,
     ReactiveFormsModule,
@@ -37,7 +38,7 @@ import { ServiceAnnees } from '../services/service-annees';
     MatButtonModule,
   ],
   template: `
-    <h3>Calendrier</h3>
+    <h2>Calendrier</h2>
     @if (erreur(); as message) {
       <p class="message erreur" role="alert" data-testid="erreur-calendrier">
         {{ message }}
@@ -69,9 +70,11 @@ import { ServiceAnnees } from '../services/service-annees';
                 <button matButton type="button" (click)="modifier(e)">
                   Modifier
                 </button>
-                <button matButton type="button" (click)="supprimer(e)">
-                  Supprimer
-                </button>
+                <ecole-menu-actions [libelle]="'Autres actions : ' + e.libelle"
+                  ><button matButton type="button" (click)="supprimer(e)">
+                    Supprimer
+                  </button></ecole-menu-actions
+                >
               </td>
             }
           </tr>
@@ -84,68 +87,74 @@ import { ServiceAnnees } from '../services/service-annees';
     </table>
 
     @if (modifiable()) {
-      <h4>{{ edition() ? "Modifier l'événement" : 'Ajouter un événement' }}</h4>
-      <form
-        [formGroup]="formulaire"
-        (ngSubmit)="enregistrer()"
-        class="formulaire"
-        data-testid="form-evenement"
-      >
-        <ecole-champ libelle="Type">
-          <mat-form-field appearance="outline">
-            <mat-select
-              formControlName="type"
-              data-testid="champ-evenement-type"
+      <section class="carte carte-formulaire">
+        <h3>
+          {{ edition() ? "Modifier l'événement" : 'Ajouter un événement' }}
+        </h3>
+        <form
+          [formGroup]="formulaire"
+          (ngSubmit)="enregistrer()"
+          class="formulaire"
+          data-testid="form-evenement"
+        >
+          <ecole-champ libelle="Type">
+            <mat-form-field appearance="outline">
+              <mat-select
+                formControlName="type"
+                data-testid="champ-evenement-type"
+              >
+                @for (t of types; track t.valeur) {
+                  <mat-option [value]="t.valeur">{{ t.libelle }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </ecole-champ>
+          <ecole-champ libelle="Libellé">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                formControlName="libelle"
+                data-testid="champ-evenement-libelle"
+              />
+            </mat-form-field>
+          </ecole-champ>
+          <ecole-champ libelle="Du" class="champ-court">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                type="date"
+                formControlName="dateDebut"
+                data-testid="champ-evenement-debut"
+              />
+            </mat-form-field>
+          </ecole-champ>
+          <ecole-champ libelle="Au" class="champ-court">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                type="date"
+                formControlName="dateFin"
+                data-testid="champ-evenement-fin"
+              />
+            </mat-form-field>
+          </ecole-champ>
+          <div class="actions">
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="occupe()"
+              data-testid="enregistrer-evenement"
             >
-              @for (t of types; track t.valeur) {
-                <mat-option [value]="t.valeur">{{ t.libelle }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </ecole-champ>
-        <ecole-champ libelle="Libellé">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              formControlName="libelle"
-              data-testid="champ-evenement-libelle"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        <ecole-champ libelle="Du" class="champ-court">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              type="date"
-              formControlName="dateDebut"
-              data-testid="champ-evenement-debut"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        <ecole-champ libelle="Au" class="champ-court">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              type="date"
-              formControlName="dateFin"
-              data-testid="champ-evenement-fin"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        <div class="actions">
-          <button
-            matButton="filled"
-            type="submit"
-            [disabled]="occupe()"
-            data-testid="enregistrer-evenement"
-          >
-            {{ edition() ? 'Enregistrer' : 'Ajouter' }}
-          </button>
-          @if (edition()) {
-            <button matButton="outlined" type="button" (click)="annuler()">Annuler</button>
-          }
-        </div>
-      </form>
+              {{ edition() ? 'Enregistrer' : 'Ajouter' }}
+            </button>
+            @if (edition()) {
+              <button matButton="outlined" type="button" (click)="annuler()">
+                Annuler
+              </button>
+            }
+          </div>
+        </form>
+      </section>
       <p class="aide">
         Les fêtes musulmanes dépendent de l'observation de la lune : ajoutez-les
         à la main.

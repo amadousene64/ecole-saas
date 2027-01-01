@@ -6,7 +6,7 @@ import {
   seanceDeMesCycles,
   seanceSignalerAbsenceEnseignant,
 } from '@ecole/api-client';
-import { Confirmation, EnTetePage, Pastille } from '@ecole/ui';
+import { Avatar, Classe, Confirmation, EnTetePage, Pastille } from '@ecole/ui';
 import { libelleSeanceVs, messageErreurVs } from './seances-commun';
 
 /**
@@ -16,7 +16,14 @@ import { libelleSeanceVs, messageErreurVs } from './seances-commun';
  */
 @Component({
   selector: 'ecole-seances-surveillance',
-  imports: [Confirmation, EnTetePage, MatButtonModule, Pastille],
+  imports: [
+    Avatar,
+    Classe,
+    Confirmation,
+    EnTetePage,
+    MatButtonModule,
+    Pastille,
+  ],
   template: `
     <ecole-en-tete-page
       titre="Séances du jour"
@@ -41,16 +48,28 @@ import { libelleSeanceVs, messageErreurVs } from './seances-commun';
       <tbody>
         @for (s of seances(); track s.id) {
           <tr [attr.data-testid]="'seance-' + s.classe + '-' + heure(s.debut)">
-            <td data-label="Horaire" class="mono">
+            <td data-label="Horaire" class="chiffres">
               {{ heure(s.debut) }} – {{ heure(s.fin) }}
             </td>
-            <td data-label="Classe">{{ s.classe }}</td>
+            <td data-label="Classe">
+              <ecole-classe [nom]="s.classe ?? ''" [cycle]="s.codeCycle" />
+            </td>
             <td data-label="Séance">{{ libelle(s) }}</td>
-            <td data-label="Enseignant">{{ s.enseignant ?? '—' }}</td>
+            <td data-label="Enseignant">
+              @if (s.enseignant; as nom) {
+                <span class="personne"
+                  ><ecole-avatar [nom]="nom" /><span>{{ nom }}</span></span
+                >
+              } @else {
+                —
+              }
+            </td>
             <td data-label="État">
               @if (s.statut === 'ANNULEE') {
-                <ecole-pastille ton="bissap">Annulée</ecole-pastille>
-                <div class="aide">{{ s.motif }}</div>
+                <span
+                  ><ecole-pastille ton="bissap">Annulée</ecole-pastille
+                  ><span class="detail">{{ s.motif }}</span></span
+                >
               } @else {
                 <ecole-pastille ton="primaire">Prévue</ecole-pastille>
               }

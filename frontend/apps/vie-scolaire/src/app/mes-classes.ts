@@ -7,7 +7,7 @@ import {
   affectationMiennes,
   inscriptionElevesDeLaClasse,
 } from '@ecole/api-client';
-import { EnTetePage } from '@ecole/ui';
+import { Avatar, Classe, EnTetePage } from '@ecole/ui';
 
 /**
  * « Mes classes » de l'enseignant : ses affectations en cours (matière dans une classe, ou classe
@@ -16,7 +16,7 @@ import { EnTetePage } from '@ecole/ui';
  */
 @Component({
   selector: 'ecole-mes-classes',
-  imports: [EnTetePage, MatButtonModule],
+  imports: [Avatar, Classe, EnTetePage, MatButtonModule],
   template: `
     <ecole-en-tete-page
       titre="Mes classes"
@@ -36,7 +36,7 @@ import { EnTetePage } from '@ecole/ui';
     <div class="grille-cartes" role="list" data-testid="mes-classes">
       @for (a of affectations(); track a.id) {
         <section class="carte" role="listitem">
-          <h2>{{ a.classe }}</h2>
+          <h2><ecole-classe [nom]="a.classe ?? ''" [cycle]="a.codeCycle" /></h2>
           <p class="aide">
             {{ a.type === 'TITULAIRE' ? 'Maître titulaire' : a.matiere }}
           </p>
@@ -57,21 +57,27 @@ import { EnTetePage } from '@ecole/ui';
       <table class="cartes" data-testid="table-eleves-classe">
         <thead>
           <tr>
-            <th>Nom</th>
-            <th>Prénoms</th>
+            <th>Élève</th>
             <th>Matricule</th>
           </tr>
         </thead>
         <tbody>
           @for (e of eleves(); track e.id) {
             <tr>
-              <td data-label="Nom">{{ e.nom }}</td>
-              <td data-label="Prénoms">{{ e.prenoms }}</td>
-              <td data-label="Matricule" class="mono">{{ e.matricule }}</td>
+              <td data-label="Élève">
+                <span class="personne"
+                  ><ecole-avatar [nom]="e.prenoms + ' ' + e.nom" /><strong
+                    >{{ e.prenoms }} {{ e.nom }}</strong
+                  ></span
+                >
+              </td>
+              <td data-label="Matricule" class="chiffres texte-secondaire">
+                {{ e.matricule }}
+              </td>
             </tr>
           } @empty {
             <tr>
-              <td colspan="3" class="aide">Aucun élève inscrit.</td>
+              <td colspan="2" class="aide">Aucun élève inscrit.</td>
             </tr>
           }
         </tbody>

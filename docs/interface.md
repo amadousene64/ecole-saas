@@ -1,5 +1,28 @@
 # Interface : espacements et mise en page
 
+## Charte (janvier 2027)
+
+Référence visuelle : `docs/maquettes/01-Fondations.png`. Valeurs : `libs/ui/src/lib/theme/_jetons.scss`
+(source unique, contrastes vérifiés par `jetons.spec.ts`).
+
+| Besoin | À utiliser (`@ecole/ui`) |
+|---|---|
+| Nom d'une classe | `<ecole-classe [nom] [cycle]>` : couleur du cycle ; sans `cycle`, il est déduit du nom (« CM2 B », « 4C », « TS2B »), neutre sinon |
+| État | `<ecole-pastille ton="…">` : icône du ton et un mot ; `icone="echange"` pour un remplacement |
+| Personne | `<span class="personne"><ecole-avatar [nom] /> nom</span>` |
+| Actions d'une ligne | un bouton visible, les autres dans `<ecole-menu-actions libelle="Autres actions : …">` (`popover` natif) |
+| Filtres courts (date, cycle, année) | `.filtres-courts` ; avec un champ de recherche large : `.filtres-liste` |
+| Formulaire dans une page | `<section class="carte carte-formulaire">` titre, formulaire, pied |
+| Deuxième ligne d'une cellule | `.detail` |
+| Année scolaire | `<ecole-frise-annee>` : périodes, mois, aujourd'hui |
+
+- Titres en Andika (`--ecole-police-titre`), dessinée par SIL pour l'apprentissage de la lecture ; le
+  reste en Figtree. Les matricules et les heures s'écrivent en `.chiffres` ; `.mono` reste aux codes
+  à recopier (code d'activation).
+- Emploi du temps : la couleur est celle du **groupe de matières** (`--ecole-groupe-a` à `-e`, dans
+  l'ordre alphabétique des groupes de l'école), rappelée par une légende.
+- e2e : une action rangée dans « ⋯ » s'obtient par `autreAction(ligne, /Supprimer/)` (`support.ts`).
+
 Une seule échelle d'espacement pour les trois applications (back-office, vie scolaire, parent).
 Les valeurs sont définies **une seule fois**, dans `frontend/libs/ui/src/lib/theme/_jetons.scss`,
 et exposées en variables CSS par le thème.
@@ -135,7 +158,7 @@ une image par maquette, à sa largeur ; lecture seule).
   formulaire en `.carte`.
 - **En-tête de page** : `ecole-en-tete-page` (titre, sous-titre, actions à droite sur la même
   ligne) ; action secondaire en bouton contour, principale en bouton plein.
-- En-têtes de tableau en petites capitales grises ; filtres d'une liste en `.filtres-liste`.
+- En-têtes de tableau gris, en minuscules, lignes de 56 px (`--ecole-hauteur-ligne`) ; filtres d'une liste en `.filtres-liste`.
 - Listes de valeurs lisibles : `NATIONALITES` / `optionsNationalite()` (`@ecole/ui`), libellé
   « Sénégalaise », valeur `SN`.
 

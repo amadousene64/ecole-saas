@@ -1,6 +1,7 @@
 import { expect as expectBase, Page, test } from '@playwright/test';
 import { verifierAccessibilite } from './accessibilite';
 import {
+  autreAction,
   COMPTES_E2E,
   exigerInfra,
   lienMenu,
@@ -71,14 +72,13 @@ test('le secrétariat crée puis supprime une classe sur un niveau sans série',
   await expect(page.getByTestId('enregistrer-classe')).toBeDisabled();
 
   // Nettoyage : l'e2e se rejoue sans laisser de classe.
-  await page
-    .getByTestId(`classe-${nom}`)
-    .getByRole('button', { name: 'Supprimer' })
-    .click();
+  await (
+    await autreAction(page.getByTestId(`classe-${nom}`), /Supprimer/)
+  ).click();
   await expect(page.getByTestId(`classe-${nom}`)).toHaveCount(0);
 });
 
-test('le secrétariat a « Paramètres de l’école » : profil et logo, sans cachet ni signature', async ({
+test('le secrétariat a les pages de l’école : profil et logo, sans cachet ni signature', async ({
   page,
 }) => {
   await seConnecter(page, 'secretariat.a');
@@ -233,7 +233,7 @@ test('le censeur organise les matières et la grille horaire (école E2E)', asyn
   await page.getByTestId('enregistrer-matiere').click();
   const ligne = page.getByTestId('matiere-E2EDISS');
   await expect(ligne).toContainText('Secondaire');
-  await ligne.getByRole('button', { name: /Supprimer/ }).click();
+  await (await autreAction(ligne, /Supprimer/)).click();
   await verifierAccessibilite(page, 'Confirmation : supprimer une matière');
   await page.getByTestId('confirmer-action').click();
   await expect(ligne).toHaveCount(0);
@@ -275,7 +275,7 @@ test('le censeur organise les matières et la grille horaire (école E2E)', asyn
     .click();
   await expect(page.getByTestId('modale-creneau')).toHaveCount(0);
 
-  await creneau.getByRole('button', { name: /Supprimer/ }).click();
+  await (await autreAction(creneau, /Supprimer/)).click();
   await page.getByTestId('confirmer-action').click();
   await expect(creneau).toHaveCount(0);
 });

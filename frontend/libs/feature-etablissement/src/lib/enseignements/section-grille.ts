@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { CreneauDto, CycleDto } from '@ecole/api-client';
-import { Champ, Confirmation, Pastille } from '@ecole/ui';
+import { Champ, Confirmation, MenuActions, Pastille } from '@ecole/ui';
 import { Droits } from '../commun/droits';
 import { codeErreur, messageErreur } from '../commun/erreurs';
 import { requis } from '../commun/requis';
@@ -19,6 +19,7 @@ import { ModaleAppel } from './modale-appel';
 @Component({
   selector: 'ecole-section-grille',
   imports: [
+    MenuActions,
     Champ,
     Confirmation,
     MatButtonModule,
@@ -29,7 +30,7 @@ import { ModaleAppel } from './modale-appel';
     Pastille,
   ],
   template: `
-    <div class="filtres-liste" role="search" aria-label="Choix du cycle">
+    <div class="filtres-courts" role="search" aria-label="Choix du cycle">
       <ecole-champ libelle="Cycle">
         <mat-form-field appearance="outline">
           <mat-select
@@ -51,7 +52,7 @@ import { ModaleAppel } from './modale-appel';
     }
     @if (cycleCourant(); as c) {
       <section
-        class="carte"
+        class="carte carte-formulaire"
         aria-labelledby="titre-appel"
         data-testid="carte-appel"
       >
@@ -104,7 +105,7 @@ import { ModaleAppel } from './modale-appel';
       <tbody>
         @for (c of creneaux(); track c.id) {
           <tr [attr.data-testid]="'creneau-' + heure(c.debut)">
-            <td data-label="Horaire" class="mono">
+            <td data-label="Horaire" class="chiffres">
               {{ heure(c.debut) }} – {{ heure(c.fin) }}
             </td>
             <td data-label="Jours">{{ libelleJours(c.jours) }}</td>
@@ -130,11 +131,14 @@ import { ModaleAppel } from './modale-appel';
                     le créneau de {{ heure(c.debut) }}</span
                   >
                 </button>
-                <button matButton type="button" (click)="aSupprimer.set(c)">
-                  Supprimer<span class="sr-only">
-                    le créneau de {{ heure(c.debut) }}</span
-                  >
-                </button>
+                <ecole-menu-actions
+                  [libelle]="'Autres actions : créneau de ' + heure(c.debut)"
+                  ><button matButton type="button" (click)="aSupprimer.set(c)">
+                    Supprimer<span class="sr-only">
+                      le créneau de {{ heure(c.debut) }}</span
+                    >
+                  </button></ecole-menu-actions
+                >
               </td>
             }
           </tr>

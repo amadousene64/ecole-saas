@@ -1,5 +1,6 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Ecusson } from '../ecusson/ecusson';
 import { Icone } from '../icones/icone';
 import { LienNavigation } from '../modeles';
 import { ZoneNotifications } from '../notifications/notifications';
@@ -14,7 +15,7 @@ import { TEXTES } from '../textes';
  */
 @Component({
   selector: 'ecole-coquille-legere',
-  imports: [RouterLink, RouterLinkActive, Icone, ZoneNotifications],
+  imports: [RouterLink, RouterLinkActive, Ecusson, Icone, ZoneNotifications],
   templateUrl: './coquille-legere.html',
   styleUrl: './coquille-legere.scss',
 })

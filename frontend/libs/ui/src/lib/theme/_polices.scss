@@ -18,5 +18,6 @@
   @each $graisse in (400, 500, 600, 700) {
     @include police('Figtree', 'figtree', $graisse);
   }
+  @include police('Andika', 'andika', 700);
   @include police('IBM Plex Mono', 'ibm-plex-mono', 500);
 }

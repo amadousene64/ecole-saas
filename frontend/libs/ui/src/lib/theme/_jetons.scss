@@ -13,10 +13,17 @@ $couleurs: (
   'primaire-survol': #16503b,
   'primaire-doux': #e4f0ea,
   'sur-primaire': #ffffff,
+  // Tableau d'école : menu et en-têtes ; craie jaune : repère « où l'on est » (jamais du texte
+  // sur fond clair).
+  'tableau': #17382d,
+  'tableau-survol': #234a3d,
+  'sur-tableau': #e6efea,
+  'sur-tableau-discret': #a9c2b7,
+  'craie': #f4c843,
   // Texte et surfaces
   'texte': #16201c,
   'texte-secondaire': #56635d,
-  'fond': #f5f6f3,
+  'fond': #f3f6f4,
   'surface': #ffffff,
   'bordure': #dde3df,
   // Contour des champs et boutons secondaires : 3:1 minimum (WCAG 1.4.11, non-texte).
@@ -29,7 +36,28 @@ $couleurs: (
   'bissap-survol': #8f1c13,
   'bissap-fond': #fdecea,
   'fleuve': #1d5fa8,
-  'fleuve-fond': #e7eef8
+  'fleuve-fond': #e7eef8,
+  // Cycles : la même couleur partout (étiquettes de classe, graphiques). Plein, puis texte sur fond.
+  'elementaire': #b2580f,
+  'elementaire-texte': #8f4510,
+  'elementaire-fond': #fbebdd,
+  'moyen': #1f7f93,
+  'moyen-texte': #155e6d,
+  'moyen-fond': #dff0f3,
+  'secondaire': #6e3f8e,
+  'secondaire-texte': #5a3275,
+  'secondaire-fond': #efe6f5,
+  // Groupes de matières (emploi du temps) : texte sur fond.
+  'groupe-a': #16503b,
+  'groupe-a-fond': #ddefe6,
+  'groupe-b': #174a85,
+  'groupe-b-fond': #e1ebf8,
+  'groupe-c': #6e3c04,
+  'groupe-c-fond': #fbebcb,
+  'groupe-d': #5a3275,
+  'groupe-d-fond': #efe6f5,
+  'groupe-e': #36413c,
+  'groupe-e-fond': #e4e9e6
 );
 
 // --- Typographie ---
@@ -39,20 +67,22 @@ $police:
   -apple-system,
   'Segoe UI',
   sans-serif;
+// Titres : Andika (SIL), dessinée pour l'apprentissage de la lecture.
+$police-titre: 'Andika', 'Figtree', system-ui, sans-serif;
 $police-mono:
   'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
 // taille / interligne / graisse
 $echelle: (
   'titre-page': (
-    28px,
-    36px,
+    30px,
+    40px,
     700,
   ),
   'titre-section': (
-    20px,
+    19px,
     28px,
-    600,
+    700,
   ),
   'corps': (
     15px,
@@ -74,7 +104,9 @@ $echelle: (
 // --- Formes ---
 $hauteur-controle: 44px;
 $rayon-controle: 10px;
-$rayon-carte: 12px;
+$rayon-carte: 14px;
+// Lignes de tableau : une seule hauteur, avec ou sans bouton.
+$hauteur-ligne: 56px;
 
 // --- Espacements ---
 // Échelle : --ecole-espace-1 à 8. Partout ailleurs, la règle stylelint « ecole/espacements-echelle »
@@ -129,6 +161,7 @@ $formulaire-deux-colonnes-min: 900px;
       --ecole-#{$nom}: #{$valeur};
     }
     --ecole-police: #{$police};
+    --ecole-police-titre: #{$police-titre};
     --ecole-police-mono: #{$police-mono};
     @each $nom, $style in $echelle {
       --ecole-#{$nom}-taille: #{list.nth($style, 1)};
@@ -138,6 +171,7 @@ $formulaire-deux-colonnes-min: 900px;
     --ecole-hauteur-controle: #{$hauteur-controle};
     --ecole-rayon-controle: #{$rayon-controle};
     --ecole-rayon-carte: #{$rayon-carte};
+    --ecole-hauteur-ligne: #{$hauteur-ligne};
     @each $pas, $valeur in $espaces {
       --ecole-espace-#{$pas}: #{$valeur};
     }

@@ -2,17 +2,110 @@
 .defilement-tableau {
   overflow-x: auto;
 }
+// Une carte par semaine, sans traits : ce sont les cours, en couleur, qui dessinent la grille.
 .grille-edt {
-  min-width: 640px;
+  min-width: 760px;
+  table-layout: fixed;
+  border-spacing: var(--ecole-espace-2);
+
+  th,
+  td {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  td {
+    height: 64px;
+    vertical-align: top;
+  }
+
+  thead th {
+    padding: var(--ecole-espace-1) 0;
+    color: var(--ecole-texte);
+    text-align: center;
+    text-transform: capitalize;
+  }
+
+  th:first-child {
+    width: 64px;
+    padding-left: var(--ecole-espace-2);
+  }
+
+  tbody th {
+    color: var(--ecole-texte);
+    font-weight: 400;
+    vertical-align: top;
+  }
+
+  .pause th {
+    color: var(--ecole-texte-secondaire);
+    font-size: 13px;
+    vertical-align: middle;
+  }
+
+  .pause td {
+    height: 28px;
+    border-radius: 8px;
+    background: var(--ecole-fond);
+    color: var(--ecole-texte-secondaire);
+    font-size: 13px;
+    text-align: center;
+    vertical-align: middle;
+  }
 }
-.grille-edt td {
-  vertical-align: top;
+.cours {
+  display: flex;
+  flex-direction: column;
+  min-height: 64px;
+  box-sizing: border-box;
+  padding: var(--ecole-espace-2) var(--ecole-espace-3);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 18px;
+
+  strong {
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  + .cours {
+    margin-top: var(--ecole-espace-1);
+  }
 }
-.grille-edt th[scope='row'] {
-  white-space: nowrap;
+@each $g in (a, b, c, d, e) {
+  .cours.groupe-#{$g} {
+    background: var(--ecole-groupe-#{$g}-fond);
+    color: var(--ecole-groupe-#{$g});
+  }
+  .pastille-groupe.groupe-#{$g} {
+    background: var(--ecole-groupe-#{$g});
+  }
 }
-.cours + .cours {
-  margin-top: var(--ecole-espace-2);
-  padding-top: var(--ecole-espace-2);
-  border-top: 1px solid var(--ecole-bordure);
+.legende {
+  display: flex;
+  flex: 1 1 20rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--ecole-espace-1) var(--ecole-espace-4);
+  margin: 0;
+  padding: 0 0 var(--ecole-espace-3);
+  list-style: none;
+  font-size: 14px;
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ecole-espace-2);
+  }
+}
+.pastille-groupe {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+@media (max-width: 599.98px) {
+  .legende {
+    justify-content: flex-start;
+  }
 }

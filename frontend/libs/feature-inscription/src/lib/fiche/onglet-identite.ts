@@ -53,158 +53,163 @@ type CleSensible = (typeof CHAMPS)[number]['cle'];
     @if (enregistre()) {
       <p class="message ok" role="status">Identité enregistrée.</p>
     }
-    <h2>Identité</h2>
-    <form
-      [formGroup]="formulaire"
-      (ngSubmit)="enregistrer()"
-      class="formulaire"
-      data-testid="form-identite"
-    >
-      <ecole-champ libelle="Prénoms">
-        <mat-form-field appearance="outline">
-          <input
-            matInput
-            formControlName="prenoms"
-            data-testid="champ-prenoms"
-          />
-        </mat-form-field>
-      </ecole-champ>
-      <ecole-champ libelle="Nom">
-        <mat-form-field appearance="outline">
-          <input matInput formControlName="nom" data-testid="champ-nom" />
-        </mat-form-field>
-      </ecole-champ>
-      <ecole-champ libelle="Sexe">
-        <mat-form-field appearance="outline">
-          <mat-select formControlName="sexe" data-testid="champ-sexe">
-            <mat-option value="F">Féminin</mat-option>
-            <mat-option value="M">Masculin</mat-option>
-          </mat-select>
-        </mat-form-field>
-      </ecole-champ>
-      <ecole-champ libelle="Date de naissance" class="champ-court">
-        <mat-form-field appearance="outline">
-          <input
-            matInput
-            type="date"
-            formControlName="dateNaissance"
-            data-testid="champ-naissance"
-          />
-        </mat-form-field>
-      </ecole-champ>
-      <ecole-champ libelle="Lieu de naissance">
-        <mat-form-field appearance="outline">
-          <input matInput formControlName="lieuNaissance" />
-        </mat-form-field>
-      </ecole-champ>
-      <ecole-champ libelle="Nationalité">
-        <mat-form-field appearance="outline">
-          <mat-select
-            formControlName="nationalite"
-            data-testid="champ-nationalite"
-          >
-            @for (n of nationalites(); track n.code) {
-              <mat-option [value]="n.code">{{ n.libelle }}</mat-option>
-            }
-          </mat-select>
-        </mat-form-field>
-      </ecole-champ>
-      <ecole-champ libelle="Identifiant national">
-        <mat-form-field appearance="outline">
-          <input matInput formControlName="identifiantNational" />
-        </mat-form-field>
-      </ecole-champ>
-      @if (droits.peutEcrire()) {
-        <div class="actions">
-          <button
-            matButton="filled"
-            type="submit"
-            [disabled]="occupe()"
-            data-testid="enregistrer-identite"
-          >
-            Enregistrer
-          </button>
-        </div>
-      }
-    </form>
+    <section class="carte carte-formulaire">
+      <h2>Identité</h2>
+      <form
+        [formGroup]="formulaire"
+        (ngSubmit)="enregistrer()"
+        class="formulaire"
+        data-testid="form-identite"
+      >
+        <ecole-champ libelle="Prénoms">
+          <mat-form-field appearance="outline">
+            <input
+              matInput
+              formControlName="prenoms"
+              data-testid="champ-prenoms"
+            />
+          </mat-form-field>
+        </ecole-champ>
+        <ecole-champ libelle="Nom">
+          <mat-form-field appearance="outline">
+            <input matInput formControlName="nom" data-testid="champ-nom" />
+          </mat-form-field>
+        </ecole-champ>
+        <ecole-champ libelle="Sexe">
+          <mat-form-field appearance="outline">
+            <mat-select formControlName="sexe" data-testid="champ-sexe">
+              <mat-option value="F">Féminin</mat-option>
+              <mat-option value="M">Masculin</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </ecole-champ>
+        <ecole-champ libelle="Date de naissance" class="champ-court">
+          <mat-form-field appearance="outline">
+            <input
+              matInput
+              type="date"
+              formControlName="dateNaissance"
+              data-testid="champ-naissance"
+            />
+          </mat-form-field>
+        </ecole-champ>
+        <ecole-champ libelle="Lieu de naissance">
+          <mat-form-field appearance="outline">
+            <input matInput formControlName="lieuNaissance" />
+          </mat-form-field>
+        </ecole-champ>
+        <ecole-champ libelle="Nationalité">
+          <mat-form-field appearance="outline">
+            <mat-select
+              formControlName="nationalite"
+              data-testid="champ-nationalite"
+            >
+              @for (n of nationalites(); track n.code) {
+                <mat-option [value]="n.code">{{ n.libelle }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </ecole-champ>
+        <ecole-champ libelle="Identifiant national">
+          <mat-form-field appearance="outline">
+            <input matInput formControlName="identifiantNational" />
+          </mat-form-field>
+        </ecole-champ>
+        @if (droits.peutEcrire()) {
+          <div class="actions">
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="occupe()"
+              data-testid="enregistrer-identite"
+            >
+              Enregistrer
+            </button>
+          </div>
+        }
+      </form>
+    </section>
 
     @if (droits.peutLireSensible() || droits.voitEtatSensible()) {
-      <h2 id="titre-sensibles">Données sensibles</h2>
-      @if (droits.peutLireSensible()) {
-        <p class="aide" data-testid="mention-journal">
-          Ces données de santé et de situation familiale sont masquées. Chaque
-          consultation est enregistrée dans le journal d'audit, avec votre nom.
-        </p>
-      }
-      @if (erreurSensibles(); as message) {
-        <p class="message erreur" role="alert">{{ message }}</p>
-      }
-      <section aria-labelledby="titre-sensibles" data-testid="bloc-sensibles">
+      <div class="carte carte-formulaire">
+        <h2 id="titre-sensibles">Données sensibles</h2>
         @if (droits.peutLireSensible()) {
-          @for (c of champs; track c.cle) {
-            <ecole-champ-masque
-              [cle]="c.cle"
-              [libelle]="c.libelle"
-              [valeur]="affichees()?.[c.cle] ?? null"
-              [peutAfficher]="true"
-              (afficher)="afficherTout()"
-            />
-          }
-          @if (affichees()) {
-            <div class="actions">
-              <button
-                matButton
-                type="button"
-                (click)="masquer()"
-                data-testid="masquer-sensibles"
-              >
-                Masquer
-              </button>
-            </div>
-          }
-        } @else {
-          <ul class="etat" data-testid="etat-sensibles">
-            @for (c of champs; track c.cle) {
-              <li>
-                {{ c.libelle }} :
-                {{ renseigne(c.cle) ? 'renseigné' : 'non renseigné' }}
-              </li>
-            }
-          </ul>
+          <p class="aide" data-testid="mention-journal">
+            Ces données de santé et de situation familiale sont masquées. Chaque
+            consultation est enregistrée dans le journal d'audit, avec votre
+            nom.
+          </p>
         }
-        @if (droits.peutEcrire()) {
-          <form
-            [formGroup]="saisie"
-            (ngSubmit)="saisir()"
-            class="formulaire"
-            data-testid="form-sensibles"
-          >
-            @for (c of champs; track c.cle) {
-              <ecole-champ libelle="{{ c.libelle }} (saisie)">
-                <mat-form-field appearance="outline">
-                  <textarea
-                    matInput
-                    rows="2"
-                    [formControlName]="c.cle"
-                    [attr.data-testid]="'saisie-' + c.cle"
-                  ></textarea>
-                  <mat-hint>Laisser vide pour ne rien changer.</mat-hint>
-                </mat-form-field>
-              </ecole-champ>
-            }
-            <div class="actions">
-              <button
-                matButton
-                type="submit"
-                [disabled]="occupe()"
-                data-testid="enregistrer-sensibles"
-              >
-                Enregistrer les données sensibles
-              </button>
-            </div>
-          </form>
+        @if (erreurSensibles(); as message) {
+          <p class="message erreur" role="alert">{{ message }}</p>
         }
-      </section>
+        <section aria-labelledby="titre-sensibles" data-testid="bloc-sensibles">
+          @if (droits.peutLireSensible()) {
+            @for (c of champs; track c.cle) {
+              <ecole-champ-masque
+                [cle]="c.cle"
+                [libelle]="c.libelle"
+                [valeur]="affichees()?.[c.cle] ?? null"
+                [peutAfficher]="true"
+                (afficher)="afficherTout()"
+              />
+            }
+            @if (affichees()) {
+              <div class="actions">
+                <button
+                  matButton
+                  type="button"
+                  (click)="masquer()"
+                  data-testid="masquer-sensibles"
+                >
+                  Masquer
+                </button>
+              </div>
+            }
+          } @else {
+            <ul class="etat" data-testid="etat-sensibles">
+              @for (c of champs; track c.cle) {
+                <li>
+                  {{ c.libelle }} :
+                  {{ renseigne(c.cle) ? 'renseigné' : 'non renseigné' }}
+                </li>
+              }
+            </ul>
+          }
+          @if (droits.peutEcrire()) {
+            <form
+              [formGroup]="saisie"
+              (ngSubmit)="saisir()"
+              class="formulaire"
+              data-testid="form-sensibles"
+            >
+              @for (c of champs; track c.cle) {
+                <ecole-champ libelle="{{ c.libelle }} (saisie)">
+                  <mat-form-field appearance="outline">
+                    <textarea
+                      matInput
+                      rows="2"
+                      [formControlName]="c.cle"
+                      [attr.data-testid]="'saisie-' + c.cle"
+                    ></textarea>
+                    <mat-hint>Laisser vide pour ne rien changer.</mat-hint>
+                  </mat-form-field>
+                </ecole-champ>
+              }
+              <div class="actions">
+                <button
+                  matButton
+                  type="submit"
+                  [disabled]="occupe()"
+                  data-testid="enregistrer-sensibles"
+                >
+                  Enregistrer les données sensibles
+                </button>
+              </div>
+            </form>
+          }
+        </section>
+      </div>
     }
   `,
   styleUrl: '../../../../ui/src/lib/styles/ecran.scss',

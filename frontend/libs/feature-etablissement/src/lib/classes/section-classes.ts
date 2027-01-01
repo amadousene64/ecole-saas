@@ -1,4 +1,4 @@
-import { Champ } from '@ecole/ui';
+import { Champ, Classe, MenuActions, cycleDuNom } from '@ecole/ui';
 import { Component, computed, effect, inject, signal } from '@angular/core';
 import { requis } from '../commun/requis';
 import {
@@ -31,6 +31,8 @@ import { ServiceStructure } from '../services/service-structure';
 @Component({
   selector: 'ecole-section-classes',
   imports: [
+    Classe,
+    MenuActions,
     Champ,
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -44,7 +46,7 @@ import { ServiceStructure } from '../services/service-structure';
         {{ message }}
       </p>
     }
-    <div class="grille">
+    <div class="filtres-courts">
       <ecole-champ libelle="Année scolaire">
         <mat-form-field appearance="outline">
           <mat-select
@@ -84,7 +86,9 @@ import { ServiceStructure } from '../services/service-structure';
       <tbody>
         @for (c of classes(); track c.id) {
           <tr [attr.data-testid]="'classe-' + c.nom">
-            <td data-label="Classe">{{ c.nom }}</td>
+            <td data-label="Classe">
+              <ecole-classe [nom]="c.nom ?? ''" [cycle]="cycleDe(c)" />
+            </td>
             <td data-label="Niveau">{{ nomNiveau(c.niveauId) }}</td>
             <td data-label="Série">{{ codeSerie(c.serieId) }}</td>
             <td data-label="Capacité">{{ c.capacite }}</td>
@@ -102,9 +106,11 @@ import { ServiceStructure } from '../services/service-structure';
                 <button matButton type="button" (click)="modifier(c)">
                   Modifier
                 </button>
-                <button matButton type="button" (click)="supprimer(c)">
-                  Supprimer
-                </button>
+                <ecole-menu-actions [libelle]="'Autres actions : ' + c.nom"
+                  ><button matButton type="button" (click)="supprimer(c)">
+                    Supprimer
+                  </button></ecole-menu-actions
+                >
               </td>
             }
           </tr>
@@ -117,100 +123,104 @@ import { ServiceStructure } from '../services/service-structure';
     </table>
 
     @if (modifiable()) {
-      <h2>
-        {{
-          edition() ? 'Modifier la classe ' + edition()!.nom : 'Nouvelle classe'
-        }}
-      </h2>
-      <form
-        [formGroup]="formulaire"
-        (ngSubmit)="enregistrer()"
-        class="formulaire"
-        data-testid="form-classe"
-      >
-        <ecole-champ libelle="Nom (ex. TS2B)">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              formControlName="nom"
-              data-testid="champ-classe-nom"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        <ecole-champ libelle="Niveau">
-          <mat-form-field appearance="outline">
-            <mat-select
-              formControlName="niveauId"
-              data-testid="champ-classe-niveau"
-            >
-              @for (n of niveauxActifs(); track n.id) {
-                <mat-option [value]="n.id">{{ n.libelle }}</mat-option>
-              }
-            </mat-select>
-            @if (niveauFige()) {
-              <mat-hint
-                >Le niveau et la série ne changent plus une fois l'année en
-                cours.</mat-hint
-              >
-            }
-          </mat-form-field>
-        </ecole-champ>
-        @if (seriesDuNiveau().length > 0) {
-          <ecole-champ libelle="Série">
+      <section class="carte carte-formulaire">
+        <h2>
+          {{
+            edition()
+              ? 'Modifier la classe ' + edition()!.nom
+              : 'Nouvelle classe'
+          }}
+        </h2>
+        <form
+          [formGroup]="formulaire"
+          (ngSubmit)="enregistrer()"
+          class="formulaire"
+          data-testid="form-classe"
+        >
+          <ecole-champ libelle="Nom (ex. TS2B)">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                formControlName="nom"
+                data-testid="champ-classe-nom"
+              />
+            </mat-form-field>
+          </ecole-champ>
+          <ecole-champ libelle="Niveau">
             <mat-form-field appearance="outline">
               <mat-select
-                formControlName="serieId"
-                required
-                data-testid="champ-classe-serie"
+                formControlName="niveauId"
+                data-testid="champ-classe-niveau"
               >
-                @for (s of seriesDuNiveau(); track s.id) {
-                  <mat-option [value]="s.id">{{ s.code }}</mat-option>
+                @for (n of niveauxActifs(); track n.id) {
+                  <mat-option [value]="n.id">{{ n.libelle }}</mat-option>
+                }
+              </mat-select>
+              @if (niveauFige()) {
+                <mat-hint
+                  >Le niveau et la série ne changent plus une fois l'année en
+                  cours.</mat-hint
+                >
+              }
+            </mat-form-field>
+          </ecole-champ>
+          @if (seriesDuNiveau().length > 0) {
+            <ecole-champ libelle="Série">
+              <mat-form-field appearance="outline">
+                <mat-select
+                  formControlName="serieId"
+                  required
+                  data-testid="champ-classe-serie"
+                >
+                  @for (s of seriesDuNiveau(); track s.id) {
+                    <mat-option [value]="s.id">{{ s.code }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+            </ecole-champ>
+          }
+          <ecole-champ libelle="Capacité" class="champ-court">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                type="number"
+                min="1"
+                max="500"
+                formControlName="capacite"
+                data-testid="champ-classe-capacite"
+              />
+            </mat-form-field>
+          </ecole-champ>
+          <ecole-champ libelle="Salle">
+            <mat-form-field appearance="outline">
+              <mat-select
+                formControlName="salleId"
+                data-testid="champ-classe-salle"
+              >
+                <mat-option value="">Aucune</mat-option>
+                @for (s of salles(); track s.id) {
+                  <mat-option [value]="s.id">{{ s.nom }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
           </ecole-champ>
-        }
-        <ecole-champ libelle="Capacité" class="champ-court">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              type="number"
-              min="1"
-              max="500"
-              formControlName="capacite"
-              data-testid="champ-classe-capacite"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        <ecole-champ libelle="Salle">
-          <mat-form-field appearance="outline">
-            <mat-select
-              formControlName="salleId"
-              data-testid="champ-classe-salle"
+          <div class="actions">
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="occupe() || !formulaireValide()"
+              data-testid="enregistrer-classe"
             >
-              <mat-option value="">Aucune</mat-option>
-              @for (s of salles(); track s.id) {
-                <mat-option [value]="s.id">{{ s.nom }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </ecole-champ>
-        <div class="actions">
-          <button
-            matButton="filled"
-            type="submit"
-            [disabled]="occupe() || !formulaireValide()"
-            data-testid="enregistrer-classe"
-          >
-            {{ edition() ? 'Enregistrer' : 'Ajouter' }}
-          </button>
-          @if (edition()) {
-            <button matButton="outlined" type="button" (click)="annuler()">
-              Annuler
+              {{ edition() ? 'Enregistrer' : 'Ajouter' }}
             </button>
-          }
-        </div>
-      </form>
+            @if (edition()) {
+              <button matButton="outlined" type="button" (click)="annuler()">
+                Annuler
+              </button>
+            }
+          </div>
+        </form>
+      </section>
     }
   `,
   styleUrl: '../../../../ui/src/lib/styles/ecran.scss',
@@ -289,6 +299,12 @@ export class SectionClasses {
       }
     });
     void this.charger();
+  }
+
+  /** Cycle de la classe (couleur de l'étiquette), d'après le code de son niveau. */
+  protected cycleDe(c: ClasseDto) {
+    const niveau = this.niveaux().find((n) => n.id === c.niveauId);
+    return cycleDuNom(niveau?.code ?? '') ?? undefined;
   }
 
   protected nomNiveau(id: string | undefined): string {

@@ -26,6 +26,11 @@
             "output": "fonts"
           },
           {
+            "glob": "andika-latin-700-normal.woff2",
+            "input": "node_modules/@fontsource/andika/files",
+            "output": "fonts"
+          },
+          {
             "glob": "ibm-plex-mono-latin-500-normal.woff2",
             "input": "node_modules/@fontsource/ibm-plex-mono/files",
             "output": "fonts"

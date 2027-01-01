@@ -6,7 +6,7 @@ import {
   emploiDuTempsMaSemaine,
   seanceMiennes,
 } from '@ecole/api-client';
-import { EnTetePage, Pastille } from '@ecole/ui';
+import { Classe, EnTetePage, Pastille } from '@ecole/ui';
 import { libelleSeanceVs } from './seances-commun';
 
 const JOURS: Record<string, string> = {
@@ -25,7 +25,7 @@ const JOURS: Record<string, string> = {
  */
 @Component({
   selector: 'ecole-mes-seances',
-  imports: [EnTetePage, Pastille],
+  imports: [Classe, EnTetePage, Pastille],
   template: `
     <ecole-en-tete-page
       titre="Mes séances"
@@ -37,50 +37,42 @@ const JOURS: Record<string, string> = {
       </p>
     }
     <h2>Aujourd'hui</h2>
-    <table class="cartes" data-testid="mes-seances-du-jour">
-      <thead>
-        <tr>
-          <th>Horaire</th>
-          <th>Classe</th>
-          <th>Séance</th>
-          <th>État</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (s of seances(); track s.id) {
-          <tr
-            [attr.data-testid]="'ma-seance-' + s.classe + '-' + heure(s.debut)"
-          >
-            <td data-label="Horaire" class="mono">
-              {{ heure(s.debut) }} – {{ heure(s.fin) }}
-            </td>
-            <td data-label="Classe">{{ s.classe }}</td>
-            <td data-label="Séance">
-              {{ libelle(s) }}
-              @if (s.salle) {
-                <span class="aide"> · {{ s.salle }}</span>
-              }
-              @if (s.remplacantId) {
-                <ecole-pastille ton="fleuve">Remplacement</ecole-pastille>
-              }
-            </td>
-            <td data-label="État">
-              @if (s.statut === 'ANNULEE') {
-                <ecole-pastille ton="bissap">Annulée</ecole-pastille>
-              } @else {
-                <ecole-pastille ton="primaire">Prévue</ecole-pastille>
-              }
-            </td>
-          </tr>
-        } @empty {
-          <tr>
-            <td colspan="4" class="aide" data-testid="aucune-seance">
-              Aucune séance aujourd'hui.
-            </td>
-          </tr>
-        }
-      </tbody>
-    </table>
+    <ul class="journee" data-testid="mes-seances-du-jour">
+      @for (s of seances(); track s.id) {
+        <li
+          class="carte"
+          [class.annulee]="s.statut === 'ANNULEE'"
+          [attr.data-testid]="'ma-seance-' + s.classe + '-' + heure(s.debut)"
+        >
+          <span class="heures chiffres">
+            <strong>{{ heure(s.debut) }}</strong>
+            <span class="sr-only"> à </span>
+            <span class="detail">{{ heure(s.fin) }}</span>
+          </span>
+          <span class="quoi">
+            <strong>{{ libelle(s) }}</strong>
+            @if (s.salle) {
+              <span class="detail">{{ s.salle }}</span>
+            }
+            @if (s.remplacantId) {
+              <ecole-pastille ton="fleuve" icone="echange"
+                >Remplacement</ecole-pastille
+              >
+            }
+            @if (s.statut === 'ANNULEE') {
+              <ecole-pastille ton="bissap">Annulée</ecole-pastille>
+            } @else {
+              <ecole-pastille ton="primaire">Prévue</ecole-pastille>
+            }
+          </span>
+          <ecole-classe [nom]="s.classe ?? ''" [cycle]="s.codeCycle" />
+        </li>
+      } @empty {
+        <li class="carte aide" data-testid="aucune-seance">
+          Aucune séance aujourd'hui.
+        </li>
+      }
+    </ul>
 
     <h2>Ma semaine</h2>
     <table class="cartes" data-testid="ma-semaine">
@@ -96,10 +88,10 @@ const JOURS: Record<string, string> = {
         @for (c of semaine(); track $index) {
           <tr>
             <td data-label="Jour">{{ jour(c.jour) }}</td>
-            <td data-label="Horaire" class="mono">
+            <td data-label="Horaire" class="chiffres">
               {{ heure(c.debut) }} – {{ heure(c.fin) }}
             </td>
-            <td data-label="Classe">{{ c.classe }}</td>
+            <td data-label="Classe"><ecole-classe [nom]="c.classe ?? ''" /></td>
             <td data-label="Cours">
               {{ coursLibelle(c) }}
               @if (c.salle) {
@@ -117,7 +109,10 @@ const JOURS: Record<string, string> = {
       </tbody>
     </table>
   `,
-  styleUrl: '../../../../libs/ui/src/lib/styles/ecran.scss',
+  styleUrls: [
+    '../../../../libs/ui/src/lib/styles/ecran.scss',
+    './mes-seances.scss',
+  ],
 })
 export class MesSeances {
   private readonly api = inject(Api);

@@ -84,27 +84,27 @@ describe('menus par rôle', () => {
     expect(libelles('DIRECTEUR', 'backoffice')).toEqual([
       'Accueil',
       'Élèves',
-      'Classes et salles',
-      'Années et périodes',
-      'Établissement',
-      'Structure pédagogique',
-      'Matières et horaires',
-      'Affectations',
       'Emploi du temps',
       'Séances',
+      'Classes et salles',
+      'Matières et horaires',
+      'Affectations',
+      'Années et périodes',
+      'Structure pédagogique',
+      'Établissement',
     ]);
     const sections = menuPour(['DIRECTEUR'], 'backoffice').map((e) => e.groupe);
     expect(sections).toEqual([
       null,
       null,
-      'Classes et années',
-      'Classes et années',
-      'Paramètres',
-      'Paramètres',
-      'Paramètres',
-      'Paramètres',
       'Vie scolaire',
       'Vie scolaire',
+      'Organisation',
+      'Organisation',
+      'Organisation',
+      'École',
+      'École',
+      'École',
     ]);
   });
 
@@ -113,12 +113,12 @@ describe('menus par rôle', () => {
       'Accueil',
       'Élèves et inscriptions',
       'Import',
-      'Classes et salles',
-      'Années, périodes et calendrier',
-      'Profil et logo',
-      'Niveaux et séries',
-      'Matières et horaires',
       'Emploi du temps',
+      'Classes et salles',
+      'Matières et horaires',
+      'Années, périodes et calendrier',
+      'Niveaux et séries',
+      'Profil et logo',
     ]);
     expect(
       menuPour(['SECRETARIAT'], 'backoffice').map((e) => e.groupe),
@@ -126,12 +126,12 @@ describe('menus par rôle', () => {
       null,
       null,
       null,
-      null,
-      "Paramètres de l'école",
-      "Paramètres de l'école",
-      "Paramètres de l'école",
-      "Paramètres de l'école",
       'Vie scolaire',
+      'Organisation',
+      'Organisation',
+      'École',
+      'École',
+      'École',
     ]);
   });
 
@@ -139,11 +139,11 @@ describe('menus par rôle', () => {
     expect(libelles('CENSEUR', 'backoffice')).toEqual([
       'Accueil',
       'Élèves',
+      'Emploi du temps',
+      'Séances',
       'Classes',
       'Matières et horaires',
       'Affectations',
-      'Emploi du temps',
-      'Séances',
     ]);
   });
 
