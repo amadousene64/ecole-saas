@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import {
   affectationAffectables,
   anneeScolaireLister,
@@ -87,6 +88,30 @@ describe('PageEmploiDuTemps', () => {
     expect(caseMercredi?.textContent).toContain('Mathématiques');
     expect(caseMercredi?.textContent).toContain('Espagnol');
     expect(caseMercredi?.textContent).toContain('Awa FICTIF');
+    expect(
+      racine.querySelector('[data-testid="modifier-emploi-du-temps"]'),
+    ).toBeNull();
+  });
+
+  it('sans créneau de cours, mène à la grille horaire au lieu de proposer « Modifier »', async () => {
+    const { providers } = fournisseursDeTest(
+      ['DIRECTEUR'],
+      new Map<unknown, unknown>([...REFERENTIEL, [creneauLister, []]]),
+    );
+    TestBed.configureTestingModule({
+      providers: [...providers, provideRouter([])],
+    });
+    const fixture = TestBed.createComponent(PageEmploiDuTemps);
+    await stabiliser(fixture);
+    const racine = fixture.nativeElement as HTMLElement;
+    expect(
+      racine.querySelector('[data-testid="etat-vide"]')?.textContent,
+    ).toContain('Moyen');
+    expect(
+      racine
+        .querySelector('[data-testid="creer-grille"]')
+        ?.getAttribute('href'),
+    ).toBe('/etablissement/enseignements#grille');
     expect(
       racine.querySelector('[data-testid="modifier-emploi-du-temps"]'),
     ).toBeNull();

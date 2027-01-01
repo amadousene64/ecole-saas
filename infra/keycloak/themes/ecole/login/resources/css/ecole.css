@@ -276,7 +276,8 @@ body.ecole .pf-v5-c-login__main-header {
   border-top: 0;
 }
 
-body.ecole .pf-v5-c-login__main-title {
+/* L'identifiant : keycloak.v2 pose sur ce titre les classes pf-v5-c-title pf-m-3xl. */
+body.ecole #kc-page-title {
   font-family: var(--ecole-titre);
   font-size: 1.625rem;
   font-weight: 700;
@@ -285,7 +286,7 @@ body.ecole .pf-v5-c-login__main-title {
 
 /* Champs comme dans les applications : 46 px, bordure fine tout autour, rayon 10. */
 body.ecole .pf-v5-c-form-control {
-  align-items: center;
+  align-items: stretch;
   min-height: 46px;
   border: 1px solid #7e8a84;
   border-radius: 10px;
@@ -297,8 +298,48 @@ body.ecole .pf-v5-c-form-control::after {
   border: 0;
 }
 
+/* L'icône d'erreur reste centrée ; le champ occupe toute la hauteur (fond du remplissage auto). */
+body.ecole .pf-v5-c-form-control > .pf-v5-c-form-control__utilities {
+  align-self: center;
+}
+
 body.ecole .pf-v5-c-form-control:focus-within {
   border-color: var(--ecole-primaire);
+}
+
+/* Mot de passe et bouton « afficher » : un seul champ. */
+body.ecole .pf-v5-c-input-group {
+  border: 1px solid #7e8a84;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+body.ecole .pf-v5-c-input-group .pf-v5-c-form-control {
+  min-height: 44px;
+  border: 0;
+  border-radius: 0;
+}
+
+body.ecole .pf-v5-c-input-group > .pf-v5-c-input-group__item + .pf-v5-c-input-group__item {
+  margin: 0;
+}
+
+body.ecole .pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  min-width: 46px;
+  height: 100%;
+  color: var(--ecole-texte-secondaire);
+}
+
+body.ecole .pf-v5-c-input-group .pf-v5-c-button.pf-m-control::before,
+body.ecole .pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after {
+  border: 0;
+}
+
+/* Le contour de focus se dessine à l'intérieur : le groupe rogne ce qui dépasse. */
+body.ecole .pf-v5-c-form-control input:focus-visible,
+body.ecole .pf-v5-c-input-group .pf-v5-c-button:focus-visible {
+  outline-offset: -3px;
+  border-radius: 9px;
 }
 
 /* Boutons principaux aux couleurs de la charte (contraste texte blanc / vert ≥ 4,5:1). */

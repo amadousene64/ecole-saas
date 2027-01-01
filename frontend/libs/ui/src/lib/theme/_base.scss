@@ -4,6 +4,8 @@
 @mixin base() {
   html {
     color-scheme: light;
+    // Place de la barre de défilement toujours réservée : la page ne se décale pas d'un écran à l'autre.
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
   }
 
