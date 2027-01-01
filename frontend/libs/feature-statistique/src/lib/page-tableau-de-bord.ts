@@ -161,7 +161,8 @@ const CYCLES: readonly { valeur: Cycle | 'TOUS'; libelle: string }[] = [
                   aria-hidden="true"
                   [style.background]="couleurCycle(c.cycle)"
                 ></span>
-                {{ c.libelle }} <strong>{{ c.nombre ?? 0 }}</strong>
+                {{ nomCycle(c.cycle) ?? c.libelle }}
+                <strong>{{ c.nombre ?? 0 }}</strong>
               </li>
             }
           </ul>
@@ -478,6 +479,13 @@ export class PageTableauDeBord {
   /** 1 234 (séparateur de milliers français) ; évite d'importer le tuyau de nombre d'Angular. */
   protected entier(valeur: number): string {
     return new Intl.NumberFormat('fr-FR').format(valeur);
+  }
+
+  /** Nom de la charte ; le serveur dit encore « Primaire », « Collège », « Lycée ». */
+  protected nomCycle(
+    cycle: keyof typeof LIBELLES_CYCLES | undefined,
+  ): string | undefined {
+    return cycle && LIBELLES_CYCLES[cycle];
   }
 
   protected couleurCycle(

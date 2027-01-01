@@ -23,7 +23,7 @@ const TABLEAU: TableauDeBordDto = {
   inscrits: 1234,
   parCycle: [
     { cycle: 'ELEMENTAIRE', libelle: 'Élémentaire', nombre: 20 },
-    { cycle: 'MOYEN', libelle: 'Moyen', nombre: 30 },
+    { cycle: 'MOYEN', libelle: 'Collège', nombre: 30 },
     { cycle: 'SECONDAIRE', libelle: 'Secondaire', nombre: 10 },
   ],
   parNiveau: [

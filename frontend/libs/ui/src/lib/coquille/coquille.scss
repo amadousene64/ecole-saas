@@ -172,6 +172,8 @@ mat-sidenav {
   width: 244px;
   border: 0;
   background: var(--ecole-tableau);
+  // Material lui donne overflow: auto ; `.tableau` ne resterait plus collé en haut.
+  overflow: visible;
 
   &.reduite {
     width: 72px;
@@ -188,6 +190,8 @@ mat-sidenav {
   box-sizing: border-box;
   padding: var(--ecole-espace-4) 0 var(--ecole-espace-5);
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ecole-sur-tableau-discret) transparent;
   color: var(--ecole-sur-tableau);
 
   .marque {
@@ -321,5 +325,21 @@ main {
 @media (max-width: 1023.98px) {
   .raccourci {
     display: none;
+  }
+}
+
+// Écran d'ordinateur peu haut (portable, zoom de 150 %) : menu resserré, entier sans défilement.
+@media (min-width: 1024px) and (max-height: 760px) {
+  .tableau {
+    gap: var(--ecole-espace-3);
+    padding-bottom: var(--ecole-espace-3);
+  }
+
+  nav {
+    gap: var(--ecole-espace-2);
+  }
+
+  .lien {
+    min-height: 40px;
   }
 }
