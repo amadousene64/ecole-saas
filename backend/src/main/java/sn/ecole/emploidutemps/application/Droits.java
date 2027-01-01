@@ -22,6 +22,9 @@ final class Droits {
   /** Son emploi du temps et ses séances (remplacements compris). */
   static final String ENSEIGNANT = "hasRole('ENSEIGNANT')";
 
+  /** Lecture d'une séance pour son appel ; l'appel vérifie que c'est bien à cet utilisateur. */
+  static final String APPEL = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')";
+
   /**
    * Contrôles d'utilisation demandés par l'établissement avant de supprimer une matière, un créneau
    * ou une classe : les rôles qui peuvent les supprimer.

@@ -7,7 +7,8 @@
  * {@code personnel} à la date de la séance (sauf remplaçant désigné).
  *
  * <p>API publique du module : les types de ce package (événement {@link
- * sn.ecole.emploidutemps.SeancesAnnulees}). Tout le reste est interne.
+ * sn.ecole.emploidutemps.SeancesAnnulees}, lecture {@link
+ * sn.ecole.emploidutemps.SeancesScolaires}). Tout le reste est interne.
  */
 @ApplicationModule(displayName = "Emploi du temps")
 package sn.ecole.emploidutemps;

@@ -41,7 +41,8 @@ class DroitsServeurTest {
           "sn.ecole.etablissement.application",
           "sn.ecole.inscription.application",
           "sn.ecole.personnel.application",
-          "sn.ecole.statistique.application");
+          "sn.ecole.statistique.application",
+          "sn.ecole.viescolaire.application");
 
   private static final List<String> ORDRE_ROLES =
       List.of(

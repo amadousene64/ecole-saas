@@ -10,6 +10,8 @@ public interface InscriptionRepository {
 
   Optional<Inscription> findById(UUID id);
 
+  List<Inscription> findByIdIn(Collection<UUID> ids);
+
   List<Inscription> findByEleveIdOrderByDateEntreeDesc(UUID eleveId);
 
   List<Inscription> findByEleveIdInAndStatutIn(

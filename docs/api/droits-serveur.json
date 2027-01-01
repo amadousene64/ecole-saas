@@ -148,6 +148,34 @@
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
     },
+    "AppelService.corriger" : {
+      "roles" : [ "ENSEIGNANT" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('ENSEIGNANT')"
+    },
+    "AppelService.faire" : {
+      "roles" : [ "ENSEIGNANT" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('ENSEIGNANT')"
+    },
+    "AppelService.feuille" : {
+      "roles" : [ "ENSEIGNANT" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('ENSEIGNANT')"
+    },
+    "AppelService.miens" : {
+      "roles" : [ "ENSEIGNANT" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('ENSEIGNANT')"
+    },
     "BrouillonInscriptionService.abandonner" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT" ],
       "ecriture" : true,
@@ -399,6 +427,20 @@
       "conditionnel" : false,
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','SECRETARIAT')"
+    },
+    "ElevesDeClasseService.inscrits" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
+    },
+    "ElevesDeClasseService.parInscriptions" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
     },
     "EmploiDuTempsService.maSemaine" : {
       "roles" : [ "ENSEIGNANT" ],
@@ -1002,6 +1044,13 @@
       "perimetre" : false,
       "expression" : "hasRole('ENSEIGNANT')"
     },
+    "SeanceService.pourAppel" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
+    },
     "SeanceService.retablir" : {
       "roles" : [ "DIRECTEUR", "CENSEUR" ],
       "ecriture" : true,
@@ -1022,6 +1071,27 @@
       "conditionnel" : false,
       "perimetre" : false,
       "expression" : "hasRole('SURVEILLANT')"
+    },
+    "SeancesScolairesService.aMaCharge" : {
+      "roles" : [ "ENSEIGNANT" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('ENSEIGNANT')"
+    },
+    "SeancesScolairesService.seance" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
+    },
+    "SeancesScolairesService.verrouiller" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')"
     },
     "SerieService.creer" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT" ],

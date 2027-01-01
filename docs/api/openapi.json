@@ -3884,6 +3884,46 @@
         "tags" : [ "affectation-controller" ]
       }
     },
+    "/api/v1/moi/appels" : {
+      "get" : {
+        "operationId" : "appel_miens",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ResumeAppelDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "État de l'appel de chacune de mes séances d'une journée (enseignant)",
+        "tags" : [ "appel-controller" ]
+      }
+    },
     "/api/v1/moi/ecoles" : {
       "get" : {
         "operationId" : "mesEcoles",
@@ -5319,6 +5359,148 @@
         "tags" : [ "seance-controller" ]
       }
     },
+    "/api/v1/seances/{id}/appel" : {
+      "get" : {
+        "operationId" : "appel_feuille",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppelDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Feuille d'appel d'une de mes séances : la classe et le statut de chacun",
+        "tags" : [ "appel-controller" ]
+      },
+      "post" : {
+        "operationId" : "appel_faire",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "Idempotency-Key",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppelRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppelDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Fait l'appel, une ligne par élève (Idempotency-Key : la même saisie rejouée ne change rien)",
+        "tags" : [ "appel-controller" ]
+      },
+      "put" : {
+        "operationId" : "appel_corriger",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppelRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppelDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Corrige l'appel jusqu'à la fin de la journée (If-Match : version lue)",
+        "tags" : [ "appel-controller" ]
+      }
+    },
     "/api/v1/seances/{id}/remplacant" : {
       "delete" : {
         "operationId" : "seance_retirerRemplacant",
@@ -5866,6 +6048,78 @@
             "minLength" : 0
           }
         }
+      },
+      "AppelDto" : {
+        "type" : "object",
+        "properties" : {
+          "classe" : {
+            "type" : "string"
+          },
+          "codeCycle" : {
+            "type" : "string",
+            "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "debut" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "eleves" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EleveAppel"
+            }
+          },
+          "etat" : {
+            "type" : "string",
+            "enum" : [ "ANNULE", "PAS_OUVERT", "A_FAIRE", "EN_RETARD", "FAIT", "NON_FAIT" ]
+          },
+          "faitLe" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "fin" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "groupe" : {
+            "type" : "string"
+          },
+          "matiere" : {
+            "type" : "string"
+          },
+          "modifiable" : {
+            "type" : "boolean"
+          },
+          "salle" : {
+            "type" : "string"
+          },
+          "seanceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "AppelRequete" : {
+        "type" : "object",
+        "properties" : {
+          "presences" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PresenceSaisie"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "presences" ]
       },
       "BrouillonFinaliseDto" : {
         "type" : "object",
@@ -6477,6 +6731,35 @@
           },
           "statut" : {
             "type" : "string"
+          }
+        }
+      },
+      "EleveAppel" : {
+        "type" : "object",
+        "properties" : {
+          "heureArrivee" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "inscriptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "matricule" : {
+            "type" : "string"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "photoUrl" : {
+            "type" : "string"
+          },
+          "prenoms" : {
+            "type" : "string"
+          },
+          "statut" : {
+            "type" : "string",
+            "enum" : [ "PRESENT", "ABSENT", "RETARD", "HORS_GROUPE" ]
           }
         }
       },
@@ -7594,6 +7877,24 @@
           }
         }
       },
+      "PresenceSaisie" : {
+        "type" : "object",
+        "properties" : {
+          "heureArrivee" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "inscriptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "statut" : {
+            "type" : "string",
+            "enum" : [ "PRESENT", "ABSENT", "RETARD", "HORS_GROUPE" ]
+          }
+        },
+        "required" : [ "inscriptionId", "statut" ]
+      },
       "PublicationRequete" : {
         "type" : "object",
         "properties" : {
@@ -7869,6 +8170,27 @@
           "responsablesCrees" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "ResumeAppelDto" : {
+        "type" : "object",
+        "properties" : {
+          "absents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "etat" : {
+            "type" : "string",
+            "enum" : [ "ANNULE", "PAS_OUVERT", "A_FAIRE", "EN_RETARD", "FAIT", "NON_FAIT" ]
+          },
+          "retards" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "seanceId" : {
+            "type" : "string",
+            "format" : "uuid"
           }
         }
       },

@@ -10,6 +10,9 @@ public interface SeanceRepository {
 
   Optional<Seance> findById(UUID id);
 
+  /** Verrou de ligne jusqu'à la fin de la transaction (appel, annulation). */
+  Optional<Seance> verrouiller(UUID id);
+
   List<Seance> findByDateOrderByDebutAsc(LocalDate date);
 
   List<Seance> findByClasseIdAndDateGreaterThanEqual(UUID classeId, LocalDate date);
