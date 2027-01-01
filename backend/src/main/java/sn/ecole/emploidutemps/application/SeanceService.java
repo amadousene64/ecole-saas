@@ -242,13 +242,23 @@ public class SeanceService {
     return vue(s);
   }
 
-  /** Rétablit une séance annulée qui n'a pas commencé (jamais celles d'un jour non travaillé). */
+  /**
+   * Rétablit une séance annulée qui n'a pas commencé (jamais celles d'un jour non travaillé).
+   * Refusé si, entre-temps, un remplacement donnerait deux cours au même moment à celui qui la
+   * fait.
+   */
   @PreAuthorize(Droits.GESTION)
   public VueSeance retablir(UUID id, int version) {
     Seance s = charger(id);
     Erreurs.verifierVersion(version, s);
     if (s.aCommenceA(LocalDateTime.now(horloge))) {
       throw Erreurs.conflit("SEANCE_COMMENCEE", "Cette séance a commencé : elle reste annulée.");
+    }
+    // Comme à la désignation : un remplacement simultané attend, puis se voit ici.
+    journees.verrouillerGeneration();
+    if (!s.estPrevue()) {
+      Enseignants enseignants = affectations.enseignantsLe(s.getDate());
+      exigerSansDoubleCours(s, enseignantEffectif(s, enseignants), enseignants);
     }
     s.retablir();
     seances.save(s);
@@ -285,12 +295,7 @@ public class SeanceService {
     generateur.garantir(s.getDate());
     // Deux désignations simultanées du même remplaçant ne passent pas toutes les deux.
     journees.verrouillerGeneration();
-    boolean occupe =
-        seances.findByDateOrderByDebutAsc(s.getDate()).stream()
-            .filter(autre -> !autre.getId().equals(s.getId()) && autre.estPrevue())
-            .filter(s::chevauche)
-            .anyMatch(autre -> remplacant.equals(enseignantEffectif(autre, enseignants)));
-    if (occupe) {
+    if (!coursAuMemeMoment(s, remplacant, enseignants).isEmpty()) {
       throw Erreurs.conflit("REMPLACANT_OCCUPE", "Ce remplaçant a déjà un cours au même moment.");
     }
     s.designerRemplacant(remplacant);
@@ -302,6 +307,36 @@ public class SeanceService {
         Map.of(
             "date", s.getDate().toString(), "classe", s.getClasseId(), "remplacant", remplacant));
     return vue(s);
+  }
+
+  /**
+   * Celui à qui la séance revient (rétablie, ou son remplaçant retiré) a pu être désigné remplaçant
+   * ailleurs à la même heure pendant qu'il était libre. Un conflit entre deux cours de ses seules
+   * affectations, sans remplacement, reste signalé sans blocage, comme dans la semaine type.
+   */
+  private void exigerSansDoubleCours(Seance s, UUID personne, Enseignants enseignants) {
+    if (personne == null) {
+      return;
+    }
+    boolean remplaceIci = personne.equals(s.getRemplacantId());
+    boolean occupe =
+        coursAuMemeMoment(s, personne, enseignants).stream()
+            .anyMatch(autre -> remplaceIci || autre.getRemplacantId() != null);
+    if (occupe) {
+      throw Erreurs.conflit(
+          "REMPLACANT_OCCUPE",
+          "La personne qui ferait cette séance a maintenant un autre cours au même moment :"
+              + " changez d'abord le remplacement.");
+    }
+  }
+
+  /** Les autres séances prévues que cette personne fait à des heures qui chevauchent celle-ci. */
+  private List<Seance> coursAuMemeMoment(Seance s, UUID personne, Enseignants enseignants) {
+    return seances.findByDateOrderByDebutAsc(s.getDate()).stream()
+        .filter(autre -> !autre.getId().equals(s.getId()) && autre.estPrevue())
+        .filter(s::chevauche)
+        .filter(autre -> personne.equals(enseignantEffectif(autre, enseignants)))
+        .toList();
   }
 
   /**
@@ -318,6 +353,12 @@ public class SeanceService {
     }
     if (s.getRemplacantId() == null) {
       return vue(s);
+    }
+    // Annulée, la séance n'occupe personne : le contrôle se fera à son rétablissement.
+    if (s.estPrevue()) {
+      journees.verrouillerGeneration();
+      Enseignants enseignants = affectations.enseignantsLe(s.getDate());
+      exigerSansDoubleCours(s, enseignantPrevu(s, enseignants), enseignants);
     }
     s.retirerRemplacant();
     seances.save(s);

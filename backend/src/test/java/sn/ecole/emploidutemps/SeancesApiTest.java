@@ -549,6 +549,49 @@ class SeancesApiTest extends TestEmploiDuTemps {
     assertThat(retablir(annulee).code()).isEqualTo("REMPLACANT_OCCUPE");
   }
 
+  @Test
+  void leRemplacantNeSeRetirePasSiLEnseignantPrevuRemplaceAilleurs() throws Exception {
+    JsonNode maths6B = mathsEn6BEtEspagnolEn6AAuMemeMoment();
+    JsonNode remplacee = remplacer(maths6B, COLLEGUE).corps();
+    Reponse ailleurs = remplacer(seance(DEMAIN, sixiemeA, "10:00"), ENSEIGNANT);
+    assertThat(ailleurs.statut()).as(ailleurs.corps().toString()).isEqualTo(200);
+
+    Reponse refus =
+        envoyer(HttpMethod.DELETE, DIRECTEUR_A, urlRemplacant(remplacee), remplacee, null);
+    assertThat(refus.code()).isEqualTo("REMPLACANT_OCCUPE");
+    assertThat(seance(DEMAIN, sixiemeB, "10:00").path("enseignantId").asText())
+        .isEqualTo(COLLEGUE.toString());
+  }
+
+  @Test
+  void unConflitEntreSesSeulesAffectationsNEmpechePasDeRetablir() throws Exception {
+    JsonNode maths6B = mathsEn6BEtEspagnolEn6AAuMemeMoment();
+    // Affectation créée après la publication : conflit signalé, jamais bloquant.
+    Reponse affectation =
+        post(
+            DIRECTEUR_A,
+            A,
+            "/api/v1/affectations",
+            corps(
+                "type",
+                "ENSEIGNEMENT",
+                "anneeId",
+                annee,
+                "utilisateurId",
+                ENSEIGNANT,
+                "classeId",
+                sixiemeA,
+                "matiereId",
+                esp,
+                "debut",
+                RENTREE.toString()));
+    assertThat(affectation.statut()).as(affectation.corps().toString()).isEqualTo(201);
+    JsonNode annulee = annuler(DIRECTEUR_A, maths6B, corps("motif", "Sortie")).corps();
+
+    Reponse retablie = retablir(annulee);
+    assertThat(retablie.statut()).as(retablie.corps().toString()).isEqualTo(200);
+  }
+
   /** Jeudi à 10 h : maths en 6e B (séance renvoyée), espagnol sans enseignant affecté en 6e A. */
   private JsonNode mathsEn6BEtEspagnolEn6AAuMemeMoment() throws Exception {
     publie(sixiemeA, 0, JOUR, List.of(cours("THURSDAY", m10, esp)));

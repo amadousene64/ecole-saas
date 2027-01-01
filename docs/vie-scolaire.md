@@ -197,7 +197,8 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
     (`SEANCE_REMPLACEE`) ; on retire d'abord le remplaçant.
   - Le motif est lu par la vie scolaire : l'écran rappelle « N'indiquez pas de raison médicale ».
 - **Rétablir** (direction, censeur) : tant que la séance n'a pas commencé ; jamais pour une
-  séance d'un jour non travaillé.
+  séance d'un jour non travaillé ; refusé (`REMPLACANT_OCCUPE`) si, depuis l'annulation,
+  un remplacement donnerait deux cours au même moment à celui qui fait la séance.
 - **Annulation en masse** (direction, censeur), un jour donné, aujourd'hui ou plus tard :
   - pour toute l'école, un cycle, un enseignant ou une classe (grève, sortie…) ; une classe hors
     de l'année en cours ou une personne sans le rôle enseignant : 404 (`CLASSE_INTROUVABLE`,
@@ -232,6 +233,8 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   restent refusés (`HORS_PERIMETRE`).
 - L'enseignant prévu ne fait plus l'appel de cette séance. Le remplaçant ne reçoit pas
   l'identifiant de l'enseignant qu'il remplace.
+- Il ne se retire pas non plus si l'enseignant prévu remplace lui-même ailleurs au même moment
+  (`REMPLACANT_OCCUPE`) : on change d'abord cet autre remplacement.
 - Le remplaçant d'une séance passée ou terminée ne se retire plus (`SEANCE_TERMINEE`) : celui qui
   a fait l'appel ne change pas.
 
