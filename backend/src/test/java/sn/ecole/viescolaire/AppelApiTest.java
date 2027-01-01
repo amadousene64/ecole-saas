@@ -420,7 +420,7 @@ class AppelApiTest extends TestEmploiDuTemps {
   void unEnseignantQuiAQuitteLaClasseNeRelitPlusSesListes() throws Exception {
     JsonNode maths = seance(JOUR, sixiemeA, "08:00");
     faire(ENSEIGNANT, maths, tousPresents());
-    // Ses affectations à la classe se terminent ce soir (fin : premier jour où elles ne valent plus).
+    // Ses affectations à la classe se terminent ce soir (la fin est exclue).
     superUtilisateur()
         .update(
             "UPDATE ecole.affectation SET fin = ? WHERE utilisateur_id = ? AND classe_id = ?",
