@@ -6,7 +6,9 @@ export interface CycleDto {
   code?: 'ELEMENTAIRE' | 'MOYEN' | 'SECONDAIRE';
   id?: string;
   libelle?: string;
+  modeAppel?: 'DEMI_JOURNEE' | 'SEANCE';
   modeNotation?: 'BAREME' | 'COEFFICIENT';
+  separationDemiJournee?: string;
   typePeriode?: 'TRIMESTRE' | 'SEMESTRE';
   version?: number;
 }

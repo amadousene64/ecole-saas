@@ -9,6 +9,8 @@ public interface CreneauRepository {
 
   List<Creneau> findByCycleIdOrderByDebutAsc(UUID cycleId);
 
+  List<Creneau> findAllByOrderByDebutAsc();
+
   Optional<Creneau> findById(UUID id);
 
   Creneau save(Creneau creneau);

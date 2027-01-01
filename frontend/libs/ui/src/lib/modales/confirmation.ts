@@ -37,6 +37,8 @@ export class Confirmation {
   readonly action = input.required<string>();
   readonly motif = input<'aucun' | 'obligatoire' | 'facultatif'>('aucun');
   readonly libelleMotif = input('Motif');
+  /** Aide affichée sous le champ motif (« N'indiquez pas de raison médicale »). */
+  readonly aideMotif = input<string>();
   readonly motifInitial = input('');
   readonly occupe = input(false);
   readonly erreur = input<string | null>(null);
@@ -52,6 +54,14 @@ export class Confirmation {
   protected readonly motifManquant = computed(
     () => this.motif() === 'obligatoire' && this.saisie().trim().length === 0,
   );
+  /** L'aide, puis l'erreur affichée : ce que le lecteur d'écran annonce sur le champ. */
+  protected readonly descriptionMotif = computed(() => {
+    const ids = [
+      this.aideMotif() ? `${this.id}-motif-aide` : null,
+      this.tentee() && this.motifManquant() ? `${this.id}-motif-erreur` : null,
+    ].filter((x) => x !== null);
+    return ids.length ? ids.join(' ') : null;
+  });
 
   constructor() {
     // Chaque ouverture repart du motif proposé, sans erreur affichée.

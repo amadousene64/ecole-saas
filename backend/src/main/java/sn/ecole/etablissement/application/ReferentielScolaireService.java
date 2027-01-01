@@ -21,8 +21,10 @@ import sn.ecole.etablissement.domain.Classe;
 import sn.ecole.etablissement.domain.ClasseOption;
 import sn.ecole.etablissement.domain.ClasseOptionRepository;
 import sn.ecole.etablissement.domain.ClasseRepository;
+import sn.ecole.etablissement.domain.CreneauRepository;
 import sn.ecole.etablissement.domain.Cycle;
 import sn.ecole.etablissement.domain.CycleRepository;
+import sn.ecole.etablissement.domain.EvenementCalendrierRepository;
 import sn.ecole.etablissement.domain.MatiereRepository;
 import sn.ecole.etablissement.domain.Niveau;
 import sn.ecole.etablissement.domain.NiveauRepository;
@@ -32,7 +34,9 @@ import sn.ecole.etablissement.domain.ParametresCycleAnneeRepository;
 import sn.ecole.etablissement.domain.ParametresNiveauAnneeRepository;
 import sn.ecole.etablissement.domain.Periode;
 import sn.ecole.etablissement.domain.PeriodeRepository;
+import sn.ecole.etablissement.domain.SalleRepository;
 import sn.ecole.etablissement.domain.StatutAnnee;
+import sn.ecole.etablissement.domain.TypeCreneau;
 
 /**
  * Lecture de la structure scolaire pour les autres modules (année en cours, périodes, notation).
@@ -51,6 +55,9 @@ public class ReferentielScolaireService implements ReferentielScolaire {
   private final ClasseOptionRepository classesOptions;
   private final OptionEnseignementRepository options;
   private final MatiereRepository matieres;
+  private final CreneauRepository creneaux;
+  private final SalleRepository salles;
+  private final EvenementCalendrierRepository calendrier;
 
   public ReferentielScolaireService(
       AnneeScolaireRepository annees,
@@ -62,7 +69,13 @@ public class ReferentielScolaireService implements ReferentielScolaire {
       ParametresNiveauAnneeRepository parametresNiveaux,
       ClasseOptionRepository classesOptions,
       OptionEnseignementRepository options,
-      MatiereRepository matieres) {
+      MatiereRepository matieres,
+      CreneauRepository creneaux,
+      SalleRepository salles,
+      EvenementCalendrierRepository calendrier) {
+    this.creneaux = creneaux;
+    this.salles = salles;
+    this.calendrier = calendrier;
     this.annees = annees;
     this.periodes = periodes;
     this.cycles = cycles;
@@ -93,6 +106,56 @@ public class ReferentielScolaireService implements ReferentielScolaire {
       }
     }
     return resultat;
+  }
+
+  @Override
+  @PreAuthorize(Droits.LECTURE_PERSONNEL)
+  public List<CycleScolaire> cycles() {
+    return cycles.findAll().stream()
+        .sorted(Comparator.comparing(Cycle::getCode))
+        .map(
+            c ->
+                new CycleScolaire(
+                    c.getId(),
+                    c.getCode(),
+                    c.getLibelle(),
+                    c.getModeAppel(),
+                    c.getSeparationDemiJournee()))
+        .toList();
+  }
+
+  @Override
+  @PreAuthorize(Droits.LECTURE_PERSONNEL)
+  public List<CreneauScolaire> creneaux() {
+    return creneaux.findAllByOrderByDebutAsc().stream()
+        .map(
+            c ->
+                new CreneauScolaire(
+                    c.getId(),
+                    c.getCycleId(),
+                    c.getDebut(),
+                    c.getFin(),
+                    c.getJours(),
+                    c.getType() == TypeCreneau.COURS,
+                    c.isActif(),
+                    c.getLibelle()))
+        .toList();
+  }
+
+  @Override
+  @PreAuthorize(Droits.LECTURE_PERSONNEL)
+  public List<SalleScolaire> salles() {
+    return salles.findAllByOrderByNom().stream()
+        .map(s -> new SalleScolaire(s.getId(), s.getNom(), s.isActif()))
+        .toList();
+  }
+
+  @Override
+  @PreAuthorize(Droits.LECTURE_PERSONNEL)
+  public List<PeriodeChomee> joursChomes(UUID anneeId) {
+    return calendrier.findByAnneeIdOrderByDateDebut(anneeId).stream()
+        .map(e -> new PeriodeChomee(e.getDateDebut(), e.getDateFin(), e.getLibelle()))
+        .toList();
   }
 
   @Override
@@ -240,7 +303,8 @@ public class ReferentielScolaireService implements ReferentielScolaire {
                   cycle.getCode(),
                   classe.getNom(),
                   classe.getCapacite(),
-                  proposees);
+                  proposees,
+                  classe.getSalleId());
             })
         .toList();
   }

@@ -54,13 +54,15 @@ describe('App (back-office)', () => {
       'Structure pédagogique',
       'Matières et horaires',
       'Affectations',
+      'Emploi du temps',
+      'Séances',
     ]);
     // Sections du menu
     expect(
       Array.from(racine.querySelectorAll('.titre-section')).map((e) =>
         e.textContent?.trim(),
       ),
-    ).toEqual(['Classes et années', 'Paramètres']);
+    ).toEqual(['Classes et années', 'Paramètres', 'Vie scolaire']);
   });
 
   it('chaque rôle voit son propre menu', async () => {
@@ -73,6 +75,7 @@ describe('App (back-office)', () => {
       'Profil et logo',
       'Niveaux et séries',
       'Matières et horaires',
+      'Emploi du temps',
     ]);
   });
 

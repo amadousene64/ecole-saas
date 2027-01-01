@@ -49,6 +49,10 @@ public class Creneau extends TenantAwareEntity {
   @Column(length = 30)
   private String libelle;
 
+  /** Désactivé : plus proposé dans un nouvel emploi du temps, conservé dans les existants. */
+  @Column(nullable = false)
+  private boolean actif = true;
+
   protected Creneau() {}
 
   public static Creneau creer(
@@ -107,6 +111,30 @@ public class Creneau extends TenantAwareEntity {
     this.jours = masque(jours);
     this.type = Objects.requireNonNullElse(type, TypeCreneau.COURS);
     this.libelle = Verif.optionnel(libelle, "Le libellé", 30);
+  }
+
+  /** Active ou désactive le créneau, sans toucher à son horaire. */
+  public void activer(boolean actif) {
+    this.actif = actif;
+  }
+
+  /**
+   * Vrai si la saisie garde l'horaire, les jours et le type du créneau (seul le libellé change).
+   */
+  public boolean memeHoraire(
+      LocalTime debut, LocalTime fin, Collection<DayOfWeek> jours, TypeCreneau type) {
+    return debut != null
+        && fin != null
+        && jours != null
+        && !jours.isEmpty()
+        && this.debut.equals(debut.withSecond(0).withNano(0))
+        && this.fin.equals(fin.withSecond(0).withNano(0))
+        && this.jours == masque(jours)
+        && this.type == Objects.requireNonNullElse(type, TypeCreneau.COURS);
+  }
+
+  public boolean isActif() {
+    return actif;
   }
 
   /** Les deux créneaux ont un jour en commun et leurs horaires se recouvrent. */

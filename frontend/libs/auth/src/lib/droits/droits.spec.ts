@@ -90,6 +90,8 @@ describe('menus par rôle', () => {
       'Structure pédagogique',
       'Matières et horaires',
       'Affectations',
+      'Emploi du temps',
+      'Séances',
     ]);
     const sections = menuPour(['DIRECTEUR'], 'backoffice').map((e) => e.groupe);
     expect(sections).toEqual([
@@ -101,6 +103,8 @@ describe('menus par rôle', () => {
       'Paramètres',
       'Paramètres',
       'Paramètres',
+      'Vie scolaire',
+      'Vie scolaire',
     ]);
   });
 
@@ -114,6 +118,7 @@ describe('menus par rôle', () => {
       'Profil et logo',
       'Niveaux et séries',
       'Matières et horaires',
+      'Emploi du temps',
     ]);
     expect(
       menuPour(['SECRETARIAT'], 'backoffice').map((e) => e.groupe),
@@ -126,6 +131,7 @@ describe('menus par rôle', () => {
       "Paramètres de l'école",
       "Paramètres de l'école",
       "Paramètres de l'école",
+      'Vie scolaire',
     ]);
   });
 
@@ -136,6 +142,8 @@ describe('menus par rôle', () => {
       'Classes',
       'Matières et horaires',
       'Affectations',
+      'Emploi du temps',
+      'Séances',
     ]);
   });
 
@@ -146,11 +154,15 @@ describe('menus par rôle', () => {
     ]);
   });
 
-  it('surveillant et enseignant : la vie scolaire, et « Mes classes » pour l’enseignant', () => {
-    expect(libelles('SURVEILLANT', 'vie-scolaire')).toEqual(['Accueil']);
+  it('surveillant et enseignant : la vie scolaire, « Mes classes » et « Mes séances » pour l’enseignant', () => {
+    expect(libelles('SURVEILLANT', 'vie-scolaire')).toEqual([
+      'Accueil',
+      'Séances du jour',
+    ]);
     expect(libelles('ENSEIGNANT', 'vie-scolaire')).toEqual([
       'Accueil',
       'Mes classes',
+      'Mes séances',
     ]);
   });
 

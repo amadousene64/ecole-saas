@@ -46,6 +46,9 @@ public final class Fixtures {
         ECOLE_A,
         ECOLE_B,
         ECOLE_INACTIVE);
+    // Chaque test repart des seuls rôles de référence : un rôle ajouté par un test précédent (un
+    // surveillant aussi secrétaire…) fausserait les matrices de droits des tests suivants.
+    superUtilisateur.update("DELETE FROM ecole.appartenance");
     appartenance(superUtilisateur, ECOLE_A, DIRECTEUR_A, "DIRECTEUR");
     appartenance(superUtilisateur, ECOLE_A, ENSEIGNANT_A_PARENT_B, "ENSEIGNANT");
     appartenance(superUtilisateur, ECOLE_A, CENSEUR_A, "CENSEUR");

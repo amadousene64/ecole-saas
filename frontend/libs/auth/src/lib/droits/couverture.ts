@@ -145,6 +145,54 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'AnnuairePersonnel.affectables': { page: 'affectations' },
   // « Mes classes » de l'enseignant (le surveillant y a droit côté serveur : écran avec l'appel).
   'AffectationService.miennes': { page: 'mes-classes' },
+  // --- Emploi du temps ---
+  'EmploiDuTempsService.semaine': { page: 'emploi-du-temps' },
+  'EmploiDuTempsService.publier': {
+    page: 'emploi-du-temps',
+    action: 'emploidutemps.gerer',
+  },
+  'EmploiDuTempsService.maSemaine': { page: 'mes-seances' },
+  'SeanceService.duJour': { page: 'seances' },
+  'SeanceService.joursNonTravailles': { page: 'seances' },
+  'SeanceService.annuler': { page: 'seances', action: 'emploidutemps.gerer' },
+  'SeanceService.retablir': { page: 'seances', action: 'emploidutemps.gerer' },
+  'SeanceService.designerRemplacant': {
+    page: 'seances',
+    action: 'emploidutemps.gerer',
+  },
+  'SeanceService.retirerRemplacant': {
+    page: 'seances',
+    action: 'emploidutemps.gerer',
+  },
+  'SeanceService.annulerEnMasse': {
+    page: 'seances',
+    action: 'emploidutemps.gerer',
+  },
+  'SeanceService.declarerJourNonTravaille': {
+    page: 'seances',
+    action: 'emploidutemps.gerer',
+  },
+  'SeanceService.deMesCycles': { page: 'seances-surveillance' },
+  'SeanceService.signalerAbsenceEnseignant': { page: 'seances-surveillance' },
+  'SeanceService.miennes': { page: 'mes-seances' },
+  // Mode d'appel du cycle, réglé depuis « Matières et horaires » : directeur seul.
+  'CycleService.reglerAppel': {
+    page: 'enseignements',
+    action: 'etablissement.direction',
+  },
+  // Lectures et contrôles entre modules.
+  'ReferentielScolaireService.cycles': { exception: INTERNE },
+  'ReferentielScolaireService.creneaux': { exception: INTERNE },
+  'ReferentielScolaireService.salles': { exception: INTERNE },
+  'ReferentielScolaireService.joursChomes': { exception: INTERNE },
+  'AffectationsScolairesService.enseignantsLe': { exception: INTERNE },
+  'AffectationsScolairesService.noms': { exception: INTERNE },
+  'AffectationsScolairesService.mesCyclesSurveilles': { exception: INTERNE },
+  'AffectationsScolairesService.matiereUtilisee': { exception: INTERNE },
+  'UtilisationEmploiDuTemps.matiereUtilisee': { exception: INTERNE },
+  'UtilisationEmploiDuTemps.creneauUtilise': { exception: INTERNE },
+  'UtilisationEmploiDuTemps.classeUtilisee': { exception: INTERNE },
+  'UtilisationEmploiDuTemps.optionUtilisee': { exception: INTERNE },
   // --- Matières et grille horaire des cycles ---
   'MatiereService.lister': { page: 'enseignements' },
   'MatiereService.creer': {

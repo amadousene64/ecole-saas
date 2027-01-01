@@ -233,6 +233,7 @@ export class ModaleCreneau implements OnInit {
       type: v.type,
       libelle: v.libelle || undefined,
       jours: JOURS.map((j) => j.code).filter((j) => this.choisis().includes(j)),
+      actif: this.creneau()?.actif ?? true,
     };
     this.erreur.set(null);
     this.occupe.set(true);

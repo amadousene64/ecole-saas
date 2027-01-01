@@ -114,7 +114,7 @@ class TableauDeBordServiceTest {
 
   private static ClasseScolaire classe(UUID id, UUID niveau, CodeCycle cycle) {
     return new ClasseScolaire(
-        id, ANNEE, niveau, null, UUID.randomUUID(), cycle, "C", 40, List.of());
+        id, ANNEE, niveau, null, UUID.randomUUID(), cycle, "C", 40, List.of(), null);
   }
 
   private TableauDeBord direction(PeriodeCourbe periode, CodeCycle cycle) throws Exception {

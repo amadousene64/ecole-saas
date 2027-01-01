@@ -113,6 +113,8 @@ test('le censeur lit les classes sans pouvoir les modifier ; pas de paramètres 
     'Classes',
     'Matières et horaires',
     'Affectations',
+    'Emploi du temps',
+    'Séances',
   ]);
 
   await allerA(page, 'Classes');

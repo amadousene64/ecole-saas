@@ -237,6 +237,8 @@ describe('ajustements demandés', () => {
       'Classes',
       'Matières et horaires',
       'Affectations',
+      'Emploi du temps',
+      'Séances',
     ]);
     for (const cle of [
       'ClasseService.creer',
@@ -251,10 +253,10 @@ describe('ajustements demandés', () => {
     }
   });
 
-  it('le surveillant est inchangé : aucune page d’élèves dans la vie scolaire', () => {
+  it('le surveillant : aucune page d’élèves dans la vie scolaire, ses séances du jour seulement', () => {
     expect(
       menuPour(['SURVEILLANT'], 'vie-scolaire').map((e) => e.libelle),
-    ).toEqual(['Accueil']);
+    ).toEqual(['Accueil', 'Séances du jour']);
   });
 
   it('l’élève n’a pas « Mes enfants » (le serveur ne répond qu’au parent)', () => {

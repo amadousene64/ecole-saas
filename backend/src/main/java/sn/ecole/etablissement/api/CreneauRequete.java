@@ -8,10 +8,14 @@ import java.time.LocalTime;
 import java.util.Set;
 import sn.ecole.etablissement.domain.TypeCreneau;
 
-/** Heures au format HH:MM ; {@code type} : COURS par défaut. */
+/**
+ * Heures au format HH:MM ; {@code type} : COURS par défaut ; {@code actif} : vrai par défaut (un
+ * créneau utilisé par l'emploi du temps se désactive au lieu d'être supprimé).
+ */
 public record CreneauRequete(
     @NotNull LocalTime debut,
     @NotNull LocalTime fin,
     @NotEmpty Set<@NotNull DayOfWeek> jours,
     TypeCreneau type,
-    @Size(max = 30) String libelle) {}
+    @Size(max = 30) String libelle,
+    Boolean actif) {}

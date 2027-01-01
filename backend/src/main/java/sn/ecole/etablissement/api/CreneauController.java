@@ -82,6 +82,7 @@ class CreneauController {
   }
 
   private static CreneauService.Saisie saisie(CreneauRequete r) {
-    return new CreneauService.Saisie(r.debut(), r.fin(), r.jours(), r.type(), r.libelle());
+    return new CreneauService.Saisie(
+        r.debut(), r.fin(), r.jours(), r.type(), r.libelle(), r.actif() == null || r.actif());
   }
 }

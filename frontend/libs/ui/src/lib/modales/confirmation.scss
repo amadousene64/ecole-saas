@@ -34,6 +34,13 @@
   }
 }
 
+.ecole-confirmation__aide {
+  margin: 0;
+  color: var(--ecole-texte-secondaire);
+  font-size: var(--ecole-libelle-taille);
+  line-height: var(--ecole-libelle-interligne);
+}
+
 .ecole-confirmation__erreur {
   margin: 0;
   color: var(--ecole-bissap);

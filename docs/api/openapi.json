@@ -1389,6 +1389,103 @@
         "tags" : [ "inscription-controller" ]
       }
     },
+    "/api/v1/classes/{classeId}/emploi-du-temps" : {
+      "get" : {
+        "operationId" : "emploiDuTemps_lire",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "classeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SemaineTypeDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Semaine type de la classe à une date (aujourd'hui par défaut) : version en vigueur et suivante ; ETag : jeton à renvoyer pour publier",
+        "tags" : [ "emploi-du-temps-controller" ]
+      },
+      "put" : {
+        "operationId" : "emploiDuTemps_publier",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "classeId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PublicationRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SemaineTypeDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Publie une nouvelle version de la semaine type (au plus tôt demain ; If-Match : jeton lu)",
+        "tags" : [ "emploi-du-temps-controller" ]
+      }
+    },
     "/api/v1/classes/{id}" : {
       "delete" : {
         "operationId" : "classe_supprimer",
@@ -1894,6 +1991,60 @@
           }
         },
         "summary" : "Modifie les paramètres d'un cycle (directeur ; If-Match : version lue)",
+        "tags" : [ "cycle-controller" ]
+      }
+    },
+    "/api/v1/cycles/{id}/appel" : {
+      "put" : {
+        "operationId" : "cycle_reglerAppel",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReglageAppelRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CycleDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mode d'appel du cycle (demi-journée ou séance) et heure de séparation du matin et de l'après-midi (directeur ; If-Match : version lue)",
         "tags" : [ "cycle-controller" ]
       }
     },
@@ -3420,6 +3571,75 @@
         "tags" : [ "inscription-controller" ]
       }
     },
+    "/api/v1/jours-non-travailles" : {
+      "get" : {
+        "operationId" : "seance_joursNonTravailles",
+        "parameters" : [ {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/JourNonTravailleDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Jours déclarés non travaillés de l'année en cours",
+        "tags" : [ "seance-controller" ]
+      },
+      "post" : {
+        "operationId" : "seance_declarerJourNonTravaille",
+        "parameters" : [ {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/JourNonTravailleRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NombreDto"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Déclare une journée non travaillée (fête décrétée) : toutes ses séances sont annulées",
+        "tags" : [ "seance-controller" ]
+      }
+    },
     "/api/v1/matieres" : {
       "get" : {
         "operationId" : "matiere_lister",
@@ -3715,6 +3935,46 @@
         "tags" : [ "inscription-controller" ]
       }
     },
+    "/api/v1/moi/emploi-du-temps" : {
+      "get" : {
+        "operationId" : "emploiDuTemps_maSemaine",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CoursEnseignantDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Ma semaine (enseignant) d'après mes affectations à la date",
+        "tags" : [ "emploi-du-temps-controller" ]
+      }
+    },
     "/api/v1/moi/enfants" : {
       "get" : {
         "operationId" : "activation_mesEnfants",
@@ -3745,6 +4005,46 @@
         },
         "summary" : "Enfants du parent connecté dans l'école courante",
         "tags" : [ "activation-controller" ]
+      }
+    },
+    "/api/v1/moi/seances" : {
+      "get" : {
+        "operationId" : "seance_miennes",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SeanceDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Mes séances d'une journée (enseignant), remplacements compris",
+        "tags" : [ "seance-controller" ]
       }
     },
     "/api/v1/niveaux" : {
@@ -4784,6 +5084,337 @@
         "tags" : [ "salle-controller" ]
       }
     },
+    "/api/v1/seances" : {
+      "get" : {
+        "operationId" : "seance_duJour",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "in" : "query",
+          "name" : "classe",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "cycle",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SeanceDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Séances d'une journée (aujourd'hui par défaut), dans le périmètre ; filtre par classe ou par cycle",
+        "tags" : [ "seance-controller" ]
+      }
+    },
+    "/api/v1/seances/annulations" : {
+      "post" : {
+        "operationId" : "seance_annulerEnMasse",
+        "parameters" : [ {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnnulationGroupeeRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NombreDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Annule les séances prévues d'une journée : école, cycle, enseignant ou classe (grève, sortie)",
+        "tags" : [ "seance-controller" ]
+      }
+    },
+    "/api/v1/seances/{id}/absence-enseignant" : {
+      "post" : {
+        "operationId" : "seance_signalerAbsenceEnseignant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SeanceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Annule une séance du jour pour absence de l'enseignant (surveillant ; If-Match : version lue)",
+        "tags" : [ "seance-controller" ]
+      }
+    },
+    "/api/v1/seances/{id}/annulation" : {
+      "delete" : {
+        "operationId" : "seance_retablir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SeanceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Rétablit une séance annulée qui n'a pas commencé (If-Match : version lue)",
+        "tags" : [ "seance-controller" ]
+      },
+      "post" : {
+        "operationId" : "seance_annuler",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AnnulationRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SeanceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Annule une séance (motif obligatoire ; If-Match : version lue)",
+        "tags" : [ "seance-controller" ]
+      }
+    },
+    "/api/v1/seances/{id}/remplacant" : {
+      "delete" : {
+        "operationId" : "seance_retirerRemplacant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SeanceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Retire le remplaçant d'une séance (If-Match : version lue)",
+        "tags" : [ "seance-controller" ]
+      },
+      "put" : {
+        "operationId" : "seance_designerRemplacant",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/RemplacantRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SeanceDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Désigne le remplaçant d'une séance (If-Match : version lue)",
+        "tags" : [ "seance-controller" ]
+      }
+    },
     "/api/v1/series" : {
       "get" : {
         "operationId" : "serie_lister",
@@ -4981,6 +5612,38 @@
         "summary" : "Tableau de bord de la direction (année en cours)",
         "tags" : [ "statistique-controller" ]
       }
+    },
+    "/api/v1/surveillance/seances" : {
+      "get" : {
+        "operationId" : "seance_deMesCycles",
+        "parameters" : [ {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SeanceDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Séances d'aujourd'hui des classes de mes cycles (surveillant)",
+        "tags" : [ "seance-controller" ]
+      }
     }
   },
   "components" : {
@@ -5158,6 +5821,51 @@
           }
         },
         "required" : [ "dateDebut", "dateFin", "libelle" ]
+      },
+      "AnnulationGroupeeRequete" : {
+        "type" : "object",
+        "properties" : {
+          "classeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "cycle" : {
+            "type" : "string",
+            "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "enseignantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "motif" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
+          "portee" : {
+            "type" : "string",
+            "enum" : [ "ECOLE", "CYCLE", "ENSEIGNANT", "CLASSE" ]
+          }
+        },
+        "required" : [ "date", "motif", "portee" ]
+      },
+      "AnnulationRequete" : {
+        "type" : "object",
+        "properties" : {
+          "cause" : {
+            "type" : "string",
+            "enum" : [ "ABSENCE_ENSEIGNANT", "AUTRE", "ANNULATION_GROUPEE", "JOUR_NON_TRAVAILLE" ]
+          },
+          "motif" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
       },
       "BrouillonFinaliseDto" : {
         "type" : "object",
@@ -5373,6 +6081,123 @@
         },
         "required" : [ "depuisCycleId" ]
       },
+      "CoursEnseignantDto" : {
+        "type" : "object",
+        "properties" : {
+          "classe" : {
+            "type" : "string"
+          },
+          "classeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "debut" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "demiJournee" : {
+            "type" : "string",
+            "enum" : [ "MATIN", "APRES_MIDI" ]
+          },
+          "fin" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "groupe" : {
+            "type" : "string"
+          },
+          "jour" : {
+            "type" : "string",
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+          },
+          "matiere" : {
+            "type" : "string"
+          },
+          "matiereId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "salle" : {
+            "type" : "string"
+          }
+        }
+      },
+      "CoursPublie" : {
+        "type" : "object",
+        "properties" : {
+          "creneauId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "groupe" : {
+            "type" : "string",
+            "maxLength" : 30,
+            "minLength" : 0
+          },
+          "jour" : {
+            "type" : "string",
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+          },
+          "matiereId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "salleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "creneauId", "jour", "matiereId" ]
+      },
+      "CoursSemaineType" : {
+        "type" : "object",
+        "properties" : {
+          "creneauId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "debut" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "enseignant" : {
+            "type" : "string"
+          },
+          "enseignantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fin" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "groupe" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "jour" : {
+            "type" : "string",
+            "enum" : [ "MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY" ]
+          },
+          "matiere" : {
+            "type" : "string"
+          },
+          "matiereId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "salle" : {
+            "type" : "string"
+          },
+          "salleId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
+      },
       "CreerNiveauRequete" : {
         "type" : "object",
         "properties" : {
@@ -5404,6 +6229,9 @@
       "CreneauDto" : {
         "type" : "object",
         "properties" : {
+          "actif" : {
+            "type" : "boolean"
+          },
           "cycleId" : {
             "type" : "string",
             "format" : "uuid"
@@ -5444,6 +6272,9 @@
       "CreneauRequete" : {
         "type" : "object",
         "properties" : {
+          "actif" : {
+            "type" : "boolean"
+          },
           "debut" : {
             "type" : "string",
             "format" : "time-local"
@@ -5491,9 +6322,17 @@
           "libelle" : {
             "type" : "string"
           },
+          "modeAppel" : {
+            "type" : "string",
+            "enum" : [ "DEMI_JOURNEE", "SEANCE" ]
+          },
           "modeNotation" : {
             "type" : "string",
             "enum" : [ "BAREME", "COEFFICIENT" ]
+          },
+          "separationDemiJournee" : {
+            "type" : "string",
+            "format" : "time-local"
           },
           "typePeriode" : {
             "type" : "string",
@@ -6085,6 +6924,37 @@
         },
         "required" : [ "classeId", "eleveId", "statut" ]
       },
+      "JourNonTravailleDto" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "motif" : {
+            "type" : "string"
+          }
+        }
+      },
+      "JourNonTravailleRequete" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "motif" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "date", "motif" ]
+      },
       "LienParentalDto" : {
         "type" : "object",
         "properties" : {
@@ -6500,6 +7370,15 @@
           }
         }
       },
+      "NombreDto" : {
+        "type" : "object",
+        "properties" : {
+          "seances" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "OptionEnseignementDto" : {
         "type" : "object",
         "properties" : {
@@ -6715,6 +7594,24 @@
           }
         }
       },
+      "PublicationRequete" : {
+        "type" : "object",
+        "properties" : {
+          "cours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CoursPublie"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          },
+          "valableDu" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "cours", "valableDu" ]
+      },
       "RapportImportDto" : {
         "type" : "object",
         "properties" : {
@@ -6787,6 +7684,30 @@
           }
         },
         "required" : [ "telephone" ]
+      },
+      "ReglageAppelRequete" : {
+        "type" : "object",
+        "properties" : {
+          "modeAppel" : {
+            "type" : "string",
+            "enum" : [ "DEMI_JOURNEE", "SEANCE" ]
+          },
+          "separationDemiJournee" : {
+            "type" : "string",
+            "format" : "time-local"
+          }
+        },
+        "required" : [ "modeAppel" ]
+      },
+      "RemplacantRequete" : {
+        "type" : "object",
+        "properties" : {
+          "remplacantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        },
+        "required" : [ "remplacantId" ]
       },
       "RemplissageClasseDto" : {
         "type" : "object",
@@ -7013,6 +7934,89 @@
           }
         }
       },
+      "SeanceDto" : {
+        "type" : "object",
+        "properties" : {
+          "cause" : {
+            "type" : "string",
+            "enum" : [ "ABSENCE_ENSEIGNANT", "AUTRE", "ANNULATION_GROUPEE", "JOUR_NON_TRAVAILLE" ]
+          },
+          "classe" : {
+            "type" : "string"
+          },
+          "classeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "codeCycle" : {
+            "type" : "string",
+            "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
+          },
+          "creneauId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "debut" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "demiJournee" : {
+            "type" : "string",
+            "enum" : [ "MATIN", "APRES_MIDI" ]
+          },
+          "enseignant" : {
+            "type" : "string"
+          },
+          "enseignantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "enseignantPrevuId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "fin" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "groupe" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "matiere" : {
+            "type" : "string"
+          },
+          "matiereId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "motif" : {
+            "type" : "string"
+          },
+          "remplacantId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "salle" : {
+            "type" : "string"
+          },
+          "statut" : {
+            "type" : "string",
+            "enum" : [ "PREVUE", "ANNULEE" ]
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "SemaineDto" : {
         "type" : "object",
         "properties" : {
@@ -7023,6 +8027,42 @@
           "nombre" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }
+      },
+      "SemaineTypeDto" : {
+        "type" : "object",
+        "properties" : {
+          "aVenir" : {
+            "$ref" : "#/components/schemas/VersionSemaineType"
+          },
+          "alertes" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "classe" : {
+            "type" : "string"
+          },
+          "classeId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "codeCycle" : {
+            "type" : "string",
+            "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
+          },
+          "enVigueur" : {
+            "$ref" : "#/components/schemas/VersionSemaineType"
+          },
+          "jeton" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "modeAppel" : {
+            "type" : "string",
+            "enum" : [ "DEMI_JOURNEE", "SEANCE" ]
           }
         }
       },
@@ -7153,6 +8193,29 @@
           },
           "url" : {
             "type" : "string"
+          }
+        }
+      },
+      "VersionSemaineType" : {
+        "type" : "object",
+        "properties" : {
+          "cours" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CoursSemaineType"
+            }
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "valableAu" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "valableDu" : {
+            "type" : "string",
+            "format" : "date"
           }
         }
       }
