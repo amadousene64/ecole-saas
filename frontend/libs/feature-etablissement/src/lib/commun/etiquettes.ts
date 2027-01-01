@@ -37,6 +37,13 @@ export const LIBELLES_CYCLE: Record<string, string> = {
   SECONDAIRE: 'Secondaire',
 };
 
+/** Nom du cycle dans l'interface, quel que soit le libellé enregistré par l'école. */
+export function nomCycle(
+  cycle: { code?: string; libelle?: string } | undefined,
+): string {
+  return LIBELLES_CYCLE[cycle?.code ?? ''] ?? cycle?.libelle ?? '';
+}
+
 export const TYPES_EVENEMENT: { valeur: TypeEvenement; libelle: string }[] = [
   { valeur: 'FERIE', libelle: 'Jour férié' },
   { valeur: 'VACANCES', libelle: 'Vacances' },

@@ -5,6 +5,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { CreneauDto, CycleDto } from '@ecole/api-client';
 import { Champ, Confirmation, MenuActions, Pastille } from '@ecole/ui';
 import { Droits } from '../commun/droits';
+import { nomCycle } from '../commun/etiquettes';
 import { codeErreur, messageErreur } from '../commun/erreurs';
 import { requis } from '../commun/requis';
 import { ServiceEnseignements } from '../services/service-enseignements';
@@ -39,7 +40,7 @@ import { ModaleAppel } from './modale-appel';
             data-testid="filtre-cycle"
           >
             @for (c of cycles(); track c.id) {
-              <mat-option [value]="c.id">{{ c.libelle }}</mat-option>
+              <mat-option [value]="c.id">{{ nomCycle(c) }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
@@ -162,7 +163,7 @@ import { ModaleAppel } from './modale-appel';
                 data-testid="source-copie"
               >
                 @for (c of autres(); track c.id) {
-                  <mat-option [value]="c.id">{{ c.libelle }}</mat-option>
+                  <mat-option [value]="c.id">{{ nomCycle(c) }}</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -244,6 +245,7 @@ export class SectionGrille {
   protected readonly heure = heure;
   protected readonly libelleJours = libelleJours;
 
+  protected readonly nomCycle = nomCycle;
   protected readonly cycles = signal<CycleDto[]>([]);
   protected readonly cycleId = signal<string | null>(null);
   protected readonly creneaux = signal<CreneauDto[]>([]);
