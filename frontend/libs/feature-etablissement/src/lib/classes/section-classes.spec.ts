@@ -169,12 +169,16 @@ describe('SectionClasses', () => {
     const bouton = racine.querySelector<HTMLButtonElement>(
       '[data-testid="enregistrer-classe"]',
     )!;
-    expect(bouton.disabled).toBe(true);
+    // Le bouton reste actif, comme dans les autres formulaires : le champ manquant est signalé.
+    bouton.click();
+    await stabiliser(fixture);
+    expect(f(fixture).controls['serieId'].invalid).toBe(true);
+    expect(f(fixture).controls['serieId'].touched).toBe(true);
     expect(invoke.mock.calls.some(([fn]) => fn === classeCreer)).toBe(false);
 
     f(fixture).controls['serieId'].setValue('s1');
     await stabiliser(fixture);
-    expect(bouton.disabled).toBe(false);
+    expect(f(fixture).controls['serieId'].valid).toBe(true);
   });
 
   it('crée une classe sans série pour un niveau sans série', async () => {

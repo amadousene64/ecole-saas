@@ -69,7 +69,12 @@ test('le secrétariat crée puis supprime une classe sur un niveau sans série',
   await page.getByTestId('champ-classe-niveau').click();
   await page.getByRole('option', { name: 'Tle', exact: true }).click();
   await expect(page.getByTestId('champ-classe-serie')).toBeVisible();
-  await expect(page.getByTestId('enregistrer-classe')).toBeDisabled();
+  await page.getByTestId('enregistrer-classe').click();
+  await expect(page.getByTestId('champ-classe-serie')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+  await expect(page.getByTestId(`classe-${nom}B`)).toHaveCount(0);
 
   // Nettoyage : l'e2e se rejoue sans laisser de classe.
   await (

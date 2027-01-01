@@ -201,6 +201,14 @@ td[data-label='Actions'] {
   max-width: 768px;
   box-sizing: border-box;
   margin-bottom: var(--ecole-espace-sections);
+
+  // Même titre pour tous les formulaires, quel que soit son niveau dans la page.
+  > h3:first-child {
+    font-family: var(--ecole-police-titre);
+    font-size: var(--ecole-titre-section-taille);
+    line-height: var(--ecole-titre-section-interligne);
+    font-weight: var(--ecole-titre-section-graisse);
+  }
 }
 td.chiffres {
   white-space: nowrap;

@@ -89,7 +89,7 @@ import { ServiceAnnees } from '../services/service-annees';
     @if (modifiable()) {
       <section class="carte carte-formulaire">
         <h3>
-          {{ edition() ? "Modifier l'événement" : 'Ajouter un événement' }}
+          {{ edition() ? "Modifier l'événement" : 'Nouvel événement' }}
         </h3>
         <form
           [formGroup]="formulaire"
@@ -180,7 +180,7 @@ export class SectionCalendrier {
   );
 
   protected readonly formulaire = inject(NonNullableFormBuilder).group({
-    type: ['FERIE' as TypeEvenement],
+    type: ['FERIE' as TypeEvenement, Validators.required],
     libelle: ['', [Validators.required, Validators.maxLength(120)]],
     dateDebut: ['', Validators.required],
     dateFin: ['', Validators.required],

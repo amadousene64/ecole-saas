@@ -184,7 +184,7 @@ import { ModaleAppel } from './modale-appel';
     @if (edition(); as e) {
       <ecole-modale-creneau
         [cycleId]="cycleId()!"
-        [libelleCycle]="cycleCourant()?.libelle ?? ''"
+        [libelleCycle]="nomCycle(cycleCourant())"
         [creneau]="e.creneau"
         (enregistre)="enregistre()"
         (fermee)="edition.set(null)"

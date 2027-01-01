@@ -243,7 +243,7 @@ export class PageParametres {
         Validators.pattern(/^[A-Za-z0-9._-]+$/),
       ],
     ],
-    statut: ['PUBLIC' as StatutEtablissement],
+    statut: ['PUBLIC' as StatutEtablissement, Validators.required],
     ia: [''],
     ief: [''],
     adresse: [''],
