@@ -1,4 +1,4 @@
-import { Champ } from '@ecole/ui';
+import { Champ, MenuActions } from '@ecole/ui';
 import { Component, inject, signal } from '@angular/core';
 import {
   NonNullableFormBuilder,
@@ -18,6 +18,7 @@ import { ServiceStructure } from '../services/service-structure';
 @Component({
   selector: 'ecole-section-series',
   imports: [
+    MenuActions,
     Champ,
     ReactiveFormsModule,
     MatFormFieldModule,
@@ -53,9 +54,11 @@ import { ServiceStructure } from '../services/service-structure';
                 <button matButton type="button" (click)="modifier(s)">
                   Modifier
                 </button>
-                <button matButton type="button" (click)="supprimer(s)">
-                  Supprimer
-                </button>
+                <ecole-menu-actions [libelle]="'Autres actions : ' + s.code"
+                  ><button matButton type="button" (click)="supprimer(s)">
+                    Supprimer
+                  </button></ecole-menu-actions
+                >
               </td>
             }
           </tr>
@@ -64,52 +67,58 @@ import { ServiceStructure } from '../services/service-structure';
     </table>
 
     @if (droits.peutEcrire()) {
-      <h2>
-        {{
-          edition() ? 'Modifier la série ' + edition()!.code : 'Nouvelle série'
-        }}
-      </h2>
-      <form
-        [formGroup]="formulaire"
-        (ngSubmit)="enregistrer()"
-        class="formulaire"
-        data-testid="form-serie"
-      >
-        <ecole-champ libelle="Code">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              formControlName="code"
-              data-testid="champ-serie-code"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        <ecole-champ libelle="Libellé">
-          <mat-form-field appearance="outline">
-            <input
-              matInput
-              formControlName="libelle"
-              data-testid="champ-serie-libelle"
-            />
-          </mat-form-field>
-        </ecole-champ>
-        @if (edition()) {
-          <mat-checkbox formControlName="actif">Série utilisée</mat-checkbox>
-        }
-        <div class="actions">
-          <button
-            matButton="filled"
-            type="submit"
-            [disabled]="occupe()"
-            data-testid="enregistrer-serie"
-          >
-            {{ edition() ? 'Enregistrer' : 'Ajouter' }}
-          </button>
+      <section class="carte carte-formulaire">
+        <h2>
+          {{
+            edition()
+              ? 'Modifier la série ' + edition()!.code
+              : 'Nouvelle série'
+          }}
+        </h2>
+        <form
+          [formGroup]="formulaire"
+          (ngSubmit)="enregistrer()"
+          class="formulaire"
+          data-testid="form-serie"
+        >
+          <ecole-champ libelle="Code">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                formControlName="code"
+                data-testid="champ-serie-code"
+              />
+            </mat-form-field>
+          </ecole-champ>
+          <ecole-champ libelle="Libellé">
+            <mat-form-field appearance="outline">
+              <input
+                matInput
+                formControlName="libelle"
+                data-testid="champ-serie-libelle"
+              />
+            </mat-form-field>
+          </ecole-champ>
           @if (edition()) {
-            <button matButton="outlined" type="button" (click)="annuler()">Annuler</button>
+            <mat-checkbox formControlName="actif">Série utilisée</mat-checkbox>
           }
-        </div>
-      </form>
+          <div class="actions">
+            <button
+              matButton="filled"
+              type="submit"
+              [disabled]="occupe()"
+              data-testid="enregistrer-serie"
+            >
+              {{ edition() ? 'Enregistrer' : 'Ajouter' }}
+            </button>
+            @if (edition()) {
+              <button matButton="outlined" type="button" (click)="annuler()">
+                Annuler
+              </button>
+            }
+          </div>
+        </form>
+      </section>
     }
   `,
   styleUrl: '../../../../ui/src/lib/styles/ecran.scss',

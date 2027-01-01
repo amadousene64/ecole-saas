@@ -8,7 +8,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { Api, EleveResumeDto, activationMesEnfants } from '@ecole/api-client';
 import { Session } from '@ecole/auth';
-import { EcoleChoix } from '@ecole/ui';
+import { Avatar, Classe, EcoleChoix } from '@ecole/ui';
 
 interface EnfantsEcole {
   ecole: EcoleChoix;
@@ -25,7 +25,7 @@ interface EnfantsEcole {
 @Component({
   selector: 'ecole-enfants',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
+  imports: [Avatar, Classe, RouterLink],
   template: `
     <section aria-labelledby="titre-enfants">
       <h2 id="titre-enfants">Mes enfants</h2>
@@ -48,13 +48,19 @@ interface EnfantsEcole {
               <ul class="liste-enfants">
                 @for (enfant of e.enfants; track enfant.id) {
                   <li data-testid="enfant">
-                    <strong>{{ enfant.prenoms }} {{ enfant.nom }}</strong>
-                    <span class="texte-secondaire">
-                      @if (enfant.classe) {
-                        · {{ enfant.classe }}
-                      }
-                      · matricule
-                      <span class="mono">{{ enfant.matricule }}</span>
+                    <ecole-avatar
+                      [nom]="enfant.prenoms + ' ' + enfant.nom"
+                      [taille]="56"
+                    />
+                    <span class="enfant">
+                      <strong>{{ enfant.prenoms }} {{ enfant.nom }}</strong>
+                      <span class="texte-secondaire">
+                        @if (enfant.classe; as classe) {
+                          <ecole-classe [nom]="classe" />
+                        }
+                        <span class="sr-only"> matricule </span>
+                        <span class="chiffres">{{ enfant.matricule }}</span>
+                      </span>
                     </span>
                   </li>
                 }

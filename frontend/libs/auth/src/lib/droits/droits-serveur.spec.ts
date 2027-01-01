@@ -212,16 +212,13 @@ describe('ajustements demandés', () => {
     expect(peut('etablissement.direction', ['SECRETARIAT'])).toBe(false);
   });
 
-  it('le menu du secrétariat porte « Paramètres de l’école » avec ses quatre pages', () => {
+  it('le menu du secrétariat range les pages de l’école sous « École »', () => {
     const menu = menuPour(['SECRETARIAT'], 'backoffice');
-    const section = menu.filter(
-      (e) => e.groupe === 'Paramètres de l’école'.replace('’', "'"),
-    );
+    const section = menu.filter((e) => e.groupe === 'École');
     expect(section.map((e) => e.libelle)).toEqual([
       'Années, périodes et calendrier',
-      'Profil et logo',
       'Niveaux et séries',
-      'Matières et horaires',
+      'Profil et logo',
     ]);
     // Aucune page réservée au directeur dans ce menu.
     expect(menu.map((e) => e.chemin)).not.toContain(
@@ -234,11 +231,11 @@ describe('ajustements demandés', () => {
     expect(menu.map((e) => e.libelle)).toEqual([
       'Accueil',
       'Élèves',
+      'Emploi du temps',
+      'Séances',
       'Classes',
       'Matières et horaires',
       'Affectations',
-      'Emploi du temps',
-      'Séances',
     ]);
     for (const cle of [
       'ClasseService.creer',

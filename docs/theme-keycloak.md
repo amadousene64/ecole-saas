@@ -11,7 +11,8 @@ l'ancien thème « ecole-personnel ».
   « Espace parent » avec le rappel du code d'activation) ; à droite le formulaire.
 - **Téléphone (< 768 px)** : la marque devient un bandeau compact (logo, nom, ville) ; la phrase
   d'accueil et l'encart parent sont masqués pour que le formulaire reste en vue.
-- Police Figtree auto-hébergée (licence OFL), couleurs de la charte des applications. Un seul thème
+- Polices Figtree et Andika (titres, phrase d'accueil) auto-hébergées (licence OFL), couleurs de la
+  charte des applications : colonne vert tableau, écusson neutre tant que l'école n'a pas de logo. Un seul thème
   clair. Les champs, boutons, validations et l'accessibilité viennent de `keycloak.v2` : on ne
   réécrit que le gabarit (`template.ftl`), la page de connexion, la page « mot de passe oublié » et
   le style.

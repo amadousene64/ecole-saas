@@ -34,7 +34,7 @@ $c: jetons.$couleurs;
         ),
         typography: (
           plain-family: jetons.$police,
-          brand-family: jetons.$police,
+          brand-family: jetons.$police-titre,
           bold-weight: 700,
           medium-weight: 600,
           regular-weight: 400,
@@ -79,9 +79,9 @@ $c: jetons.$couleurs;
         label-large-weight: 600,
         label-medium-size: 13px,
         label-medium-weight: 600,
-        title-large-size: 20px,
+        title-large-size: 19px,
         title-large-weight: 600,
-        headline-small-size: 28px,
+        headline-small-size: 30px,
         headline-small-weight: 700,
       )
     );
@@ -116,16 +116,16 @@ $c: jetons.$couleurs;
     );
 
     // Onglets (maquette 04) : alignés à gauche, largeur de leur texte (mat-stretch-tabs="false"
-    // sur chaque groupe), soulignement vert de 2 px sous l'onglet actif.
+    // sur chaque groupe), soulignement craie de 3 px sous l'onglet actif.
     @include mat.tabs-overrides(
       (
-        active-indicator-height: 2px,
-        active-indicator-color: map.get($c, 'primaire'),
-        active-focus-indicator-color: map.get($c, 'primaire'),
-        active-hover-indicator-color: map.get($c, 'primaire'),
-        active-label-text-color: map.get($c, 'primaire'),
-        active-focus-label-text-color: map.get($c, 'primaire'),
-        active-hover-label-text-color: map.get($c, 'primaire'),
+        active-indicator-height: 3px,
+        active-indicator-color: map.get($c, 'craie'),
+        active-focus-indicator-color: map.get($c, 'craie'),
+        active-hover-indicator-color: map.get($c, 'craie'),
+        active-label-text-color: map.get($c, 'tableau'),
+        active-focus-label-text-color: map.get($c, 'tableau'),
+        active-hover-label-text-color: map.get($c, 'tableau'),
         inactive-label-text-color: map.get($c, 'texte-secondaire'),
         divider-color: map.get($c, 'bordure'),
         label-text-size: 15px,
@@ -133,7 +133,7 @@ $c: jetons.$couleurs;
       )
     );
 
-    // Cartes : rayon 12, bordure 1 px, sans ombre.
+    // Cartes : rayon 14, bordure 1 px, sans ombre.
     @include mat.card-overrides(
       (
         outlined-container-color: map.get($c, 'surface'),
@@ -156,6 +156,11 @@ $c: jetons.$couleurs;
       padding: 0;
     }
 
+    // Air sous la barre d'onglets, le même sur toutes les pages.
+    .mat-mdc-tab-header {
+      margin-bottom: var(--ecole-espace-sections);
+    }
+
     // Une seule barre de défilement, celle de la page : le corps d'un onglet ne défile pas
     // pour son compte (Material lui donne overflow: auto).
     .mat-mdc-tab-body-content,
@@ -164,10 +169,15 @@ $c: jetons.$couleurs;
       overflow: visible;
     }
 
-    // Navigation latérale blanche.
+    // Le menu défile avec la page, son contenu reste collé en haut (coquille.scss).
+    .mat-drawer-inner-container {
+      overflow: visible;
+    }
+
+    // Navigation latérale : le tableau.
     @include mat.sidenav-overrides(
       (
-        container-background-color: map.get($c, 'surface'),
+        container-background-color: map.get($c, 'tableau'),
         container-shape: 0,
         content-background-color: map.get($c, 'fond'),
       )

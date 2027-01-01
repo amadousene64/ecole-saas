@@ -8,12 +8,14 @@ import { RouterLink } from '@angular/router';
 import { ClasseDto, EleveListeDto } from '@ecole/api-client';
 import {
   ActionPrincipale,
+  Avatar,
+  Champ,
+  CHAMPS_FORMULAIRE,
+  Classe,
   EnTetePage,
   EtatVide,
   Pastille,
   Squelette,
-  CHAMPS_FORMULAIRE,
-  Champ,
 } from '@ecole/ui';
 import { BrouillonsEnCours } from '../assistant/brouillons-en-cours';
 import { Droits } from '../commun/droits';
@@ -37,6 +39,8 @@ const DELAI_RECHERCHE_MS = 300;
   selector: 'ecole-page-eleves',
   providers: [CHAMPS_FORMULAIRE],
   imports: [
+    Avatar,
+    Classe,
     BrouillonsEnCours,
     Champ,
     FormsModule,
@@ -139,8 +143,8 @@ const DELAI_RECHERCHE_MS = 300;
       </caption>
       <thead>
         <tr>
+          <th scope="col">Élève</th>
           <th scope="col">Matricule</th>
-          <th scope="col">Nom</th>
           <th scope="col">Classe</th>
           <th scope="col">Statut</th>
           <th scope="col">Dossier</th>
@@ -149,13 +153,24 @@ const DELAI_RECHERCHE_MS = 300;
       <tbody>
         @for (e of lignes(); track e.id) {
           <tr [attr.data-testid]="'eleve-' + e.matricule">
-            <td class="mono" data-label="Matricule">{{ e.matricule }}</td>
-            <td data-label="Nom">
-              <a [routerLink]="['/eleves', e.id]"
-                >{{ e.prenoms }} {{ e.nom }}</a
-              >
+            <td data-label="Élève">
+              <span class="personne">
+                <ecole-avatar [nom]="e.prenoms + ' ' + e.nom" />
+                <a class="lien-nom" [routerLink]="['/eleves', e.id]"
+                  >{{ e.prenoms }} {{ e.nom }}</a
+                >
+              </span>
             </td>
-            <td data-label="Classe">{{ e.classe || '—' }}</td>
+            <td class="chiffres texte-secondaire" data-label="Matricule">
+              {{ e.matricule }}
+            </td>
+            <td data-label="Classe">
+              @if (e.classe; as nom) {
+                <ecole-classe [nom]="nom" />
+              } @else {
+                —
+              }
+            </td>
             <td data-label="Statut">
               @if (e.statut) {
                 <ecole-pastille [ton]="ton(e.statut)">{{
@@ -171,7 +186,7 @@ const DELAI_RECHERCHE_MS = 300;
                   <ecole-pastille ton="primaire">Complet</ecole-pastille>
                 }
                 @if (d.manquantes?.length; as n) {
-                  <ecole-pastille ton="safran"
+                  <ecole-pastille ton="bissap"
                     >{{ n }} pièce{{ n > 1 ? 's' : '' }} manquante{{
                       n > 1 ? 's' : ''
                     }}</ecole-pastille

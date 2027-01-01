@@ -6,17 +6,17 @@ import type { EChartsCoreOption } from 'echarts/core';
  * Aucun nom d'élève ici : que des nombres par niveau, statut ou semaine.
  */
 
-/** Une couleur par cycle, la même partout (graphiques, pastilles, légende). */
+/** Une couleur par cycle, la même partout : copie des jetons --ecole-elementaire, -moyen, -secondaire. */
 export const COULEURS_CYCLES = {
-  ELEMENTAIRE: '#1B8A5A',
-  MOYEN: '#2A6FC9',
-  SECONDAIRE: '#C2611A',
+  ELEMENTAIRE: '#B2580F',
+  MOYEN: '#1F7F93',
+  SECONDAIRE: '#6E3F8E',
 } as const;
 
 export const LIBELLES_CYCLES = {
-  ELEMENTAIRE: 'Primaire',
-  MOYEN: 'Collège',
-  SECONDAIRE: 'Lycée',
+  ELEMENTAIRE: 'Élémentaire',
+  MOYEN: 'Moyen',
+  SECONDAIRE: 'Secondaire',
 } as const;
 
 export const LIBELLES_STATUTS: Record<string, string> = {
@@ -28,10 +28,10 @@ export const LIBELLES_STATUTS: Record<string, string> = {
 };
 
 const COULEURS_STATUTS: Record<string, string> = {
-  PRE_INSCRIT: '#7A5AC8',
-  INSCRIT: '#2F4858',
+  PRE_INSCRIT: '#8A4B05',
+  INSCRIT: '#1F6B4F',
   TRANSFERE: '#6B7683',
-  RADIE: '#B3261E',
+  RADIE: '#B42318',
   ABANDON: '#9A6B12',
 };
 

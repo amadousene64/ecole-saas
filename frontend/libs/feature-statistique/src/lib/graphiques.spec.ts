@@ -69,7 +69,7 @@ describe('graphiqueNiveaux', () => {
     expect(g.lignes[1]).toEqual({
       libelle: '6e',
       valeur: 30,
-      detail: 'Collège',
+      detail: 'Moyen',
     });
   });
 

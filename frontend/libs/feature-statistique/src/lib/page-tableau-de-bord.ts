@@ -10,8 +10,12 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { RouterLink } from '@angular/router';
-import { TableauDeBordDto } from '@ecole/api-client';
-import { EnTetePage, EtatVide, Squelette } from '@ecole/ui';
+import {
+  AnneeScolaireDto,
+  PeriodeDto,
+  TableauDeBordDto,
+} from '@ecole/api-client';
+import { EnTetePage, EtatVide, FriseAnnee, Squelette } from '@ecole/ui';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import { chargerEcharts } from './echarts';
 import {
@@ -54,6 +58,7 @@ const CYCLES: readonly { valeur: Cycle | 'TOUS'; libelle: string }[] = [
   selector: 'ecole-tableau-de-bord',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    FriseAnnee,
     EnTetePage,
     EtatVide,
     MatButtonModule,
@@ -76,6 +81,15 @@ const CYCLES: readonly { valeur: Cycle | 'TOUS'; libelle: string }[] = [
         Actualiser
       </button>
     </ecole-en-tete-page>
+
+    @if (frise(); as f) {
+      <ecole-frise-annee
+        [debut]="f.debut"
+        [fin]="f.fin"
+        [periodes]="f.periodes"
+        [aujourdhui]="f.aujourdhui"
+      />
+    }
 
     <div class="filtres" data-testid="filtres">
       <mat-button-toggle-group
@@ -130,11 +144,11 @@ const CYCLES: readonly { valeur: Cycle | 'TOUS'; libelle: string }[] = [
       </ecole-etat-vide>
     } @else {
       <section
-        class="kpis"
+        class="carte kpis"
         aria-label="Chiffres clés"
         [attr.aria-busy]="etat() === 'chargement'"
       >
-        <article class="carte kpi" data-testid="kpi-inscrits">
+        <article class="kpi" data-testid="kpi-inscrits">
           <h2>Inscrits</h2>
           <p class="valeur">
             {{ entier(tableau()!.inscrits ?? 0) }}
@@ -153,7 +167,7 @@ const CYCLES: readonly { valeur: Cycle | 'TOUS'; libelle: string }[] = [
           </ul>
         </article>
 
-        <article class="carte kpi" data-testid="kpi-dossiers">
+        <article class="kpi" data-testid="kpi-dossiers">
           <h2>Dossiers complets</h2>
           <p class="valeur">{{ tableau()!.dossiers?.pourcentage ?? 0 }} %</p>
           <progress
@@ -168,7 +182,7 @@ const CYCLES: readonly { valeur: Cycle | 'TOUS'; libelle: string }[] = [
           </p>
         </article>
 
-        <article class="carte kpi" data-testid="kpi-familles">
+        <article class="kpi" data-testid="kpi-familles">
           <h2>Familles connectées</h2>
           <p class="valeur">{{ tableau()!.familles?.pourcentage ?? 0 }} %</p>
           <progress
@@ -196,7 +210,7 @@ const CYCLES: readonly { valeur: Cycle | 'TOUS'; libelle: string }[] = [
           @for (g of graphiques(); track g.titre; let i = $index) {
             <section
               class="carte graphique"
-              [class.large]="i === 2"
+              [class.large]="i === 0"
               [attr.aria-labelledby]="'titre-graphique-' + i"
               [attr.data-testid]="'graphique-' + i"
             >
@@ -268,6 +282,33 @@ const CYCLES: readonly { valeur: Cycle | 'TOUS'; libelle: string }[] = [
                 }
               </div>
             </section>
+            @if (i === 0) {
+              <section
+                class="carte a-traiter"
+                aria-labelledby="titre-a-traiter"
+                data-testid="a-traiter"
+              >
+                <h2 id="titre-a-traiter">À traiter</h2>
+                @for (a of aTraiter(); track a.libelle) {
+                  <a routerLink="/eleves">
+                    <strong class="nombre" [class]="a.ton">{{
+                      entier(a.nombre)
+                    }}</strong>
+                    <span
+                      ><strong>{{ a.libelle }}</strong
+                      ><span class="texte-secondaire">{{
+                        a.detail
+                      }}</span></span
+                    >
+                  </a>
+                } @empty {
+                  <p class="texte-secondaire">
+                    Rien en attente : dossiers complets, pré-inscriptions
+                    validées, familles connectées.
+                  </p>
+                }
+              </section>
+            }
           }
         </div>
       }
@@ -309,6 +350,66 @@ export class PageTableauDeBord {
     return `Année ${t.anneeLibelle}`;
   });
 
+  /** Ce qui attend la direction, d'après les mêmes chiffres ; une ligne à zéro n'apparaît pas. */
+  protected readonly aTraiter = computed(() => {
+    const t = this.tableau();
+    const reste = (p?: { total?: number; dont?: number }) =>
+      (p?.total ?? 0) - (p?.dont ?? 0);
+    return [
+      {
+        nombre: reste(t?.dossiers),
+        libelle: 'Dossiers incomplets',
+        detail: 'Il manque au moins une pièce',
+        ton: 'bissap',
+      },
+      {
+        nombre:
+          t?.parStatut?.find((s) => s.statut === 'PRE_INSCRIT')?.nombre ?? 0,
+        libelle: 'Pré-inscriptions',
+        detail: 'À valider ou à refuser',
+        ton: 'safran',
+      },
+      {
+        nombre: reste(t?.familles),
+        libelle: 'Familles sans compte',
+        detail: "Code d'activation à remettre",
+        ton: 'fleuve',
+      },
+    ].filter((a) => a.nombre > 0);
+  });
+
+  private readonly annee = signal<{
+    annee: AnneeScolaireDto;
+    periodes: PeriodeDto[];
+  } | null>(null);
+
+  /**
+   * Frise de l'année. Chaque cycle a ses périodes (trimestres, semestres) : on montre le découpage
+   * partagé par le plus de cycles.
+   */
+  protected readonly frise = computed(() => {
+    const a = this.annee();
+    if (!a?.annee.dateDebut || !a.annee.dateFin) {
+      return null;
+    }
+    const cycleId = decoupageCourant(a.periodes);
+    return {
+      debut: a.annee.dateDebut,
+      fin: a.annee.dateFin,
+      aujourdhui: new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Africa/Dakar',
+      }).format(new Date()),
+      periodes: a.periodes
+        .filter((p) => p.cycleId === cycleId)
+        .sort((x, y) => (x.numero ?? 0) - (y.numero ?? 0))
+        .map((p) => ({
+          libelle: p.libelle ?? '',
+          debut: p.dateDebut ?? '',
+          fin: p.dateFin ?? '',
+        })),
+    };
+  });
+
   protected readonly graphiques = computed<Graphique[]>(() => {
     const t = this.tableau();
     if (!t) {
@@ -327,11 +428,21 @@ export class PageTableauDeBord {
   });
 
   constructor() {
+    void this.chargerAnnee();
     effect(() => {
       this.periode();
       this.cycle();
       untracked(() => void this.charger());
     });
+  }
+
+  /** La frise est un repère : si elle ne se charge pas, le tableau de bord s'affiche sans elle. */
+  private async chargerAnnee(): Promise<void> {
+    try {
+      this.annee.set(await this.service.anneeEnCours());
+    } catch {
+      this.annee.set(null);
+    }
   }
 
   protected async charger(): Promise<void> {
@@ -387,4 +498,19 @@ export class PageTableauDeBord {
       matchMedia('(prefers-reduced-motion: reduce)').matches
     );
   }
+}
+
+/** Cycle dont le découpage (dates) est partagé par le plus de cycles ; à égalité, le dernier. */
+function decoupageCourant(periodes: PeriodeDto[]): string | undefined {
+  const dates = new Map<string, string>();
+  for (const p of periodes) {
+    const id = p.cycleId ?? '';
+    dates.set(id, `${dates.get(id) ?? ''}|${p.libelle} ${p.dateDebut}`);
+  }
+  const nombre = (signature: string) =>
+    [...dates.values()].filter((d) => d === signature).length;
+  return [...dates].reduce<[string, string] | null>(
+    (m, d) => (m === null || nombre(d[1]) >= nombre(m[1]) ? d : m),
+    null,
+  )?.[0];
 }

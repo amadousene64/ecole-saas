@@ -74,7 +74,7 @@ interface CoursBrouillon extends CoursPublie {
       }
     </ecole-en-tete-page>
 
-    <div class="filtres-liste" role="search" aria-label="Choix de la classe">
+    <div class="filtres-courts" role="search" aria-label="Choix de la classe">
       <ecole-champ libelle="Classe">
         <mat-form-field appearance="outline">
           <mat-select
@@ -101,6 +101,20 @@ interface CoursBrouillon extends CoursPublie {
             />
           </mat-form-field>
         </ecole-champ>
+      }
+      @if (parSeance() && groupesAffiches().length > 0) {
+        <ul class="legende" aria-label="Groupes de matières">
+          @for (g of groupesAffiches(); track g.nom) {
+            <li>
+              <span
+                class="pastille-groupe"
+                [class]="g.ton"
+                aria-hidden="true"
+              ></span
+              >{{ g.nom }}
+            </li>
+          }
+        </ul>
       }
     </div>
 
@@ -147,7 +161,7 @@ interface CoursBrouillon extends CoursPublie {
             <p class="message avertissement" role="status">{{ a }}</p>
           }
         } @else {
-          <div class="filtres-liste">
+          <div class="filtres-courts">
             <ecole-champ libelle="Valable à partir du">
               <mat-form-field appearance="outline">
                 <input
@@ -171,75 +185,91 @@ interface CoursBrouillon extends CoursPublie {
           </div>
         }
 
-        <div class="defilement-tableau">
+        <div
+          class="defilement-tableau"
+          tabindex="0"
+          role="region"
+          aria-label="Semaine de la classe"
+        >
           <table class="grille-edt" data-testid="grille-edt">
             <thead>
               <tr>
-                <th>Créneau</th>
+                <th scope="col"><span class="sr-only">Créneau</span></th>
                 @for (j of jours(); track j.code) {
-                  <th>{{ j.long }}</th>
+                  <th scope="col">{{ j.long }}</th>
                 }
               </tr>
             </thead>
             <tbody>
-              @for (c of creneaux(); track c.id) {
-                <tr>
-                  <th scope="row" class="mono">
-                    {{ heure(c.debut) }} – {{ heure(c.fin) }}
-                  </th>
-                  @for (j of jours(); track j.code) {
-                    <td
-                      [attr.data-testid]="
-                        'case-' + j.code + '-' + heure(c.debut)
-                      "
-                    >
-                      @if (c.jours?.includes(j.code)) {
-                        @for (k of coursDe(j.code, c.id!); track $index) {
-                          <div class="cours">
-                            <strong>{{ k.matiere }}</strong>
-                            @if (k.groupe) {
-                              <span> · {{ k.groupe }}</span>
-                            }
-                            @if (k.salle) {
-                              <span class="aide"> · {{ k.salle }}</span>
-                            }
-                            @if (k.enseignant && !edition()) {
-                              <div class="aide">{{ k.enseignant }}</div>
-                            }
-                            @if (edition()) {
-                              <button
-                                matButton
-                                type="button"
-                                (click)="retirer(k)"
-                              >
-                                Retirer<span class="sr-only">
-                                  {{ k.matiere }}</span
-                                >
-                              </button>
-                            }
-                          </div>
-                        }
-                        @if (edition()) {
-                          <button
-                            matButton
-                            type="button"
-                            (click)="
-                              ajoutCase.set({ jour: j.code, creneau: c })
-                            "
-                            [attr.data-testid]="
-                              'ajouter-' + j.code + '-' + heure(c.debut)
-                            "
-                          >
-                            Ajouter<span class="sr-only">
-                              un cours le {{ j.long }} à
-                              {{ heure(c.debut) }}</span
-                            >
-                          </button>
-                        }
-                      }
+              @for (c of lignes(); track c.id) {
+                @if (c.type === 'PAUSE') {
+                  <tr class="pause">
+                    <th scope="row" class="chiffres">{{ heure(c.debut) }}</th>
+                    <td [attr.colspan]="jours().length">
+                      {{ c.libelle || 'Pause' }}
                     </td>
-                  }
-                </tr>
+                  </tr>
+                } @else {
+                  <tr>
+                    <th scope="row" class="chiffres">
+                      <strong>{{ heure(c.debut) }}</strong>
+                      <span class="sr-only"> à </span>
+                      <span class="detail">{{ heure(c.fin) }}</span>
+                    </th>
+                    @for (j of jours(); track j.code) {
+                      <td
+                        [attr.data-testid]="
+                          'case-' + j.code + '-' + heure(c.debut)
+                        "
+                      >
+                        @if (c.jours?.includes(j.code)) {
+                          @for (k of coursDe(j.code, c.id!); track $index) {
+                            <div class="cours" [class]="ton(k.matiereId)">
+                              <strong>{{ k.matiere }}</strong>
+                              @if (k.groupe) {
+                                <span>{{ k.groupe }}</span>
+                              }
+                              @if (k.enseignant && !edition()) {
+                                <span>{{ k.enseignant }}</span>
+                              }
+                              @if (k.salle) {
+                                <span>{{ k.salle }}</span>
+                              }
+                              @if (edition()) {
+                                <button
+                                  matButton
+                                  type="button"
+                                  (click)="retirer(k)"
+                                >
+                                  Retirer<span class="sr-only">
+                                    {{ k.matiere }}</span
+                                  >
+                                </button>
+                              }
+                            </div>
+                          }
+                          @if (edition()) {
+                            <button
+                              matButton
+                              type="button"
+                              (click)="
+                                ajoutCase.set({ jour: j.code, creneau: c })
+                              "
+                              [attr.data-testid]="
+                                'ajouter-' + j.code + '-' + heure(c.debut)
+                              "
+                            >
+                              Ajouter<span class="sr-only">
+                                un cours le {{ j.long }} à
+                                {{ heure(c.debut) }}</span
+                              >
+                            </button>
+                          }
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
               } @empty {
                 <tr>
                   <td [attr.colspan]="jours().length + 1" class="aide">
@@ -325,6 +355,7 @@ export class PageEmploiDuTemps {
   protected readonly date = signal(aujourdhui());
   protected readonly semaine = signal<SemaineTypeDto | null>(null);
   protected readonly creneaux = signal<CreneauDto[]>([]);
+  private readonly pauses = signal<CreneauDto[]>([]);
   protected readonly matieres = signal<MatiereDto[]>([]);
   protected readonly salles = signal<SalleDto[]>([]);
   protected readonly edition = signal(false);
@@ -371,6 +402,35 @@ export class PageEmploiDuTemps {
       : (this.semaine()?.enVigueur?.cours ?? []).map(versBrouillon),
   );
 
+  /** Lignes de la grille : les créneaux de cours et, en lecture, les pauses à leur heure. */
+  protected readonly lignes = computed(() =>
+    this.edition()
+      ? this.creneaux()
+      : [...this.creneaux(), ...this.pauses()].sort((a, b) =>
+          (a.debut ?? '').localeCompare(b.debut ?? ''),
+        ),
+  );
+
+  /** Couleur de chaque groupe de matières de l'école : par ordre alphabétique, donc stable. */
+  private readonly tonsGroupes = computed(() => {
+    const noms = [
+      ...new Set(this.matieres().map((m) => m.groupe?.trim() ?? '')),
+    ]
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, 'fr'));
+    return new Map(noms.map((nom, i) => [nom, TONS[i % TONS.length]]));
+  });
+
+  /** Légende : seulement les groupes présents dans la semaine affichée. */
+  protected readonly groupesAffiches = computed(() => {
+    const presents = new Set(
+      this.affiches().map((c) => this.groupeDe(c.matiereId)),
+    );
+    return [...this.tonsGroupes()]
+      .filter(([nom]) => presents.has(nom))
+      .map(([nom, ton]) => ({ nom, ton }));
+  });
+
   constructor() {
     void this.charger();
   }
@@ -406,12 +466,10 @@ export class PageEmploiDuTemps {
     const classe = this.classes().find((c) => c.id === id);
     const cycleId = this.cycleNiveau.get(classe?.niveauId ?? '');
     try {
-      this.creneaux.set(
-        cycleId
-          ? (await this.enseignements.creneaux(cycleId)).filter(
-              (c) => c.type !== 'PAUSE',
-            )
-          : [],
+      const grille = cycleId ? await this.enseignements.creneaux(cycleId) : [];
+      this.creneaux.set(grille.filter((c) => c.type !== 'PAUSE'));
+      this.pauses.set(
+        grille.filter((c) => c.type === 'PAUSE' && c.actif !== false),
       );
     } catch (e) {
       this.erreur.set(messageErreur(e));
@@ -436,6 +494,18 @@ export class PageEmploiDuTemps {
       this.semaine.set(null);
       this.erreur.set(messageErreur(e));
     }
+  }
+
+  private groupeDe(matiereId: string): string {
+    return (
+      this.matieres()
+        .find((m) => m.id === matiereId)
+        ?.groupe?.trim() ?? ''
+    );
+  }
+
+  protected ton(matiereId: string): string {
+    return this.tonsGroupes().get(this.groupeDe(matiereId)) ?? 'groupe-e';
   }
 
   protected coursDe(jour: string, creneauId: string): CoursBrouillon[] {
@@ -512,6 +582,9 @@ export class PageEmploiDuTemps {
     }
   }
 }
+
+/** Tons des groupes de matières (jetons --ecole-groupe-*). */
+const TONS = ['groupe-a', 'groupe-b', 'groupe-c', 'groupe-d', 'groupe-e'];
 
 function versBrouillon(c: CoursSemaineType): CoursBrouillon {
   return {

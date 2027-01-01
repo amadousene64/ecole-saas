@@ -1,0 +1,17 @@
+:host {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ecole-primaire-doux);
+  color: var(--ecole-tableau);
+  font-weight: 700;
+  line-height: 1;
+}
+:host(.fonce) {
+  background: var(--ecole-tableau);
+  color: var(--ecole-sur-primaire);
+}
+:host::before {
+  content: attr(data-initiales);
+}

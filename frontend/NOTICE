@@ -8,13 +8,15 @@ Material Symbols (icônes)
 Tracés SVG de Material Symbols, variante Outlined, graisse 400 (paquet npm
 @material-symbols/svg-400, version 0.48.0), recopiés dans
 libs/ui/src/lib/icones/icone.ts : home, description, payments, chat, block,
-schedule, confirmation_number, info.
+schedule, confirmation_number, info, swap_horiz, more_horiz, chevron_left, key,
+calendar_view_week, alarm, menu_book, badge, stacks, apartment, remove, et les autres
+icônes nommées dans ce fichier.
 Copyright Google LLC.
 Licence Apache License, Version 2.0 :
 https://www.apache.org/licenses/LICENSE-2.0
 
 Polices
 -------
-Figtree et IBM Plex Mono, distribuées par les paquets npm @fontsource/figtree et
-@fontsource/ibm-plex-mono (fichiers woff2 copiés au build dans /fonts/).
+Figtree, Andika (SIL International) et IBM Plex Mono, distribuées par les paquets npm
+@fontsource/figtree, @fontsource/andika et @fontsource/ibm-plex-mono (fichiers woff2 copiés au build dans /fonts/).
 Licence SIL Open Font License 1.1 : https://openfontlicense.org

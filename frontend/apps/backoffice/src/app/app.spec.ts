@@ -37,7 +37,7 @@ describe('App (back-office)', () => {
   it("affiche le titre, l'école, le rôle et le menu du directeur", async () => {
     const racine = await creer(['DIRECTEUR']);
     expect(racine.querySelector('.titre')?.textContent).toContain(
-      'Back-office',
+      'Administration',
     );
     expect(racine.querySelector('.ecole')?.textContent).toContain(
       'Lycée Exemple A',
@@ -48,21 +48,21 @@ describe('App (back-office)', () => {
     expect(liens(racine)).toEqual([
       'Accueil',
       'Élèves',
-      'Classes et salles',
-      'Années et périodes',
-      'Établissement',
-      'Structure pédagogique',
-      'Matières et horaires',
-      'Affectations',
       'Emploi du temps',
       'Séances',
+      'Classes et salles',
+      'Matières et horaires',
+      'Affectations',
+      'Années et périodes',
+      'Structure pédagogique',
+      'Établissement',
     ]);
     // Sections du menu
     expect(
       Array.from(racine.querySelectorAll('.titre-section')).map((e) =>
         e.textContent?.trim(),
       ),
-    ).toEqual(['Classes et années', 'Paramètres', 'Vie scolaire']);
+    ).toEqual(['Vie scolaire', 'Organisation', 'École']);
   });
 
   it('chaque rôle voit son propre menu', async () => {
@@ -70,12 +70,12 @@ describe('App (back-office)', () => {
       'Accueil',
       'Élèves et inscriptions',
       'Import',
-      'Classes et salles',
-      'Années, périodes et calendrier',
-      'Profil et logo',
-      'Niveaux et séries',
-      'Matières et horaires',
       'Emploi du temps',
+      'Classes et salles',
+      'Matières et horaires',
+      'Années, périodes et calendrier',
+      'Niveaux et séries',
+      'Profil et logo',
     ]);
   });
 

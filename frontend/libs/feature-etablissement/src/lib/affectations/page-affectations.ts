@@ -12,10 +12,12 @@ import {
   MembreDto,
 } from '@ecole/api-client';
 import {
-  CHAMPS_FORMULAIRE,
+  Avatar,
   Champ,
+  CHAMPS_FORMULAIRE,
   Confirmation,
   EnTetePage,
+  MenuActions,
   Pastille,
 } from '@ecole/ui';
 import { messageErreur } from '../commun/erreurs';
@@ -40,6 +42,8 @@ import { ModalePeriode } from './modale-periode';
   selector: 'ecole-page-affectations',
   providers: [CHAMPS_FORMULAIRE],
   imports: [
+    Avatar,
+    MenuActions,
     Champ,
     Confirmation,
     DatePipe,
@@ -70,7 +74,7 @@ import { ModalePeriode } from './modale-periode';
     </ecole-en-tete-page>
 
     <div
-      class="filtres-liste"
+      class="filtres-courts"
       role="search"
       aria-label="Filtres des affectations"
     >
@@ -115,7 +119,11 @@ import { ModalePeriode } from './modale-periode';
       <tbody>
         @for (a of affichees(); track a.id) {
           <tr [attr.data-testid]="'affectation-' + libelle(a)">
-            <td data-label="Personne">{{ nom(a) }}</td>
+            <td data-label="Personne">
+              <span class="personne"
+                ><ecole-avatar [nom]="nom(a)" /><span>{{ nom(a) }}</span></span
+              >
+            </td>
             <td data-label="Affectation">{{ libelle(a) }}</td>
             <td data-label="Période">
               du {{ a.debut | date: 'dd/MM/yyyy' }}
@@ -137,14 +145,16 @@ import { ModalePeriode } from './modale-periode';
                 <button matButton type="button" (click)="periode.set(a)">
                   Modifier<span class="sr-only"> {{ libelle(a) }}</span>
                 </button>
-                <button
-                  matButton
-                  type="button"
-                  (click)="aTerminer.set(a)"
-                  [attr.data-testid]="'terminer-' + libelle(a)"
+                <ecole-menu-actions [libelle]="'Autres actions : ' + libelle(a)"
+                  ><button
+                    matButton
+                    type="button"
+                    (click)="aTerminer.set(a)"
+                    [attr.data-testid]="'terminer-' + libelle(a)"
+                  >
+                    Terminer<span class="sr-only"> {{ libelle(a) }}</span>
+                  </button></ecole-menu-actions
                 >
-                  Terminer<span class="sr-only"> {{ libelle(a) }}</span>
-                </button>
               }
             </td>
           </tr>

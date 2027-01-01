@@ -1,4 +1,5 @@
 import { BreakpointObserver } from '@angular/cdk/layout';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -20,6 +21,8 @@ import {
   RouterLinkActive,
 } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { Avatar } from '../avatar/avatar';
+import { Ecusson } from '../ecusson/ecusson';
 import { Icone } from '../icones/icone';
 import { LienNavigation } from '../modeles';
 import { ZoneNotifications } from '../notifications/notifications';
@@ -38,7 +41,8 @@ interface Section {
  * - sous 600 px, navigation en tiroir ;
  * - de 600 à 1024 px, barre latérale réduite aux icônes ;
  * - au-delà, barre latérale complète.
- * La barre du haut porte la recherche globale (Ctrl+K), le menu du compte (nom et rôle) et les
+ * Le menu, vert comme un tableau d'école, porte l'identité de l'école ; l'entrée active prend la
+ * couleur de la page, comme un intercalaire. La barre du haut porte la recherche globale (Ctrl+K), le menu du compte (nom et rôle) et les
  * notifications courtes en bas d'écran. Le contenu de la page est projeté.
  */
 @Component({
@@ -52,6 +56,9 @@ interface Section {
     MatSidenavModule,
     RouterLink,
     RouterLinkActive,
+    NgTemplateOutlet,
+    Avatar,
+    Ecusson,
     Icone,
     ZoneNotifications,
   ],

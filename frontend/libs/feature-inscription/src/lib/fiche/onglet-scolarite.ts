@@ -20,7 +20,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { ClasseDto, InscriptionDto } from '@ecole/api-client';
-import { Confirmation, Modale, Pastille, Champ } from '@ecole/ui';
+import { Champ, Classe, Confirmation, Modale, Pastille } from '@ecole/ui';
 import { Droits } from '../commun/droits';
 import { messageErreur } from '../commun/erreurs';
 import { libelleStatut, tonStatut } from '../commun/etiquettes';
@@ -38,6 +38,7 @@ type Action = 'inscrire' | 'classe' | 'sortie' | null;
 @Component({
   selector: 'ecole-onglet-scolarite',
   imports: [
+    Classe,
     Champ,
     Champ,
     ReactiveFormsModule,
@@ -82,7 +83,7 @@ type Action = 'inscrire' | 'classe' | 'sortie' | null;
       <tbody>
         @for (i of historique(); track i.id) {
           <tr>
-            <td data-label="Classe">{{ i.classe }}</td>
+            <td data-label="Classe"><ecole-classe [nom]="i.classe ?? ''" /></td>
             <td data-label="Statut">
               <ecole-pastille [ton]="ton(i.statut)">{{
                 libelle(i.statut)

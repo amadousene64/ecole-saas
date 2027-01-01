@@ -37,6 +37,7 @@ const PERSONNEL_BACKOFFICE = [
 
 export const PAGES: readonly PageDef[] = [
   // --- Back-office ---
+  // Ordre du menu : le quotidien d'abord (élèves, vie scolaire), puis l'organisation et l'école.
   {
     id: 'accueil-backoffice',
     app: 'backoffice',
@@ -81,15 +82,74 @@ export const PAGES: readonly PageDef[] = [
     disponible: true,
   },
   {
+    id: 'emploi-du-temps',
+    app: 'backoffice',
+    chemin: '/etablissement/emploi-du-temps',
+    libelle: 'Emploi du temps',
+    // Semaine type de chaque classe : la direction et le censeur la publient, le secrétariat la
+    // consulte (le surveillant la lit aussi côté serveur, depuis la vie scolaire plus tard).
+    icone: 'semaine',
+    roles: ['DIRECTEUR', 'SECRETARIAT', 'CENSEUR'],
+    groupes: {
+      DIRECTEUR: 'Vie scolaire',
+      SECRETARIAT: 'Vie scolaire',
+      CENSEUR: 'Vie scolaire',
+    },
+    disponible: true,
+  },
+  {
+    id: 'seances',
+    app: 'backoffice',
+    chemin: '/etablissement/seances',
+    libelle: 'Séances',
+    // Séances d'une journée : annulations, remplaçants, jour non travaillé.
+    icone: 'retard',
+    roles: ['DIRECTEUR', 'CENSEUR'],
+    groupes: { DIRECTEUR: 'Vie scolaire', CENSEUR: 'Vie scolaire' },
+    disponible: true,
+  },
+  {
     id: 'classes',
     app: 'backoffice',
     chemin: '/etablissement/classes',
     libelle: 'Classes et salles',
     // Le censeur lit les classes et les salles (LECTURE_PERSONNEL) sans pouvoir les modifier.
     libelles: { CENSEUR: 'Classes' },
-    icone: 'classes',
+    icone: 'tableau',
     roles: ['DIRECTEUR', 'SECRETARIAT', 'CENSEUR'],
-    groupes: { DIRECTEUR: 'Classes et années' },
+    groupes: {
+      DIRECTEUR: 'Organisation',
+      SECRETARIAT: 'Organisation',
+      CENSEUR: 'Organisation',
+    },
+    disponible: true,
+  },
+  {
+    id: 'enseignements',
+    app: 'backoffice',
+    chemin: '/etablissement/enseignements',
+    libelle: 'Matières et horaires',
+    // Matières et grille horaire de chaque cycle : direction, censeur (qui fait d'ordinaire
+    // l'emploi du temps) et secrétariat (saisie). Lecture par tout le personnel côté serveur.
+    icone: 'matieres',
+    roles: ['DIRECTEUR', 'SECRETARIAT', 'CENSEUR'],
+    groupes: {
+      DIRECTEUR: 'Organisation',
+      SECRETARIAT: 'Organisation',
+      CENSEUR: 'Organisation',
+    },
+    disponible: true,
+  },
+  {
+    id: 'affectations',
+    app: 'backoffice',
+    chemin: '/etablissement/affectations',
+    libelle: 'Affectations',
+    // Enseignants (matière, titulaire) et surveillants (cycles) : la direction et le censeur.
+    // Elles fixent ce que chacun voit (périmètre, contrôlé par le serveur).
+    icone: 'affectations',
+    roles: ['DIRECTEUR', 'CENSEUR'],
+    groupes: { DIRECTEUR: 'Organisation', CENSEUR: 'Organisation' },
     disponible: true,
   },
   {
@@ -102,22 +162,7 @@ export const PAGES: readonly PageDef[] = [
     libelles: { SECRETARIAT: 'Années, périodes et calendrier' },
     icone: 'annees',
     roles: ['DIRECTEUR', 'SECRETARIAT'],
-    groupes: {
-      DIRECTEUR: 'Classes et années',
-      SECRETARIAT: "Paramètres de l'école",
-    },
-    disponible: true,
-  },
-  {
-    id: 'etablissement',
-    app: 'backoffice',
-    chemin: '/etablissement/parametres',
-    libelle: 'Établissement',
-    // Secrétariat : profil et logo seulement (cachet et signature : directeur seul).
-    libelles: { SECRETARIAT: 'Profil et logo' },
-    icone: 'parametres',
-    roles: ['DIRECTEUR', 'SECRETARIAT'],
-    groupes: { DIRECTEUR: 'Paramètres', SECRETARIAT: "Paramètres de l'école" },
+    groupes: { DIRECTEUR: 'École', SECRETARIAT: 'École' },
     disponible: true,
   },
   {
@@ -127,56 +172,21 @@ export const PAGES: readonly PageDef[] = [
     libelle: 'Structure pédagogique',
     // Secrétariat : niveaux et séries (les cycles et leurs paramètres de notation : directeur seul).
     libelles: { SECRETARIAT: 'Niveaux et séries' },
-    icone: 'tableau',
+    icone: 'structure',
     roles: ['DIRECTEUR', 'SECRETARIAT'],
-    groupes: { DIRECTEUR: 'Paramètres', SECRETARIAT: "Paramètres de l'école" },
+    groupes: { DIRECTEUR: 'École', SECRETARIAT: 'École' },
     disponible: true,
   },
   {
-    id: 'enseignements',
+    id: 'etablissement',
     app: 'backoffice',
-    chemin: '/etablissement/enseignements',
-    libelle: 'Matières et horaires',
-    // Matières et grille horaire de chaque cycle : direction, censeur (qui fait d'ordinaire
-    // l'emploi du temps) et secrétariat (saisie). Lecture par tout le personnel côté serveur.
-    icone: 'notes',
-    roles: ['DIRECTEUR', 'SECRETARIAT', 'CENSEUR'],
-    groupes: { DIRECTEUR: 'Paramètres', SECRETARIAT: "Paramètres de l'école" },
-    disponible: true,
-  },
-  {
-    id: 'affectations',
-    app: 'backoffice',
-    chemin: '/etablissement/affectations',
-    libelle: 'Affectations',
-    // Enseignants (matière, titulaire) et surveillants (cycles) : la direction et le censeur.
-    // Elles fixent ce que chacun voit (périmètre, contrôlé par le serveur).
-    icone: 'compte',
-    roles: ['DIRECTEUR', 'CENSEUR'],
-    groupes: { DIRECTEUR: 'Paramètres' },
-    disponible: true,
-  },
-  {
-    id: 'emploi-du-temps',
-    app: 'backoffice',
-    chemin: '/etablissement/emploi-du-temps',
-    libelle: 'Emploi du temps',
-    // Semaine type de chaque classe : la direction et le censeur la publient, le secrétariat la
-    // consulte (le surveillant la lit aussi côté serveur, depuis la vie scolaire plus tard).
-    icone: 'annees',
-    roles: ['DIRECTEUR', 'SECRETARIAT', 'CENSEUR'],
-    groupes: { DIRECTEUR: 'Vie scolaire', SECRETARIAT: 'Vie scolaire' },
-    disponible: true,
-  },
-  {
-    id: 'seances',
-    app: 'backoffice',
-    chemin: '/etablissement/seances',
-    libelle: 'Séances',
-    // Séances d'une journée : annulations, remplaçants, jour non travaillé.
-    icone: 'absence',
-    roles: ['DIRECTEUR', 'CENSEUR'],
-    groupes: { DIRECTEUR: 'Vie scolaire' },
+    chemin: '/etablissement/parametres',
+    libelle: 'Établissement',
+    // Secrétariat : profil et logo seulement (cachet et signature : directeur seul).
+    libelles: { SECRETARIAT: 'Profil et logo' },
+    icone: 'etablissement',
+    roles: ['DIRECTEUR', 'SECRETARIAT'],
+    groupes: { DIRECTEUR: 'École', SECRETARIAT: 'École' },
     disponible: true,
   },
   // Modules pas encore construits : déclarés pour que la table décrive la cible, mais invisibles.
@@ -232,7 +242,7 @@ export const PAGES: readonly PageDef[] = [
     chemin: '/mes-classes',
     libelle: 'Mes classes',
     // Classes de ses affectations en cours, et leurs élèves (périmètre contrôlé par le serveur).
-    icone: 'classes',
+    icone: 'tableau',
     roles: ['ENSEIGNANT'],
     disponible: true,
   },
@@ -242,7 +252,7 @@ export const PAGES: readonly PageDef[] = [
     chemin: '/seances',
     libelle: 'Séances du jour',
     // Classes de ses cycles ; annuler une séance du jour pour absence de l'enseignant.
-    icone: 'absence',
+    icone: 'retard',
     roles: ['SURVEILLANT'],
     disponible: true,
   },
@@ -252,7 +262,7 @@ export const PAGES: readonly PageDef[] = [
     chemin: '/mes-seances',
     libelle: 'Mes séances',
     // Ses séances du jour (remplacements compris) et sa semaine.
-    icone: 'annees',
+    icone: 'retard',
     roles: ['ENSEIGNANT'],
     disponible: true,
   },

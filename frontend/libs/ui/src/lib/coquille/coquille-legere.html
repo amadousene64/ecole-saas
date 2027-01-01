@@ -1,9 +1,12 @@
 <a class="saut" href="#contenu">{{ textes.allerAuContenu }}</a>
 <header>
-  <span class="titre">{{ titre() }}</span>
-  @if (ecole(); as nomEcole) {
-  <span class="ecole libelle" title="École courante">{{ nomEcole }}</span>
-  }
+  <ecole-ecusson [hauteur]="32" />
+  <span class="noms">
+    @if (ecole(); as nomEcole) {
+    <span class="ecole" title="École courante">{{ nomEcole }}</span>
+    }
+    <span class="titre">{{ titre() }}</span>
+  </span>
   <span class="espace"></span>
   @if (utilisateur(); as nom) {
   <details class="menu" #menu>

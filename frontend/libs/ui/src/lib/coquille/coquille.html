@@ -1,94 +1,5 @@
 @if (!pleinEcran()) {
 <a class="saut" href="#contenu">{{ textes.allerAuContenu }}</a>
-<header class="barre-haute">
-  @if (liens().length > 0 && mode() === 'tiroir') {
-  <button
-    type="button"
-    class="bouton-icone"
-    [attr.aria-label]="textes.ouvrirMenu"
-    [attr.aria-expanded]="menuOuvert()"
-    aria-controls="navigation-principale"
-    (click)="basculerMenu()"
-    data-testid="ouvrir-tiroir"
-  >
-    <ecole-icone nom="menu" />
-  </button>
-  }
-  <span class="titre">{{ titre() }}</span>
-  @if (ecole(); as nomEcole) {
-  <span class="ecole" title="École courante">{{ nomEcole }}</span>
-  }
-  <span class="espace"></span>
-  @if (recherche()) {
-  <button
-    type="button"
-    class="recherche"
-    aria-label="Rechercher Ctrl K"
-    (click)="rechercher.emit()"
-    data-testid="ouvrir-recherche"
-  >
-    <ecole-icone nom="recherche" />
-    <span class="texte-recherche">{{ textes.rechercher }}</span>
-    <kbd class="raccourci" aria-hidden="true">{{ ' Ctrl K' }}</kbd>
-  </button>
-  } @if (utilisateur(); as nom) {
-  <div class="compte-conteneur" #conteneurCompte>
-    <button
-      type="button"
-      class="compte"
-      #boutonCompte
-      [attr.aria-label]="nom + (role() ? ' ' + role() : '') + ' (menu du compte)'"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="menuCompteOuvert()"
-      aria-controls="menu-compte"
-      (click)="basculerMenuCompte()"
-      data-testid="menu-compte"
-    >
-      <ecole-icone nom="compte" />
-      <span class="identite">
-        <span class="nom">{{ nom }}</span>
-        @if (role(); as libelleRole) {
-        <span class="role">{{ ' ' + libelleRole }}</span>
-        }
-      </span>
-      <ecole-icone nom="bas" [taille]="18" />
-    </button>
-    @if (menuCompteOuvert()) {
-    <div
-      id="menu-compte"
-      class="menu-compte"
-      role="menu"
-      [attr.aria-label]="textes.menuCompte"
-    >
-      <div class="entete-menu-compte" role="presentation">
-        <strong>{{ nom }}</strong>
-        @if (role(); as libelleRole) {
-        <span>{{ libelleRole }}</span>
-        }
-      </div>
-      @if (plusieursEcoles()) {
-      <button
-        type="button"
-        role="menuitem"
-        class="element-menu"
-        (click)="choisirDansMenu('ecole')"
-      >
-        {{ textes.changerEcole }}
-      </button>
-      }
-      <button
-        type="button"
-        role="menuitem"
-        class="element-menu"
-        (click)="choisirDansMenu('deconnexion')"
-      >
-        {{ textes.deconnexion }}
-      </button>
-    </div>
-    }
-  </div>
-  }
-</header>
 }
 
 <mat-sidenav-container class="conteneur">
@@ -102,35 +13,127 @@
     "
     (closedStart)="menuOuvert.set(false)"
   >
-    <nav [attr.aria-label]="textes.navigationPrincipale">
-      @for (section of sections(); track $index) {
-      <div class="section">
-        @if (section.titre; as titreSection) {
-        <p class="titre-section" [class.sr-only]="mode() === 'icones'">
-          {{ titreSection }}
-        </p>
-        } @for (lien of section.liens; track lien.chemin) {
-        <a
-          class="lien"
-          [routerLink]="lien.chemin"
-          routerLinkActive="actif"
-          [routerLinkActiveOptions]="{ exact: lien.chemin === '/' }"
-          ariaCurrentWhenActive="page"
-          [attr.title]="mode() === 'icones' ? lien.libelle : null"
-        >
-          @if (lien.icone; as icone) {
-          <ecole-icone [nom]="icone" />
-          }
-          <span class="libelle-lien" [class.sr-only]="mode() === 'icones'"
-            >{{ lien.libelle }}</span
+    <div class="tableau">
+      @if (mode() !== 'tiroir') {
+      <ng-container [ngTemplateOutlet]="marque" />
+      }
+      <nav [attr.aria-label]="textes.navigationPrincipale">
+        @for (section of sections(); track $index) {
+        <div class="section">
+          @if (section.titre; as titreSection) {
+          <p class="titre-section" [class.sr-only]="mode() === 'icones'">
+            {{ titreSection }}
+          </p>
+          } @for (lien of section.liens; track lien.chemin) {
+          <a
+            class="lien"
+            [routerLink]="lien.chemin"
+            routerLinkActive="actif"
+            [routerLinkActiveOptions]="{ exact: lien.chemin === '/' }"
+            ariaCurrentWhenActive="page"
+            [attr.title]="mode() === 'icones' ? lien.libelle : null"
           >
-        </a>
+            @if (lien.icone; as icone) {
+            <ecole-icone [nom]="icone" />
+            }
+            <span class="libelle-lien" [class.sr-only]="mode() === 'icones'"
+              >{{ lien.libelle }}</span
+            >
+          </a>
+          }
+        </div>
+        }
+      </nav>
+    </div>
+  </mat-sidenav>
+  <mat-sidenav-content>
+    @if (!pleinEcran()) {
+    <header class="barre-haute">
+      @if (liens().length > 0 && mode() === 'tiroir') {
+      <button
+        type="button"
+        class="bouton-icone"
+        [attr.aria-label]="textes.ouvrirMenu"
+        [attr.aria-expanded]="menuOuvert()"
+        aria-controls="navigation-principale"
+        (click)="basculerMenu()"
+        data-testid="ouvrir-tiroir"
+      >
+        <ecole-icone nom="menu" />
+      </button>
+      } @if (liens().length === 0 || mode() === 'tiroir') {
+      <ng-container [ngTemplateOutlet]="marque" />
+      } @if (recherche()) {
+      <button
+        type="button"
+        class="recherche"
+        aria-label="Rechercher Ctrl K"
+        (click)="rechercher.emit()"
+        data-testid="ouvrir-recherche"
+      >
+        <ecole-icone nom="recherche" />
+        <span class="texte-recherche">{{ textes.rechercher }}</span>
+        <kbd class="raccourci" aria-hidden="true">{{ ' Ctrl K' }}</kbd>
+      </button>
+      } @if (utilisateur(); as nom) {
+      <div class="compte-conteneur" #conteneurCompte>
+        <button
+          type="button"
+          class="compte"
+          #boutonCompte
+          [attr.aria-label]="nom + (role() ? ' ' + role() : '') + ' (menu du compte)'"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menuCompteOuvert()"
+          aria-controls="menu-compte"
+          (click)="basculerMenuCompte()"
+          data-testid="menu-compte"
+        >
+          <ecole-avatar [nom]="nom" [fonce]="mode() !== 'tiroir'" />
+          <span class="identite">
+            <span class="nom">{{ nom }}</span>
+            @if (role(); as libelleRole) {
+            <span class="role">{{ ' ' + libelleRole }}</span>
+            }
+          </span>
+          <ecole-icone nom="bas" [taille]="18" />
+        </button>
+        @if (menuCompteOuvert()) {
+        <div
+          id="menu-compte"
+          class="menu-compte"
+          role="menu"
+          [attr.aria-label]="textes.menuCompte"
+        >
+          <div class="entete-menu-compte" role="presentation">
+            <strong>{{ nom }}</strong>
+            @if (role(); as libelleRole) {
+            <span>{{ libelleRole }}</span>
+            }
+          </div>
+          @if (plusieursEcoles()) {
+          <button
+            type="button"
+            role="menuitem"
+            class="element-menu"
+            (click)="choisirDansMenu('ecole')"
+          >
+            {{ textes.changerEcole }}
+          </button>
+          }
+          <button
+            type="button"
+            role="menuitem"
+            class="element-menu"
+            (click)="choisirDansMenu('deconnexion')"
+          >
+            {{ textes.deconnexion }}
+          </button>
+        </div>
         }
       </div>
       }
-    </nav>
-  </mat-sidenav>
-  <mat-sidenav-content>
+    </header>
+    }
     <!-- Écran plein (assistants) : toute la fenêtre, sans marge ni largeur maximale ; la navigation,
        fermée, est masquée par Material (hors tabulation et lecteurs d'écran). -->
     <main
@@ -144,3 +147,19 @@
   </mat-sidenav-content>
 </mat-sidenav-container>
 <ecole-zone-notifications />
+
+<!-- Identité : écusson, nom de l'école et application (menu, ou barre du haut sur téléphone). -->
+<ng-template #marque>
+  <div class="marque">
+    <ecole-ecusson [hauteur]="mode() === 'tiroir' ? 32 : 42" />
+    <div
+      class="noms"
+      [class.sr-only]="mode() === 'icones' && liens().length > 0"
+    >
+      @if (ecole(); as nomEcole) {
+      <span class="ecole" title="École courante">{{ nomEcole }}</span>
+      }
+      <span class="titre">{{ titre() }}</span>
+    </div>
+  </div>
+</ng-template>

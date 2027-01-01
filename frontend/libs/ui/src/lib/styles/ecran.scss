@@ -4,7 +4,6 @@
 
 :host {
   display: block;
-  max-width: 1100px;
 }
 h1 {
   margin-top: 0;
@@ -41,7 +40,7 @@ h1 {
   padding-top: var(--ecole-espace-carte);
   border-top: 1px solid var(--ecole-bordure);
 }
-.formulaire > .actions > [matButton="filled"] {
+.formulaire > .actions > [matButton='filled'] {
   order: 1;
 }
 .formulaire > button,
@@ -78,6 +77,7 @@ h1 {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: var(--ecole-espace-champs);
+  margin-bottom: var(--ecole-espace-sections);
 }
 // Filtres d'une liste (maquette 03) : recherche large, listes à leur largeur, sur une ligne.
 .filtres-liste {
@@ -113,22 +113,30 @@ table {
   border-radius: var(--ecole-rayon-carte);
   overflow: hidden;
 }
-// En-têtes en petites capitales grises (maquette 03).
+// En-têtes gris, en minuscules (maquette 03).
 th {
   color: var(--ecole-texte-secondaire);
-  font-size: 12px;
-  line-height: var(--ecole-libelle-interligne);
-  font-weight: var(--ecole-libelle-graisse);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  background: var(--ecole-fond);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
 }
 th,
 td {
   text-align: left;
-  padding: var(--ecole-espace-2) var(--ecole-espace-3);
+  padding: var(--ecole-espace-1) var(--ecole-espace-4);
   border-bottom: 1px solid var(--ecole-bordure);
   vertical-align: middle;
+}
+// Une seule hauteur de ligne, avec ou sans bouton (téléphone : cartes, voir _base.scss).
+@media (min-width: 600px) {
+  td {
+    height: var(--ecole-hauteur-ligne);
+    box-sizing: border-box;
+  }
+  th {
+    height: 44px;
+    box-sizing: border-box;
+  }
 }
 tbody tr:last-child td {
   border-bottom: 0;
@@ -140,4 +148,75 @@ tr[aria-selected='true'] td {
   color: var(--ecole-texte-secondaire);
   font-size: var(--ecole-libelle-taille);
   line-height: var(--ecole-libelle-interligne);
+}
+
+// Deuxième ligne d'une cellule (salle sous la matière, téléphone sous le nom).
+.detail {
+  display: block;
+  color: var(--ecole-texte-secondaire);
+  font-size: 14px;
+  line-height: 20px;
+}
+// Personne : avatar et nom sur une ligne.
+.personne {
+  display: flex;
+  align-items: center;
+  gap: var(--ecole-espace-3);
+}
+// Actions d'une ligne : à droite, une visible et les autres dans « ⋯ » (ecole-menu-actions).
+td[data-label='Actions'] {
+  text-align: right;
+  white-space: nowrap;
+
+  > * {
+    vertical-align: middle;
+  }
+}
+// Nom qui ouvre une fiche : souligné au survol et au clavier, la ligne reste calme.
+.lien-nom {
+  color: var(--ecole-texte);
+  font-weight: 600;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--ecole-primaire);
+    text-decoration: underline;
+  }
+}
+// Filtres courts (date, cycle, année) : à leur largeur, alignés à gauche, avec un résumé à droite.
+.filtres-courts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--ecole-espace-champs);
+  margin-bottom: var(--ecole-espace-sections);
+
+  > ecole-champ {
+    flex: 0 1 15rem;
+  }
+}
+// Formulaire posé dans une carte : même largeur que lui, titre compris.
+.carte-formulaire {
+  max-width: 768px;
+  box-sizing: border-box;
+  margin-bottom: var(--ecole-espace-sections);
+}
+td.chiffres {
+  white-space: nowrap;
+}
+// Téléphone : les lignes sont des cartes (theme/_base.scss), le tableau n'a plus de cadre à lui.
+@media (max-width: 599.98px) {
+  table.cartes {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    overflow: visible;
+  }
+  table.cartes td[data-label='Actions'] {
+    align-items: center;
+  }
+  .filtres-courts > ecole-champ {
+    flex: 1 1 100%;
+  }
 }

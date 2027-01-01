@@ -22,9 +22,9 @@ const TABLEAU: TableauDeBordDto = {
   periode: 'ANNEE',
   inscrits: 1234,
   parCycle: [
-    { cycle: 'ELEMENTAIRE', libelle: 'Primaire', nombre: 20 },
-    { cycle: 'MOYEN', libelle: 'Collège', nombre: 30 },
-    { cycle: 'SECONDAIRE', libelle: 'Lycée', nombre: 10 },
+    { cycle: 'ELEMENTAIRE', libelle: 'Élémentaire', nombre: 20 },
+    { cycle: 'MOYEN', libelle: 'Moyen', nombre: 30 },
+    { cycle: 'SECONDAIRE', libelle: 'Secondaire', nombre: 10 },
   ],
   parNiveau: [
     {
@@ -61,11 +61,15 @@ const VIDE: TableauDeBordDto = {
 
 async function creer(
   direction: ReturnType<typeof vi.fn> = vi.fn(async () => TABLEAU),
+  // Par défaut la frise ne se charge pas : la page doit s'en passer.
+  anneeEnCours: ReturnType<typeof vi.fn> = vi.fn(async () => {
+    throw new Error('indisponible');
+  }),
 ) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ServiceStatistiques, useValue: { direction } },
+      { provide: ServiceStatistiques, useValue: { direction, anneeEnCours } },
     ],
   });
   TestBed.overrideComponent(PageTableauDeBord, {
@@ -98,7 +102,7 @@ describe('PageTableauDeBord', () => {
     );
     expect(racine.textContent).toContain('Année 2026-2027');
     expect(el(racine, 'kpi-inscrits')?.textContent).toMatch(/1\s?234/);
-    expect(el(racine, 'kpi-inscrits')?.textContent).toContain('Collège 30');
+    expect(el(racine, 'kpi-inscrits')?.textContent).toContain('Moyen 30');
     expect(el(racine, 'kpi-dossiers')?.textContent).toContain('67 %');
     expect(el(racine, 'kpi-dossiers')?.textContent).toContain(
       '42 sur 63 élèves',
@@ -147,7 +151,7 @@ describe('PageTableauDeBord', () => {
     const lignes = Array.from(
       el(racine, 'donnees-0')!.querySelectorAll('tbody tr'),
     ).map((tr) => tr.textContent?.replace(/\s+/g, ' ').trim());
-    expect(lignes).toEqual(['CP (Primaire)20', '6e (Collège)30']);
+    expect(lignes).toEqual(['CP (Élémentaire)20', '6e (Moyen)30']);
     // Les en-têtes sont des colonnes déclarées, pour les lecteurs d'écran.
     expect(
       el(racine, 'donnees-0')!.querySelector('th[scope="col"]'),
@@ -156,6 +160,48 @@ describe('PageTableauDeBord', () => {
     bouton.click();
     await stabiliser(fixture);
     expect(el(racine, 'donnees-0')).toBeNull();
+  });
+
+  it('« À traiter » compte ce qui reste, sans les lignes à zéro', async () => {
+    const { racine } = await creer();
+    const texte = el(racine, 'a-traiter')?.textContent?.replace(/\s+/g, ' ');
+    expect(texte).toContain('21Dossiers incomplets');
+    expect(texte).toContain('3Pré-inscriptions');
+    expect(texte).toContain('30Familles sans compte');
+  });
+
+  it('montre la frise de l’année avec le découpage le plus partagé entre cycles', async () => {
+    const semestres = (cycleId: string) =>
+      [1, 2].map((numero) => ({
+        cycleId,
+        numero,
+        libelle: `Semestre ${numero}`,
+        dateDebut: numero === 1 ? '2026-10-05' : '2027-02-15',
+        dateFin: numero === 1 ? '2027-02-14' : '2027-07-02',
+      }));
+    const { racine } = await creer(
+      vi.fn(async () => TABLEAU),
+      vi.fn(async () => ({
+        annee: { dateDebut: '2026-10-05', dateFin: '2027-07-02' },
+        periodes: [
+          {
+            cycleId: 'e',
+            numero: 1,
+            libelle: 'Trimestre 1',
+            dateDebut: '2026-10-05',
+            dateFin: '2027-07-02',
+          },
+          ...semestres('m'),
+          ...semestres('s'),
+        ],
+      })),
+    );
+    const frise = el(racine, 'frise-annee');
+    expect(
+      Array.from(frise!.querySelectorAll('.periode')).map((p) =>
+        p.textContent?.trim(),
+      ),
+    ).toEqual(['Semestre 1', 'Semestre 2']);
   });
 
   it('propose d’inscrire un élève quand il n’y a encore aucune inscription', async () => {

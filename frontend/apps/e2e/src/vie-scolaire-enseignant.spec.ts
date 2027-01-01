@@ -5,6 +5,7 @@ import {
 } from '@playwright/test';
 import { verifierAccessibilite } from './accessibilite';
 import {
+  autreAction,
   COMPTES_E2E,
   ENSEIGNANT_E2E_ID,
   entetesDirecteurE2E,
@@ -253,7 +254,7 @@ test('la direction affecte un enseignant : « Mes classes » suit l’affectatio
 
     // Fin d'affectation confirmée (commencée aujourd'hui : annulée, sans trace dans la liste).
     await direction.bringToFront();
-    await ligne.getByRole('button', { name: /Terminer/ }).click();
+    await (await autreAction(ligne, /Terminer/)).click();
     await verifierAccessibilite(
       direction,
       'Confirmation : terminer une affectation',
@@ -349,7 +350,7 @@ test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, 
     await expect(ligne).toBeVisible();
     await verifierAccessibilite(direction, 'Séances');
     await expect(ligne).toContainText('Prévue');
-    await ligne.getByRole('button', { name: /^Annuler/ }).click();
+    await (await autreAction(ligne, /^Annuler/)).click();
     await direction.getByLabel(/Motif/).fill('Sortie pédagogique E2E');
     await verifierAccessibilite(direction, 'Confirmation : annuler une séance');
     await direction.getByTestId('confirmer-action').click();

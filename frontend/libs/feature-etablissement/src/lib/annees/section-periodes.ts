@@ -21,26 +21,28 @@ import { LignePeriode } from './ligne-periode';
   selector: 'ecole-section-periodes',
   imports: [MatButtonModule, LignePeriode],
   template: `
-    <h3>Périodes</h3>
+    <h2>Périodes</h2>
     @if (erreur(); as message) {
       <p class="message erreur" role="alert">{{ message }}</p>
     }
     @for (groupe of groupes(); track groupe.cycle.id) {
-      <h4>{{ groupe.nom }}</h4>
-      <div
-        class="periodes"
-        role="group"
-        [attr.aria-label]="'Périodes : ' + groupe.nom"
-        [attr.data-testid]="'periodes-' + groupe.cycle.code"
-      >
-        @for (p of groupe.periodes; track p.id) {
-          <ecole-ligne-periode
-            [periode]="p"
-            [modifiable]="modifiable()"
-            (modifiee)="remplacer($event)"
-          />
-        }
-      </div>
+      <section class="carte">
+        <h3>{{ groupe.nom }}</h3>
+        <div
+          class="periodes"
+          role="group"
+          [attr.aria-label]="'Périodes : ' + groupe.nom"
+          [attr.data-testid]="'periodes-' + groupe.cycle.code"
+        >
+          @for (p of groupe.periodes; track p.id) {
+            <ecole-ligne-periode
+              [periode]="p"
+              [modifiable]="modifiable()"
+              (modifiee)="remplacer($event)"
+            />
+          }
+        </div>
+      </section>
     }
     @if (droits.peutEcrire() && annee().statut === 'PREPARATION') {
       <button

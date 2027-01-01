@@ -130,45 +130,47 @@ export function controlerFichier(fichier: File): string | null {
     </table>
 
     @if (droits.peutEcrire()) {
-      <h2>Déposer une pièce</h2>
-      <div class="formulaire" data-testid="depot-piece">
-        <ecole-champ libelle="Type de pièce">
-          <mat-form-field appearance="outline">
-            <mat-select
-              [ngModel]="type()"
-              (ngModelChange)="type.set($event)"
-              name="type"
-              required
-              data-testid="champ-type-piece"
-            >
-              @for (t of types; track t.valeur) {
-                <mat-option [value]="t.valeur">{{ t.libelle }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </ecole-champ>
-        <div class="champ-fichier">
-          <label for="fichier-piece">Fichier (PDF, JPEG ou PNG, 5 Mo)</label>
-          <input
-            id="fichier-piece"
-            type="file"
-            accept="application/pdf,image/jpeg,image/png"
-            (change)="choisir($event)"
-            data-testid="champ-fichier-piece"
-          />
+      <section class="carte carte-formulaire">
+        <h2>Déposer une pièce</h2>
+        <div class="formulaire" data-testid="depot-piece">
+          <ecole-champ libelle="Type de pièce">
+            <mat-form-field appearance="outline">
+              <mat-select
+                [ngModel]="type()"
+                (ngModelChange)="type.set($event)"
+                name="type"
+                required
+                data-testid="champ-type-piece"
+              >
+                @for (t of types; track t.valeur) {
+                  <mat-option [value]="t.valeur">{{ t.libelle }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </ecole-champ>
+          <div class="champ-fichier">
+            <label for="fichier-piece">Fichier (PDF, JPEG ou PNG, 5 Mo)</label>
+            <input
+              id="fichier-piece"
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              (change)="choisir($event)"
+              data-testid="champ-fichier-piece"
+            />
+          </div>
         </div>
-      </div>
-      <div class="actions">
-        <button
-          matButton="filled"
-          type="button"
-          [disabled]="occupe() || !fichier()"
-          (click)="deposer()"
-          data-testid="deposer-piece"
-        >
-          Déposer
-        </button>
-      </div>
+        <div class="actions">
+          <button
+            matButton="filled"
+            type="button"
+            [disabled]="occupe() || !fichier()"
+            (click)="deposer()"
+            data-testid="deposer-piece"
+          >
+            Déposer
+          </button>
+        </div>
+      </section>
     }
   `,
   styleUrls: [

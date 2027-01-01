@@ -1,4 +1,10 @@
-import { APIRequestContext, expect, Page, test } from '@playwright/test';
+import {
+  APIRequestContext,
+  expect,
+  Page,
+  test,
+  Locator,
+} from '@playwright/test';
 
 /**
  * Prérequis : `docker compose -f infra/docker-compose.yml up -d` puis le backend en profil dev
@@ -249,6 +255,12 @@ export async function supprimerUtilisateurs(
 }
 
 /** Lien du menu principal (et non un raccourci de l'accueil qui porte le même intitulé). */
+/** Ouvre le menu « ⋯ » d'une ligne de tableau et renvoie l'action demandée. */
+export async function autreAction(ligne: Locator, nom: RegExp) {
+  await ligne.getByTestId('autres-actions').click();
+  return ligne.getByRole('button', { name: nom });
+}
+
 export function lienMenu(page: Page, nom: string, exact = true) {
   return page
     .getByRole('navigation', { name: 'Navigation principale' })

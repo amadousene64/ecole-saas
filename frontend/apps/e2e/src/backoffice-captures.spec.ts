@@ -137,6 +137,8 @@ for (const { nom, largeur, hauteur } of LARGEURS) {
     // --- Confirmation « Retirer le lien » : alertdialog, focus sur Annuler, rien n'est retiré ---
     await page.getByRole('tab', { name: 'Responsables' }).click();
     const retirer = page.locator('[data-testid^="retirer-"]').first();
+    const autres = page.getByTestId('autres-actions').first();
+    await autres.click();
     await retirer.click();
     const confirmation = page.getByRole('alertdialog', {
       name: 'Retirer le lien',
@@ -150,7 +152,7 @@ for (const { nom, largeur, hauteur } of LARGEURS) {
     await verifierAccessibilite(page, `Confirmation du retrait (${nom} px)`);
     await page.getByTestId('annuler-confirmation').click();
     await expect(confirmation).toBeHidden();
-    await expect(retirer).toBeFocused();
+    await expect(autres).toBeFocused();
   });
 }
 

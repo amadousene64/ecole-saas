@@ -8,8 +8,14 @@ input {
   font: inherit;
   padding: var(--ecole-espace-3) var(--ecole-espace-3);
   border: 1px solid var(--ecole-bordure-champ);
-  border-radius: 8px;
+  border-radius: var(--ecole-rayon-controle);
   background: var(--ecole-surface);
   color: inherit;
   letter-spacing: 0.08em;
+}
+label {
+  font-weight: 600;
+}
+#aide-code {
+  margin: 0;
 }

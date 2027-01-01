@@ -1,6 +1,14 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
-import { Api, statistiqueDirection, TableauDeBordDto } from '@ecole/api-client';
+import {
+  AnneeScolaireDto,
+  anneeScolaireEnCours,
+  Api,
+  PeriodeDto,
+  periodeLister,
+  statistiqueDirection,
+  TableauDeBordDto,
+} from '@ecole/api-client';
 
 export type Periode = NonNullable<TableauDeBordDto['periode']>;
 export type Cycle = NonNullable<TableauDeBordDto['cycle']>;
@@ -13,6 +21,18 @@ export class ServiceStatistiques {
   /** @param cycle undefined : tous les cycles */
   direction(periode: Periode, cycle?: Cycle): Promise<TableauDeBordDto> {
     return this.api.invoke(statistiqueDirection, { periode, cycle });
+  }
+
+  /** Année en cours et ses périodes (tous cycles), pour la frise. */
+  async anneeEnCours(): Promise<{
+    annee: AnneeScolaireDto;
+    periodes: PeriodeDto[];
+  }> {
+    const annee = await this.api.invoke(anneeScolaireEnCours, {});
+    const periodes = annee.id
+      ? await this.api.invoke(periodeLister, { anneeId: annee.id })
+      : [];
+    return { annee, periodes };
   }
 }
 

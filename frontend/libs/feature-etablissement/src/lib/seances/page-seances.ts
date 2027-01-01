@@ -12,10 +12,13 @@ import {
   SeanceDto,
 } from '@ecole/api-client';
 import {
-  CHAMPS_FORMULAIRE,
+  Avatar,
   Champ,
+  CHAMPS_FORMULAIRE,
+  Classe,
   Confirmation,
   EnTetePage,
+  MenuActions,
   Pastille,
 } from '@ecole/ui';
 import { messageErreur } from '../commun/erreurs';
@@ -47,6 +50,9 @@ type Annulation = { seance: SeanceDto; cause: 'ABSENCE_ENSEIGNANT' | 'AUTRE' };
   selector: 'ecole-page-seances',
   providers: [CHAMPS_FORMULAIRE],
   imports: [
+    Avatar,
+    Classe,
+    MenuActions,
     Champ,
     Confirmation,
     DatePipe,
@@ -84,7 +90,7 @@ type Annulation = { seance: SeanceDto; cause: 'ABSENCE_ENSEIGNANT' | 'AUTRE' };
       </button>
     </ecole-en-tete-page>
 
-    <div class="filtres-liste" role="search" aria-label="Filtres des séances">
+    <div class="filtres-courts" role="search" aria-label="Filtres des séances">
       <ecole-champ libelle="Journée">
         <mat-form-field appearance="outline">
           <input
@@ -103,13 +109,32 @@ type Annulation = { seance: SeanceDto; cause: 'ABSENCE_ENSEIGNANT' | 'AUTRE' };
             (selectionChange)="choisirCycle($event.value)"
             data-testid="filtre-cycle-seances"
           >
-            <mat-option value="">Tous</mat-option>
+            <mat-option value="">Tous les cycles</mat-option>
             @for (c of cycles; track c) {
               <mat-option [value]="c">{{ libelleCycle(c) }}</mat-option>
             }
           </mat-select>
         </mat-form-field>
       </ecole-champ>
+      @if (seances().length > 0) {
+        <p class="bilan" data-testid="bilan-seances">
+          <span
+            ><strong>{{ seances().length }}</strong> séance{{
+              seances().length > 1 ? 's' : ''
+            }}</span
+          >
+          @if (annulees(); as n) {
+            <span class="annulees"
+              ><strong>{{ n }}</strong> annulée{{ n > 1 ? 's' : '' }}</span
+            >
+          }
+          @if (remplacees(); as n) {
+            <span class="remplacees"
+              ><strong>{{ n }}</strong> remplacement{{ n > 1 ? 's' : '' }}</span
+            >
+          }
+        </p>
+      }
     </div>
 
     @if (erreur(); as message) {
@@ -128,103 +153,136 @@ type Annulation = { seance: SeanceDto; cause: 'ABSENCE_ENSEIGNANT' | 'AUTRE' };
       </p>
     }
 
-    <table class="cartes" data-testid="table-seances">
-      <thead>
+    <table class="cartes seances" data-testid="table-seances">
+      <thead class="sr-only">
         <tr>
-          <th>Horaire</th>
-          <th>Classe</th>
-          <th>Séance</th>
-          <th>Enseignant</th>
-          <th>État</th>
-          <th><span class="sr-only">Actions</span></th>
+          <th scope="col">Classe</th>
+          <th scope="col">Séance</th>
+          <th scope="col">Enseignant</th>
+          <th scope="col">État</th>
+          <th scope="col">Actions</th>
         </tr>
       </thead>
-      <tbody>
-        @for (s of seances(); track s.id) {
-          <tr [attr.data-testid]="'seance-' + s.classe + '-' + heure(s.debut)">
-            <td data-label="Horaire" class="mono">
-              {{ heure(s.debut) }} – {{ heure(s.fin) }}
-            </td>
-            <td data-label="Classe">{{ s.classe }}</td>
-            <td data-label="Séance">
-              {{ libelle(s) }}
-              @if (s.salle) {
-                <span class="aide"> · {{ s.salle }}</span>
-              }
-            </td>
-            <td data-label="Enseignant">
-              {{ s.enseignant ?? '—' }}
-              @if (s.remplacantId) {
-                <ecole-pastille ton="fleuve">Remplaçant</ecole-pastille>
-              }
-            </td>
-            <td data-label="État">
-              @if (s.statut === 'ANNULEE') {
-                <ecole-pastille ton="bissap">Annulée</ecole-pastille>
-                <div class="aide">{{ cause(s.cause) }} · {{ s.motif }}</div>
-              } @else {
-                <ecole-pastille ton="primaire">Prévue</ecole-pastille>
-              }
-            </td>
-            <td data-label="Actions">
-              @if (s.statut === 'ANNULEE') {
-                @if (s.cause !== 'JOUR_NON_TRAVAILLE') {
-                  <button matButton type="button" (click)="retablir(s)">
-                    Rétablir<span class="sr-only"> la séance</span>
-                  </button>
-                }
-              } @else {
-                <button
-                  matButton
-                  type="button"
-                  (click)="
-                    annulation.set({ seance: s, cause: 'ABSENCE_ENSEIGNANT' })
-                  "
-                  [attr.data-testid]="
-                    'absence-' + s.classe + '-' + heure(s.debut)
-                  "
-                >
-                  Enseignant absent
-                </button>
-                <button
-                  matButton
-                  type="button"
-                  (click)="annulation.set({ seance: s, cause: 'AUTRE' })"
-                >
-                  Annuler<span class="sr-only"> la séance</span>
-                </button>
-                @if (s.remplacantId) {
-                  <button
-                    matButton
-                    type="button"
-                    (click)="retirerRemplacant(s)"
-                  >
-                    Retirer le remplaçant
-                  </button>
-                } @else {
-                  <button
-                    matButton
-                    type="button"
-                    (click)="remplacement.set(s)"
-                    [attr.data-testid]="
-                      'remplacant-' + s.classe + '-' + heure(s.debut)
-                    "
-                  >
-                    Remplaçant
-                  </button>
-                }
-              }
-            </td>
+      @for (g of parHeure(); track g.heure) {
+        <tbody>
+          <tr class="heure">
+            <th colspan="5" scope="rowgroup">{{ g.heure }}</th>
           </tr>
-        } @empty {
+          @for (s of g.seances; track s.id) {
+            <tr
+              [attr.data-testid]="'seance-' + s.classe + '-' + heure(s.debut)"
+            >
+              <td data-label="Classe">
+                <ecole-classe [nom]="s.classe ?? ''" [cycle]="s.codeCycle" />
+              </td>
+              <td data-label="Séance">
+                <span>
+                  <strong>{{ libelle(s) }}</strong>
+                  @if (s.salle) {
+                    <span class="detail">{{ s.salle }}</span>
+                  }
+                </span>
+              </td>
+              <td data-label="Enseignant">
+                @if (s.enseignant; as nom) {
+                  <span class="personne">
+                    <ecole-avatar [nom]="nom" />
+                    <span>
+                      {{ nom }}
+                      @if (s.remplacantId) {
+                        <span class="detail"
+                          ><ecole-pastille ton="fleuve" icone="echange"
+                            >Remplaçant</ecole-pastille
+                          ></span
+                        >
+                      }
+                    </span>
+                  </span>
+                } @else {
+                  —
+                }
+              </td>
+              <td data-label="État">
+                @if (s.statut === 'ANNULEE') {
+                  <span>
+                    <ecole-pastille ton="bissap">Annulée</ecole-pastille>
+                    <span class="detail">{{ raison(s) }}</span>
+                  </span>
+                } @else {
+                  <ecole-pastille ton="primaire">Prévue</ecole-pastille>
+                }
+              </td>
+              <td data-label="Actions">
+                @if (s.statut === 'ANNULEE') {
+                  @if (s.cause !== 'JOUR_NON_TRAVAILLE') {
+                    <button matButton type="button" (click)="retablir(s)">
+                      Rétablir<span class="sr-only"> la séance</span>
+                    </button>
+                  }
+                } @else {
+                  @if (s.remplacantId) {
+                    <button
+                      matButton
+                      type="button"
+                      (click)="retirerRemplacant(s)"
+                    >
+                      Retirer le remplaçant
+                    </button>
+                  } @else {
+                    <button
+                      matButton
+                      type="button"
+                      (click)="
+                        annulation.set({
+                          seance: s,
+                          cause: 'ABSENCE_ENSEIGNANT',
+                        })
+                      "
+                      [attr.data-testid]="
+                        'absence-' + s.classe + '-' + heure(s.debut)
+                      "
+                    >
+                      Enseignant absent
+                    </button>
+                  }
+                  <ecole-menu-actions
+                    [libelle]="'Autres actions : ' + resume(s)"
+                  >
+                    @if (!s.remplacantId) {
+                      <button
+                        matButton
+                        type="button"
+                        (click)="remplacement.set(s)"
+                        [attr.data-testid]="
+                          'remplacant-' + s.classe + '-' + heure(s.debut)
+                        "
+                      >
+                        Désigner un remplaçant
+                      </button>
+                    }
+                    <button
+                      matButton
+                      type="button"
+                      (click)="annulation.set({ seance: s, cause: 'AUTRE' })"
+                    >
+                      Annuler<span class="sr-only"> la séance</span>
+                    </button>
+                  </ecole-menu-actions>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      } @empty {
+        <tbody>
           <tr>
-            <td colspan="6" class="aide">
+            <td colspan="5" class="aide">
               Aucune séance ce jour-là (jour férié, sans cours, ou emploi du
               temps à saisir).
             </td>
           </tr>
-        }
-      </tbody>
+        </tbody>
+      }
     </table>
 
     @if (annulation(); as a) {
@@ -294,7 +352,10 @@ type Annulation = { seance: SeanceDto; cause: 'ABSENCE_ENSEIGNANT' | 'AUTRE' };
       />
     }
   `,
-  styleUrl: '../../../../ui/src/lib/styles/ecran.scss',
+  styleUrls: [
+    '../../../../ui/src/lib/styles/ecran.scss',
+    './page-seances.scss',
+  ],
 })
 export class PageSeances {
   private readonly service = inject(ServiceEmploiDuTemps);
@@ -303,7 +364,6 @@ export class PageSeances {
   private readonly serviceClasses = inject(ServiceClasses);
   protected readonly heure = heure;
   protected readonly libelle = libelleSeance;
-  protected readonly cause = libelleCause;
   protected readonly libelleCycle = libelleCycle;
   protected readonly cycles = ['ELEMENTAIRE', 'MOYEN', 'SECONDAIRE'];
 
@@ -324,6 +384,26 @@ export class PageSeances {
 
   protected readonly jourDeclare = computed(
     () => this.jours().find((j) => j.date === this.date()) ?? null,
+  );
+
+  /** Séances de la journée regroupées par horaire, dans l'ordre. */
+  protected readonly parHeure = computed(() => {
+    const groupes = new Map<string, SeanceDto[]>();
+    for (const s of this.seances()) {
+      const cle = `De ${heure(s.debut)} à ${heure(s.fin)}`;
+      groupes.set(cle, [...(groupes.get(cle) ?? []), s]);
+    }
+    return [...groupes]
+      .map(([h, seances]) => ({ heure: h, seances }))
+      .sort((a, b) => a.heure.localeCompare(b.heure));
+  });
+  protected readonly annulees = computed(
+    () => this.seances().filter((s) => s.statut === 'ANNULEE').length,
+  );
+  protected readonly remplacees = computed(
+    () =>
+      this.seances().filter((s) => s.statut !== 'ANNULEE' && s.remplacantId)
+        .length,
   );
 
   constructor() {
@@ -371,6 +451,15 @@ export class PageSeances {
   protected async choisirCycle(cycle: string): Promise<void> {
     this.cycle.set(cycle);
     await this.charger();
+  }
+
+  /** Cause et motif d'une annulation, sans répéter le motif quand il dit la même chose. */
+  protected raison(s: SeanceDto): string {
+    const cause = libelleCause(s.cause);
+    const simple = (t: string) => t.toLowerCase().replace(/[’']/g, "'").trim();
+    return !s.motif || simple(s.motif) === simple(cause)
+      ? cause
+      : `${cause} : ${s.motif}`;
   }
 
   protected resume(s: SeanceDto): string {

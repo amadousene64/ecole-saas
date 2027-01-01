@@ -53,6 +53,23 @@ const COUPLES: [texte: string, fond: string][] = [
   // Bouton destructif des confirmations (texte blanc sur rouge).
   ['sur-primaire', 'bissap'],
   ['sur-primaire', 'bissap-survol'],
+  // Menu et en-têtes : le tableau, et le repère craie.
+  ['sur-primaire', 'tableau'],
+  ['sur-tableau', 'tableau'],
+  ['sur-tableau-discret', 'tableau'],
+  ['sur-primaire', 'tableau-survol'],
+  ['sur-tableau-discret', 'tableau-survol'],
+  ['tableau', 'craie'],
+  ['tableau', 'fond'],
+  // Étiquettes de classe et cours de l'emploi du temps.
+  ['elementaire-texte', 'elementaire-fond'],
+  ['moyen-texte', 'moyen-fond'],
+  ['secondaire-texte', 'secondaire-fond'],
+  ['groupe-a', 'groupe-a-fond'],
+  ['groupe-b', 'groupe-b-fond'],
+  ['groupe-c', 'groupe-c-fond'],
+  ['groupe-d', 'groupe-d-fond'],
+  ['groupe-e', 'groupe-e-fond'],
 ];
 
 /**
@@ -73,7 +90,7 @@ describe('jetons de couleur', () => {
       'primaire-doux': '#e4f0ea',
       texte: '#16201c',
       'texte-secondaire': '#56635d',
-      fond: '#f5f6f3',
+      fond: '#f3f6f4',
       bordure: '#dde3df',
       'bordure-champ': '#7e8a84',
       surface: '#ffffff',
@@ -83,6 +100,11 @@ describe('jetons de couleur', () => {
       'bissap-fond': '#fdecea',
       fleuve: '#1d5fa8',
       'fleuve-fond': '#e7eef8',
+      tableau: '#17382d',
+      craie: '#f4c843',
+      elementaire: '#b2580f',
+      moyen: '#1f7f93',
+      secondaire: '#6e3f8e',
     });
   });
 

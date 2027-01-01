@@ -1,7 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatiereDto } from '@ecole/api-client';
-import { Confirmation, Pastille } from '@ecole/ui';
+import { Confirmation, MenuActions, Pastille } from '@ecole/ui';
 import { Droits } from '../commun/droits';
 import { codeErreur, messageErreur } from '../commun/erreurs';
 import { ServiceEnseignements } from '../services/service-enseignements';
@@ -14,7 +14,13 @@ import { CYCLES, ModaleMatiere } from './modale-matiere';
  */
 @Component({
   selector: 'ecole-section-matieres',
-  imports: [Confirmation, MatButtonModule, ModaleMatiere, Pastille],
+  imports: [
+    MenuActions,
+    Confirmation,
+    MatButtonModule,
+    ModaleMatiere,
+    Pastille,
+  ],
   template: `
     @if (erreur(); as message) {
       <p class="message erreur" role="alert" data-testid="erreur-matieres">
@@ -62,7 +68,7 @@ import { CYCLES, ModaleMatiere } from './modale-matiere';
       <tbody>
         @for (m of matieres(); track m.id) {
           <tr [attr.data-testid]="'matiere-' + m.code">
-            <td data-label="Code" class="mono">{{ m.code }}</td>
+            <td data-label="Code" class="texte-secondaire">{{ m.code }}</td>
             <td data-label="Matière">
               {{ m.libelle }}
               @if (!m.actif) {
@@ -80,9 +86,11 @@ import { CYCLES, ModaleMatiere } from './modale-matiere';
                 >
                   Modifier<span class="sr-only"> {{ m.libelle }}</span>
                 </button>
-                <button matButton type="button" (click)="aSupprimer.set(m)">
-                  Supprimer<span class="sr-only"> {{ m.libelle }}</span>
-                </button>
+                <ecole-menu-actions [libelle]="'Autres actions : ' + m.libelle"
+                  ><button matButton type="button" (click)="aSupprimer.set(m)">
+                    Supprimer<span class="sr-only"> {{ m.libelle }}</span>
+                  </button></ecole-menu-actions
+                >
               </td>
             }
           </tr>

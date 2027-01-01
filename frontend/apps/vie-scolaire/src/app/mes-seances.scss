@@ -1,0 +1,36 @@
+// Journée de l'enseignant : une carte par séance, l'heure à gauche, la classe à droite. Lisible d'un
+// coup d'œil sur téléphone.
+.journee {
+  display: grid;
+  gap: var(--ecole-espace-3);
+  max-width: 720px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  .carte {
+    display: flex;
+    align-items: center;
+    gap: var(--ecole-espace-4);
+    padding: var(--ecole-espace-3) var(--ecole-espace-4);
+  }
+}
+
+.heures {
+  flex: none;
+  font-size: 16px;
+}
+
+.quoi {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.annulee .heures,
+.annulee .quoi > strong {
+  color: var(--ecole-texte-secondaire);
+  text-decoration: line-through;
+}
