@@ -512,6 +512,69 @@ class SeancesApiTest extends TestEmploiDuTemps {
   }
 
   @Test
+  void uneSeanceNeSeRetablitPasSiSonRemplacantEstPrisAilleurs() throws Exception {
+    JsonNode maths6B = mathsEn6BEtEspagnolEn6AAuMemeMoment();
+    JsonNode remplacee = remplacer(maths6B, COLLEGUE).corps();
+    JsonNode annulee = annuler(DIRECTEUR_A, remplacee, corps("motif", "Sortie")).corps();
+    // La séance annulée le libère : il remplace ailleurs à la même heure.
+    Reponse ailleurs = remplacer(seance(DEMAIN, sixiemeA, "10:00"), COLLEGUE);
+    assertThat(ailleurs.statut()).as(ailleurs.corps().toString()).isEqualTo(200);
+
+    Reponse refus = retablir(annulee);
+    assertThat(refus.statut()).isEqualTo(409);
+    assertThat(refus.code()).isEqualTo("REMPLACANT_OCCUPE");
+    assertThat(seance(DEMAIN, sixiemeB, "10:00").path("statut").asText()).isEqualTo("ANNULEE");
+
+    // Libéré de l'autre séance, il reprend celle-ci.
+    Reponse retrait =
+        envoyer(
+            HttpMethod.DELETE,
+            DIRECTEUR_A,
+            urlRemplacant(ailleurs.corps()),
+            ailleurs.corps(),
+            null);
+    assertThat(retrait.statut()).as(retrait.corps().toString()).isEqualTo(200);
+    Reponse retablie = retablir(annulee);
+    assertThat(retablie.statut()).as(retablie.corps().toString()).isEqualTo(200);
+    assertThat(retablie.corps().path("enseignantId").asText()).isEqualTo(COLLEGUE.toString());
+  }
+
+  @Test
+  void uneSeanceNeSeRetablitPasSiSonEnseignantRemplaceAilleurs() throws Exception {
+    JsonNode maths6B = mathsEn6BEtEspagnolEn6AAuMemeMoment();
+    JsonNode annulee = annuler(DIRECTEUR_A, maths6B, corps("motif", "Sortie")).corps();
+    Reponse ailleurs = remplacer(seance(DEMAIN, sixiemeA, "10:00"), ENSEIGNANT);
+    assertThat(ailleurs.statut()).as(ailleurs.corps().toString()).isEqualTo(200);
+
+    assertThat(retablir(annulee).code()).isEqualTo("REMPLACANT_OCCUPE");
+  }
+
+  /** Jeudi à 10 h : maths en 6e B (séance renvoyée), espagnol sans enseignant affecté en 6e A. */
+  private JsonNode mathsEn6BEtEspagnolEn6AAuMemeMoment() throws Exception {
+    publie(sixiemeA, 0, JOUR, List.of(cours("THURSDAY", m10, esp)));
+    publie(sixiemeB, 0, JOUR, List.of(cours("THURSDAY", m10, maths)));
+    return seance(DEMAIN, sixiemeB, "10:00");
+  }
+
+  private static String urlRemplacant(JsonNode seance) {
+    return "/api/v1/seances/" + seance.path("id").asText() + "/remplacant";
+  }
+
+  private Reponse remplacer(JsonNode seance, UUID qui) throws Exception {
+    return envoyer(
+        HttpMethod.PUT, DIRECTEUR_A, urlRemplacant(seance), seance, corps("remplacantId", qui));
+  }
+
+  private Reponse retablir(JsonNode seance) throws Exception {
+    return envoyer(
+        HttpMethod.DELETE,
+        DIRECTEUR_A,
+        "/api/v1/seances/" + seance.path("id").asText() + "/annulation",
+        seance,
+        null);
+  }
+
+  @Test
   void laNouvelleVersionReconcilieLesJourneesFuturesDejaGenerees() throws Exception {
     emploiDuTempsDeLaSixiemeA();
     // Jeudi généré à l'avance : maths à 8 h annulée, maths à 15 h.
