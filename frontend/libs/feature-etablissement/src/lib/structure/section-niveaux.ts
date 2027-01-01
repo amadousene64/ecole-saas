@@ -215,7 +215,7 @@ export class SectionNiveaux {
     libelle: ['', [Validators.required, Validators.maxLength(80)]],
     ordre: [1, [Validators.required, Validators.min(1)]],
     /** 0 : suit le cycle ; 10 ou 20 : surcharge du niveau. */
-    base: [0],
+    base: [0, Validators.required],
     serieIds: [[] as string[]],
     actif: [true],
   });

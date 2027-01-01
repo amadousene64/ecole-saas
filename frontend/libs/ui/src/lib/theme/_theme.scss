@@ -71,6 +71,12 @@ $c: jetons.$couleurs;
         outline: map.get($c, 'bordure-champ'),
         outline-variant: map.get($c, 'bordure'),
         // Échelle : corps 15, libellés 13/600 (boutons : 15/600).
+        // Pas d'interlettrage Material : champs et boutons se lisent comme le reste du texte.
+        body-large-tracking: 0,
+        body-medium-tracking: 0,
+        body-small-tracking: 0,
+        label-large-tracking: 0,
+        label-medium-tracking: 0,
         body-large-size: 15px,
         body-large-line-height: 22px,
         body-medium-size: 15px,

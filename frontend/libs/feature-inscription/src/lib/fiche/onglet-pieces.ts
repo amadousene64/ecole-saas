@@ -149,7 +149,9 @@ export function controlerFichier(fichier: File): string | null {
             </mat-form-field>
           </ecole-champ>
           <div class="champ-fichier">
-            <label for="fichier-piece">Fichier (PDF, JPEG ou PNG, 5 Mo)</label>
+            <label for="fichier-piece" class="libelle"
+              >Fichier (PDF, JPEG ou PNG, 5 Mo)</label
+            >
             <input
               id="fichier-piece"
               type="file"
@@ -158,17 +160,17 @@ export function controlerFichier(fichier: File): string | null {
               data-testid="champ-fichier-piece"
             />
           </div>
-        </div>
-        <div class="actions">
-          <button
-            matButton="filled"
-            type="button"
-            [disabled]="occupe() || !fichier()"
-            (click)="deposer()"
-            data-testid="deposer-piece"
-          >
-            Déposer
-          </button>
+          <div class="actions">
+            <button
+              matButton="filled"
+              type="button"
+              [disabled]="occupe() || !fichier()"
+              (click)="deposer()"
+              data-testid="deposer-piece"
+            >
+              Déposer
+            </button>
+          </div>
         </div>
       </section>
     }

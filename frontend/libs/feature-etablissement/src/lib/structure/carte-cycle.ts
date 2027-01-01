@@ -136,9 +136,9 @@ export class CarteCycle {
 
   protected readonly formulaire = inject(NonNullableFormBuilder).group({
     libelle: ['', [Validators.required, Validators.maxLength(80)]],
-    typePeriode: ['SEMESTRE' as TypePeriode],
-    modeNotation: ['COEFFICIENT' as ModeNotation],
-    baseMoyenne: [20],
+    typePeriode: ['SEMESTRE' as TypePeriode, Validators.required],
+    modeNotation: ['COEFFICIENT' as ModeNotation, Validators.required],
+    baseMoyenne: [20, Validators.required],
   });
 
   protected readonly nomCycle = computed(

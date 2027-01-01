@@ -208,7 +208,7 @@ import { ServiceStructure } from '../services/service-structure';
             <button
               matButton="filled"
               type="submit"
-              [disabled]="occupe() || !formulaireValide()"
+              [disabled]="occupe()"
               data-testid="enregistrer-classe"
             >
               {{ edition() ? 'Enregistrer' : 'Ajouter' }}

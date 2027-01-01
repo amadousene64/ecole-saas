@@ -3,3 +3,9 @@
   flex-direction: column;
   gap: var(--ecole-espace-libelle);
 }
+@media (min-width: 900px) {
+  // Place pour le nom du fichier.
+  .formulaire > .champ-fichier {
+    grid-column: span 2;
+  }
+}

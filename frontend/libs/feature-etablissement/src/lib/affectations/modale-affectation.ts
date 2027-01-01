@@ -119,6 +119,7 @@ let suivant = 0;
             <mat-form-field appearance="outline">
               <mat-select
                 formControlName="classeId"
+                required
                 data-testid="champ-classe-affectation"
               >
                 @for (c of classesProposees(); track c.id) {
@@ -133,6 +134,7 @@ let suivant = 0;
             <mat-form-field appearance="outline">
               <mat-select
                 formControlName="matiereId"
+                required
                 data-testid="champ-matiere-affectation"
               >
                 @for (m of matieresProposees(); track m.id) {

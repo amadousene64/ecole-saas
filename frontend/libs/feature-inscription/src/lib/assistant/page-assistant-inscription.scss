@@ -161,34 +161,6 @@
 }
 
 // Champ fichier natif masqué, déclenché par son libellé (bouton contour).
-.deposer {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  padding: 0 var(--ecole-espace-4);
-  border: 1px solid var(--ecole-bordure-champ);
-  border-radius: var(--ecole-rayon-controle);
-  color: var(--ecole-primaire);
-  font-weight: 600;
-  cursor: pointer;
-
-  input {
-    position: absolute;
-    inset: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-
-  &:focus-within {
-    outline: 2px solid var(--ecole-primaire);
-    outline-offset: 2px;
-  }
-
-  &.occupe {
-    opacity: 0.6;
-  }
-}
 
 // --- Étape 5 : récapitulatif (maquette 09) ---
 .recap {

@@ -11,13 +11,12 @@ img {
   object-fit: contain;
   margin-bottom: var(--ecole-espace-2);
 }
-.fichier {
-  display: block;
-  margin: var(--ecole-espace-2) 0;
-}
-.fichier span {
-  display: block;
-  margin-bottom: var(--ecole-espace-libelle);
+.actions-image {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ecole-espace-boutons);
+  margin-top: var(--ecole-espace-3);
 }
 .aide {
   color: var(--ecole-texte-secondaire);

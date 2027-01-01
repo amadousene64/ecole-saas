@@ -116,7 +116,7 @@ export class ModaleAppel implements OnInit {
   protected readonly erreur = signal<string | null>(null);
   protected readonly occupe = signal(false);
   protected readonly formulaire = inject(NonNullableFormBuilder).group({
-    modeAppel: ['SEANCE' as 'DEMI_JOURNEE' | 'SEANCE'],
+    modeAppel: ['SEANCE' as 'DEMI_JOURNEE' | 'SEANCE', Validators.required],
     separation: ['13:00', Validators.required],
   });
 

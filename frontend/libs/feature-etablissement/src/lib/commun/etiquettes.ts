@@ -39,7 +39,7 @@ export const LIBELLES_CYCLE: Record<string, string> = {
 
 /** Nom du cycle dans l'interface, quel que soit le libellé enregistré par l'école. */
 export function nomCycle(
-  cycle: { code?: string; libelle?: string } | undefined,
+  cycle: { code?: string; libelle?: string } | null | undefined,
 ): string {
   return LIBELLES_CYCLE[cycle?.code ?? ''] ?? cycle?.libelle ?? '';
 }

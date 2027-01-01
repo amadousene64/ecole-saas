@@ -30,20 +30,23 @@ const TYPES_ACCEPTES = ['image/png', 'image/jpeg'];
           PNG ou JPEG, {{ tailleMaxKo() }} Ko au plus, 2000 pixels de côté au
           plus.
         </p>
-        <label class="fichier">
-          <span>{{ url() ? 'Remplacer' : 'Téléverser' }} : {{ titre() }}</span>
-          <input
-            type="file"
-            accept="image/png,image/jpeg"
-            [attr.data-testid]="'fichier-' + type()"
-            (change)="choisir($event)"
-          />
-        </label>
-        @if (url()) {
-          <button matButton type="button" (click)="supprimer.emit()">
-            Supprimer
-          </button>
-        }
+        <div class="actions-image">
+          <label class="deposer">
+            <input
+              type="file"
+              accept="image/png,image/jpeg"
+              [attr.data-testid]="'fichier-' + type()"
+              (change)="choisir($event)"
+            />
+            {{ url() ? 'Remplacer' : 'Choisir une image' }}
+            <span class="sr-only">: {{ titre() }}</span>
+          </label>
+          @if (url()) {
+            <button matButton type="button" (click)="supprimer.emit()">
+              Supprimer
+            </button>
+          }
+        </div>
         @if (probleme(); as message) {
           <p class="message erreur" role="alert">{{ message }}</p>
         }

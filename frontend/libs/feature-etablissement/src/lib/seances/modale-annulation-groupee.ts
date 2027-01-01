@@ -96,6 +96,7 @@ type Portee = 'ECOLE' | 'CYCLE' | 'ENSEIGNANT' | 'CLASSE';
               <mat-form-field appearance="outline">
                 <mat-select
                   formControlName="cible"
+                  required
                   data-testid="champ-groupee-cible"
                 >
                   @for (c of cycles; track c) {
@@ -110,6 +111,7 @@ type Portee = 'ECOLE' | 'CYCLE' | 'ENSEIGNANT' | 'CLASSE';
               <mat-form-field appearance="outline">
                 <mat-select
                   formControlName="cible"
+                  required
                   data-testid="champ-groupee-cible"
                 >
                   @for (m of enseignants(); track m.utilisateurId) {
@@ -126,6 +128,7 @@ type Portee = 'ECOLE' | 'CYCLE' | 'ENSEIGNANT' | 'CLASSE';
               <mat-form-field appearance="outline">
                 <mat-select
                   formControlName="cible"
+                  required
                   data-testid="champ-groupee-cible"
                 >
                   @for (c of classes(); track c.id) {
@@ -188,7 +191,7 @@ export class ModaleAnnulationGroupee implements OnInit {
 
   protected readonly formulaire = inject(NonNullableFormBuilder).group({
     date: ['', Validators.required],
-    portee: ['ECOLE' as Portee],
+    portee: ['ECOLE' as Portee, Validators.required],
     cible: [''],
     motif: ['', [Validators.required, Validators.maxLength(200)]],
   });
