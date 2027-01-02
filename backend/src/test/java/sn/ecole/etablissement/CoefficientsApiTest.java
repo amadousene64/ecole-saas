@@ -6,6 +6,7 @@ import static sn.ecole.Fixtures.COMPTABLE_A;
 import static sn.ecole.Fixtures.DIRECTEUR_A;
 import static sn.ecole.Fixtures.DIRECTEUR_B;
 import static sn.ecole.Fixtures.ELEVE_A;
+import static sn.ecole.Fixtures.ENSEIGNANT_A_PARENT_B;
 import static sn.ecole.Fixtures.PARENT_A;
 import static sn.ecole.Fixtures.SECRETARIAT_A;
 import static sn.ecole.Fixtures.SURVEILLANT_A;
@@ -151,6 +152,29 @@ class CoefficientsApiTest extends TestEtablissement {
   }
 
   @Test
+  void leSecretariatNeRetirePasUneMatiereQuiAUnCoefficient() throws Exception {
+    JsonNode s2 = tleS2();
+    definir(DIRECTEUR_A, A, s2, List.of(valeur(s2, "ESP", 2)));
+    String id = ligne(s2, "ESP").path("matiereId").asText();
+    String url = "/api/v1/matieres/" + id;
+    assertThat(delete(SECRETARIAT_A, A, url).code()).isEqualTo("MATIERE_NOTEE");
+    assertThat(put(SECRETARIAT_A, A, url, 0, espagnol("MOYEN")).code()).isEqualTo("MATIERE_NOTEE");
+    // Quitter un cycle où elle n'est pas notée reste possible, comme la renommer.
+    Reponse r = put(SECRETARIAT_A, A, url, 0, espagnol("SECONDAIRE"));
+    assertThat(r.statut()).as(r.corps().toString()).isEqualTo(200);
+    JsonNode saisie = tleS2();
+    assertThat(saisie.path("total").decimalValue()).isEqualByComparingTo("2");
+    // Le coefficient retiré, elle se supprime.
+    definir(DIRECTEUR_A, A, saisie, List.of());
+    assertThat(delete(SECRETARIAT_A, A, url).statut()).isEqualTo(204);
+  }
+
+  private static Object espagnol(String cycle) {
+    return corps(
+        "code", "ESP", "libelle", "Espagnol", "cycles", List.of(cycle), "ordre", 90, "actif", true);
+  }
+
+  @Test
   void uneVersionPerimeeEstRefusee() throws Exception {
     JsonNode vide = tleS2();
     definir(DIRECTEUR_A, A, vide, List.of(valeur(vide, "MATHS", 5)));
@@ -161,11 +185,14 @@ class CoefficientsApiTest extends TestEtablissement {
   @Test
   void seulsLaDirectionEtLeCenseurEcrivent() throws Exception {
     JsonNode s2 = tleS2();
-    for (UUID qui : List.of(SECRETARIAT_A, SURVEILLANT_A, COMPTABLE_A, PARENT_A, ELEVE_A)) {
+    for (UUID qui :
+        List.of(
+            SECRETARIAT_A, SURVEILLANT_A, COMPTABLE_A, ENSEIGNANT_A_PARENT_B, PARENT_A, ELEVE_A)) {
       assertThat(definir(qui, A, s2, List.of()).code()).isEqualTo("ACCES_REFUSE");
     }
     assertThat(get(PARENT_A, A, URL).code()).isEqualTo("ACCES_REFUSE");
     assertThat(get(ELEVE_A, A, URL).code()).isEqualTo("ACCES_REFUSE");
+    assertThat(get(ENSEIGNANT_A_PARENT_B, B, URL).code()).isEqualTo("ACCES_REFUSE");
   }
 
   @Test

@@ -39,6 +39,9 @@ déclarés dans la table mais invisibles.
 Le secrétariat n'a **pas** : le cachet et la signature (directeur seul, champ masqué), l'onglet Cycles
 et ses paramètres de notation, l'ouverture et la clôture d'une année (actions `etablissement.direction`).
 
+Les **coefficients et barèmes** (onglet de « Matières et horaires ») s'écrivent par le directeur et le
+censeur (action `notation.ecrire`) ; le secrétariat les lit.
+
 ### Le menu reflète exactement les droits du serveur
 
 - `docs/api/droits-serveur.json` relève les `@PreAuthorize` des services `etablissement` et
