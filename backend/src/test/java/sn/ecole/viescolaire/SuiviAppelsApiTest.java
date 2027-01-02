@@ -52,44 +52,6 @@ class SuiviAppelsApiTest extends TestAppels {
     return saisie;
   }
 
-  /** Rattache un responsable fictif à l'élève de cette inscription et renvoie l'id du lien. */
-  private UUID responsable(UUID inscription, String prenoms, String telephone, boolean urgence)
-      throws Exception {
-    UUID eleve =
-        superUtilisateur()
-            .queryForObject(
-                "SELECT eleve_id FROM ecole.inscription WHERE id = ?", UUID.class, inscription);
-    Reponse r =
-        post(
-            DIRECTEUR_A,
-            A,
-            "/api/v1/responsables",
-            corps("prenoms", prenoms, "nom", "Parent-Fictif", "telephone", telephone));
-    assertThat(r.statut()).as(r.corps().toString()).isEqualTo(201);
-    Reponse lien =
-        post(
-            DIRECTEUR_A,
-            A,
-            "/api/v1/eleves/" + eleve + "/responsables",
-            corps(
-                "responsableId",
-                r.id(),
-                "type",
-                "MERE",
-                "responsableLegal",
-                true,
-                "payeur",
-                false,
-                "contactUrgence",
-                urgence,
-                "autoriseRecuperer",
-                true,
-                "recoitNotifications",
-                true));
-    assertThat(lien.statut()).as(lien.corps().toString()).isEqualTo(201);
-    return lien.id();
-  }
-
   @Test
   void leSuiviMontreOuEnEstChaqueAppelEtLesElevesSignales() throws Exception {
     JsonNode maths = seance(JOUR, sixiemeA, "08:00");

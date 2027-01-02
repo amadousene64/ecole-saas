@@ -16,6 +16,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -30,6 +31,7 @@ import sn.ecole.shared.application.PerimetreScolaire;
 import sn.ecole.shared.domain.ErreurMetier;
 import sn.ecole.shared.domain.RoleEcole;
 import sn.ecole.shared.domain.TypeErreur;
+import sn.ecole.viescolaire.AppelEnregistre;
 import sn.ecole.viescolaire.domain.Appel;
 import sn.ecole.viescolaire.domain.AppelRepository;
 import sn.ecole.viescolaire.domain.CorrectionTardive;
@@ -105,6 +107,7 @@ public class AppelService {
   private final AffectationsScolaires equipe;
   private final PerimetreScolaire perimetre;
   private final JournalAudit journal;
+  private final ApplicationEventPublisher publication;
   private final Clock horloge;
 
   public AppelService(
@@ -116,6 +119,7 @@ public class AppelService {
       AffectationsScolaires equipe,
       PerimetreScolaire perimetre,
       JournalAudit journal,
+      ApplicationEventPublisher publication,
       Clock horloge) {
     this.appels = appels;
     this.presences = presences;
@@ -125,6 +129,7 @@ public class AppelService {
     this.equipe = equipe;
     this.perimetre = perimetre;
     this.journal = journal;
+    this.publication = publication;
     this.horloge = horloge;
   }
 
@@ -222,6 +227,7 @@ public class AppelService {
             "absents", compter(pointages, StatutPresence.ABSENT),
             "retards", compter(pointages, StatutPresence.RETARD),
             "vieScolaire", acces.vieScolaire()));
+    annoncer(appel, motifTardif);
     return vue(acces, appel);
   }
 
@@ -277,6 +283,7 @@ public class AppelService {
               "classe", s.classeId(),
               "changements", changements,
               "vieScolaire", acces.vieScolaire()));
+      annoncer(appel, motifTardif);
     }
     return vue(acces, appel);
   }
@@ -360,6 +367,13 @@ public class AppelService {
   /** Motif d'un changement fait après la journée ; null le jour même. */
   private String motifTardif(SeanceScolaire s, String motif) {
     return fenetre(s).passee(LocalDateTime.now(horloge)) ? CorrectionTardive.motif(motif) : null;
+  }
+
+  /** Annonce l'appel du jour ; une saisie d'un autre jour (avec motif) ne prévient personne. */
+  private void annoncer(Appel appel, String motifTardif) {
+    if (motifTardif == null) {
+      publication.publishEvent(new AppelEnregistre(appel.getId(), appel.getDate()));
+    }
   }
 
   private void noterTardive(Appel appel, String motif) {

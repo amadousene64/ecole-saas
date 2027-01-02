@@ -120,6 +120,17 @@ export const PAGES: readonly PageDef[] = [
     disponible: true,
   },
   {
+    id: 'notifications',
+    app: 'backoffice',
+    chemin: '/vie-scolaire/notifications',
+    libelle: 'Notifications',
+    // Messages d'absence envoyés aux familles.
+    icone: 'messages',
+    roles: ['DIRECTEUR'],
+    groupes: { DIRECTEUR: 'Vie scolaire' },
+    disponible: true,
+  },
+  {
     id: 'classes',
     app: 'backoffice',
     chemin: '/etablissement/classes',

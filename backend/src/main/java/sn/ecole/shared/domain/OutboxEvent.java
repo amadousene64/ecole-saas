@@ -3,6 +3,7 @@ package sn.ecole.shared.domain;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -49,6 +50,11 @@ public class OutboxEvent extends TenantAwareEntity {
     this.idAgregat = Objects.requireNonNull(idAgregat);
     this.typeEvenement = Objects.requireNonNull(typeEvenement);
     this.charge = Objects.requireNonNull(chargeJson);
+  }
+
+  /** Première tentative après ce délai ; avant l'enregistrement seulement. */
+  public void differer(Duration delai) {
+    this.prochaineTentativeLe = this.prochaineTentativeLe.plus(delai);
   }
 
   public void marquerTraite(Instant quand) {

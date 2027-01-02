@@ -25,7 +25,7 @@ ni sur une route**. Quand il existe, on passe l'indicateur à `true` et on branc
 
 | Rôle | Application | Menu |
 |---|---|---|
-| Directeur | administration | Accueil, Élèves, *Vie scolaire* (Emploi du temps, Séances, Appels du jour), *Organisation* (Classes et salles, Matières et horaires, Affectations), *École* (Années et périodes, Structure pédagogique, Établissement) |
+| Directeur | administration | Accueil, Élèves, *Vie scolaire* (Emploi du temps, Séances, Appels du jour, Notifications), *Organisation* (Classes et salles, Matières et horaires, Affectations), *École* (Années et périodes, Structure pédagogique, Établissement) |
 | Secrétariat | administration | Accueil, Élèves et inscriptions, Import, *Vie scolaire* (Emploi du temps), *Organisation* (Classes et salles, Matières et horaires), *École* (Années, périodes et calendrier, Niveaux et séries, Profil et logo) |
 | Censeur | administration | Accueil, Élèves, *Vie scolaire* (Emploi du temps, Séances, Appels du jour), *Organisation* (Classes en lecture seule, Matières et horaires, Affectations) |
 | Comptable | administration | Accueil, Élèves et payeurs |

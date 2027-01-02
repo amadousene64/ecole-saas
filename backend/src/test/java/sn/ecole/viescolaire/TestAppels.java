@@ -17,7 +17,7 @@ import sn.ecole.emploidutemps.TestEmploiDuTemps;
 import tools.jackson.databind.JsonNode;
 
 /** Classe de 6e A avec trois élèves fictifs et son emploi du temps, pour les tests d'appel. */
-abstract class TestAppels extends TestEmploiDuTemps {
+public abstract class TestAppels extends TestEmploiDuTemps {
 
   /** Enseignant sans affectation : remplaçant d'une séance. */
   protected static final UUID REMPLACANT = UUID.fromString("01930000-0000-7000-8000-0000000001e4");
@@ -137,5 +137,43 @@ abstract class TestAppels extends TestEmploiDuTemps {
             String.class,
             action,
             UUID.fromString(seance.path("id").asText()));
+  }
+
+  /** Rattache un responsable fictif à l'élève de cette inscription et renvoie l'id du lien. */
+  protected UUID responsable(UUID inscription, String prenoms, String telephone, boolean urgence)
+      throws Exception {
+    UUID eleve =
+        superUtilisateur()
+            .queryForObject(
+                "SELECT eleve_id FROM ecole.inscription WHERE id = ?", UUID.class, inscription);
+    Reponse r =
+        post(
+            DIRECTEUR_A,
+            A,
+            "/api/v1/responsables",
+            corps("prenoms", prenoms, "nom", "Parent-Fictif", "telephone", telephone));
+    assertThat(r.statut()).as(r.corps().toString()).isEqualTo(201);
+    Reponse lien =
+        post(
+            DIRECTEUR_A,
+            A,
+            "/api/v1/eleves/" + eleve + "/responsables",
+            corps(
+                "responsableId",
+                r.id(),
+                "type",
+                "MERE",
+                "responsableLegal",
+                true,
+                "payeur",
+                false,
+                "contactUrgence",
+                urgence,
+                "autoriseRecuperer",
+                true,
+                "recoitNotifications",
+                true));
+    assertThat(lien.statut()).as(lien.corps().toString()).isEqualTo(201);
+    return lien.id();
   }
 }

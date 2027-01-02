@@ -237,6 +237,8 @@ export type { NiveauSupprimer$Params as NiveauSupprimer$Params } from './fn/nive
 export { niveauSupprimer as niveauSupprimer } from './fn/niveau-controller/niveau-supprimer';
 export type { NiveauDefinirSeries$Params as NiveauDefinirSeries$Params } from './fn/niveau-controller/niveau-definir-series';
 export { niveauDefinirSeries as niveauDefinirSeries } from './fn/niveau-controller/niveau-definir-series';
+export type { NotificationDuJour$Params as NotificationDuJour$Params } from './fn/notification-controller/notification-du-jour';
+export { notificationDuJour as notificationDuJour } from './fn/notification-controller/notification-du-jour';
 export type { OptionEnseignementLister$Params as OptionEnseignementLister$Params } from './fn/option-enseignement-controller/option-enseignement-lister';
 export { optionEnseignementLister as optionEnseignementLister } from './fn/option-enseignement-controller/option-enseignement-lister';
 export type { OptionEnseignementCreer$Params as OptionEnseignementCreer$Params } from './fn/option-enseignement-controller/option-enseignement-creer';

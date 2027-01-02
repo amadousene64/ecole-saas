@@ -4442,6 +4442,43 @@
         "tags" : [ "niveau-controller" ]
       }
     },
+    "/api/v1/notifications" : {
+      "get" : {
+        "operationId" : "notification_duJour",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/NotificationsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Messages d'absence d'une journée (aujourd'hui par défaut), pour le directeur",
+        "tags" : [ "notification-controller" ]
+      }
+    },
     "/api/v1/options-enseignement" : {
       "get" : {
         "operationId" : "optionEnseignement_lister",
@@ -7726,6 +7763,41 @@
           }
         }
       },
+      "Message" : {
+        "type" : "object",
+        "properties" : {
+          "eleve" : {
+            "type" : "string"
+          },
+          "envoyeeLe" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "finTelephone" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "matricule" : {
+            "type" : "string"
+          },
+          "responsable" : {
+            "type" : "string"
+          },
+          "simulee" : {
+            "type" : "boolean"
+          },
+          "statut" : {
+            "type" : "string",
+            "enum" : [ "EN_ATTENTE", "ENVOYEE", "ANNULEE", "ECHEC" ]
+          },
+          "texte" : {
+            "type" : "string"
+          }
+        }
+      },
       "ModificationInscriptionRequete" : {
         "type" : "object",
         "properties" : {
@@ -7946,6 +8018,28 @@
           "seances" : {
             "type" : "integer",
             "format" : "int32"
+          }
+        }
+      },
+      "NotificationsDto" : {
+        "type" : "object",
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "delaiMinutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "messages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Message"
+            }
+          },
+          "simulation" : {
+            "type" : "boolean"
           }
         }
       },

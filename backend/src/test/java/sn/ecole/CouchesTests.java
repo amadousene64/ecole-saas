@@ -3,6 +3,7 @@ package sn.ecole;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.base.DescribedPredicate;
+import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
@@ -121,6 +122,34 @@ class CouchesTests {
                 appel ->
                     appel.getTarget().getOwner().isEquivalentTo(ContexteTenant.class)
                         && appel.getTarget().getName().equals("executer")))
+        .check(CLASSES);
+  }
+
+  /** Lectures sans utilisateur connecté : par les deux tâches de fond de la communication. */
+  @Test
+  void seulesLesTachesDeFondLisentSansUtilisateur() {
+    DescribedPredicate<JavaClass> tachesDeFond =
+        DescribedPredicate.describe(
+            "tâches de fond de la communication",
+            c ->
+                c.getFullName().equals("sn.ecole.communication.application.PreparationAbsences")
+                    || c.getFullName().equals("sn.ecole.communication.application.EnvoiSms"));
+    noClasses()
+        .that(DescribedPredicate.not(tachesDeFond))
+        .and()
+        .resideOutsideOfPackages("sn.ecole.viescolaire", "sn.ecole.viescolaire.application..")
+        .should()
+        .dependOnClassesThat()
+        .haveNameMatching("sn\\.ecole\\.viescolaire\\.AbsencesSignalees.*")
+        .check(CLASSES);
+    noClasses()
+        .that(DescribedPredicate.not(tachesDeFond))
+        .and()
+        .resideOutsideOfPackages("sn.ecole.inscription", "sn.ecole.inscription.application..")
+        .should()
+        .dependOnClassesThat()
+        .haveNameMatching(
+            "sn\\.ecole\\.inscription\\.ContactsEleve\\$(EleveANotifier|Destinataire)")
         .check(CLASSES);
   }
 }

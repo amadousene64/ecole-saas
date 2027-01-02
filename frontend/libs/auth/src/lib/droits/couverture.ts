@@ -192,6 +192,7 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'AppelService.corriger': { page: PAGES_APPEL },
   // Suivi : les appels de la journée, puis les contacts d'un absent (lecture journalisée).
   'SuiviAppelsService.duJour': { page: PAGES_SUIVI },
+  'NotificationService.duJour': { page: 'notifications' },
   'SuiviAppelsService.contacts': { page: PAGES_SUIVI },
   // Mode d'appel du cycle, réglé depuis « Matières et horaires » : directeur seul.
   'CycleService.reglerAppel': {
@@ -208,6 +209,7 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'SeancesScolairesService.aSurveiller': { exception: INTERNE },
   'SeancesScolairesService.surveille': { exception: INTERNE },
   'ContactsEleveService.aJoindre': { exception: INTERNE },
+  'ContactsEleveService.correspondants': { exception: INTERNE },
   'SeancesScolairesService.tenues': { exception: INTERNE },
   'ElevesDeClasseService.inscriptionsDe': { exception: INTERNE },
   'ElevesDeClasseService.inscrits': { exception: INTERNE },

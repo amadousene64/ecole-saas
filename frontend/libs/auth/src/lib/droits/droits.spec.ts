@@ -87,6 +87,7 @@ describe('menus par rôle', () => {
       'Emploi du temps',
       'Séances',
       'Appels du jour',
+      'Notifications',
       'Classes et salles',
       'Matières et horaires',
       'Affectations',
@@ -98,6 +99,7 @@ describe('menus par rôle', () => {
     expect(sections).toEqual([
       null,
       null,
+      'Vie scolaire',
       'Vie scolaire',
       'Vie scolaire',
       'Vie scolaire',

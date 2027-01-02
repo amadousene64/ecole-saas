@@ -395,6 +395,48 @@ Module `viescolaire`. Trois étapes, une PR chacune :
   - Lu par la **direction et le censeur** seulement. Le surveillant n'a pas encore de fiche élève ;
     l'espace parent vient en PR 10.
 
+## PR 5 : SMS d'absence (plan validé le 02/01/2027)
+
+Module `communication`. Trois étapes, une PR chacune :
+
+- **A** : préparation des messages, envoi **simulé**, écran « Notifications » du directeur ;
+- **B** : correction après l'envoi, plafond par mois et par école, activation école par école
+  (désactivée au départ) ;
+- **C** : envoi réel (API SMS d'Orange Sénégal) et suivi de la réception. Avant elle : accès Orange,
+  formalité auprès de la CDP, accord des parents à l'inscription (#36).
+
+### Décisions
+
+1. Le message part **30 minutes après l'appel** (`ecole.notifications.delai-absence`), si l'élève est
+   toujours absent.
+2. **Un seul SMS par élève, par responsable et par jour**, même s'il manque plusieurs cours.
+3. Aucun SMS pour un retard.
+4. Le prénom seulement : ni nom de famille, ni motif.
+5. Une erreur corrigée après l'envoi : un SMS de correction, une seule fois (étape B).
+6. Plafond de dépense par mois et par école : alerte à 80 %, arrêt à 100 % (étape B).
+7. L'assiduité d'un élève reste réservée à la direction et au censeur ; le surveillant y aura accès,
+   pour ses cycles, avec les justificatifs (PR 7).
+
+### Étape A : ce qui est en place
+
+- `viescolaire` publie `AppelEnregistre` quand un appel est fait ou corrigé **le jour même** ;
+  `communication` l'écrit dans l'outbox, à traiter après le délai. Une saisie des jours suivants ne
+  prévient personne.
+- Après le délai, l'appel est **relu** : élève corrigé, séance annulée ou élève parti, aucun message.
+  Un absent ajouté par une correction attend son propre délai. L'absence est relue une dernière fois
+  juste avant l'envoi.
+- Jamais entre 21 h et 7 h, ni un autre jour que celui de l'absence : le message est alors abandonné.
+- Responsables : ceux dont le lien a l'accès à l'espace parent **et** les notifications. Le droit et
+  le téléphone sont relus à l'envoi ; le téléphone n'est ni recopié dans `notification`, ni journalisé.
+- Le texte tient sur un seul SMS (160 caractères GSM) : un caractère hors alphabet (ï, ê, œ) est
+  remplacé, sinon le message en coûterait plusieurs.
+- `SmsGateway` : seule `SmsSimule` existe, rien ne part. Sur le poste de développement, le délai est
+  d'une minute.
+- Écran « Notifications » (`GET /api/v1/notifications?date=`) : directeur seulement.
+- À prévoir avant l'étape C : durée de conservation des textes, et doublon
+  possible si le serveur s'arrête entre l'envoi et son enregistrement.
+- Un envoi qui échoue 10 fois passe en « Échec » et reste visible à l'écran.
+
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
 
 1. **Cycles** : mode d'appel, heure de séparation, contrôle de la grille horaire.

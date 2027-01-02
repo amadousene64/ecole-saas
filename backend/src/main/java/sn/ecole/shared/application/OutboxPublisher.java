@@ -1,5 +1,6 @@
 package sn.ecole.shared.application;
 
+import java.time.Duration;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -26,7 +27,16 @@ public class OutboxPublisher {
   @Transactional(propagation = Propagation.MANDATORY)
   public OutboxEvent publier(
       String typeAgregat, UUID idAgregat, String typeEvenement, Object charge) {
-    return outbox.save(
-        new OutboxEvent(typeAgregat, idAgregat, typeEvenement, json.writeValueAsString(charge)));
+    return publier(typeAgregat, idAgregat, typeEvenement, charge, Duration.ZERO);
+  }
+
+  /** Comme {@link #publier}, mais le relais ne le traite pas avant ce délai. */
+  @Transactional(propagation = Propagation.MANDATORY)
+  public OutboxEvent publier(
+      String typeAgregat, UUID idAgregat, String typeEvenement, Object charge, Duration delai) {
+    OutboxEvent evenement =
+        new OutboxEvent(typeAgregat, idAgregat, typeEvenement, json.writeValueAsString(charge));
+    evenement.differer(delai);
+    return outbox.save(evenement);
   }
 }

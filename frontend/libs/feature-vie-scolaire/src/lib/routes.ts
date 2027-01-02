@@ -33,3 +33,12 @@ export const ROUTE_MON_APPEL: Route = {
   loadComponent: () => import('./appel').then((m) => m.Appel),
   title: 'Appel · Vie scolaire',
 };
+
+/** Messages d'absence envoyés aux familles, pour le directeur. */
+export const ROUTE_NOTIFICATIONS: Route = {
+  path: 'vie-scolaire/notifications',
+  canActivate: [gardePage('notifications')],
+  loadComponent: () =>
+    import('./notifications-familles').then((m) => m.NotificationsFamilles),
+  title: 'Notifications',
+};

@@ -55,6 +55,11 @@ class RelaisOutboxTest extends TestIntegration {
         public void traiter(OutboxEvent evenement) {
           throw new IllegalStateException("panne, avec une donnée sensible : 77 000 00 00");
         }
+
+        @Override
+        public void abandonner(OutboxEvent evenement) {
+          VUS.add("abandon/" + evenement.getIdAgregat());
+        }
       };
     }
   }
@@ -110,6 +115,15 @@ class RelaisOutboxTest extends TestIntegration {
     // Pas de nouvelle tentative avant l'échéance.
     relais.traiterTout();
     assertThat(ligne(agregat).get("tentatives")).isEqualTo(1);
+  }
+
+  @Test
+  void laDerniereTentativeEchoueePrevientLeTraitement() {
+    UUID agregat = publier(ECOLE_A, "EssaiEchoue");
+    superUtilisateur()
+        .update("UPDATE ecole.outbox_event SET tentatives = ?", RelaisOutbox.TENTATIVES_MAX - 1);
+    relais.traiterTout();
+    assertThat(Traitements.VUS).containsExactly("abandon/" + agregat);
   }
 
   @Test

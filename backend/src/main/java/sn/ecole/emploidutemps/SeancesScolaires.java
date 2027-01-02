@@ -43,6 +43,12 @@ public interface SeancesScolaires {
   boolean surveille(SeanceScolaire seance);
 
   /**
+   * Vrai si la séance existe encore et n'est pas annulée. Pour une tâche de fond, sans utilisateur
+   * connecté.
+   */
+  boolean estTenue(UUID id);
+
+  /**
    * Parmi ces séances, celles qui ont eu lieu, par date et heure. Une séance annulée, d'un jour non
    * travaillé, ou retirée parce que le jour est devenu chômé n'y est pas : ses absences ne comptent
    * plus.
