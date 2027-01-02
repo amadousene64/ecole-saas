@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.ecole.emploidutemps.SeancesScolaires;
+import sn.ecole.emploidutemps.SeancesScolaires.SeanceTenue;
 import sn.ecole.etablissement.ReferentielScolaire;
 import sn.ecole.etablissement.ReferentielScolaire.AnneeEnCours;
 import sn.ecole.inscription.ElevesDeClasse;
@@ -20,6 +21,7 @@ import sn.ecole.viescolaire.domain.AppelRepository;
 import sn.ecole.viescolaire.domain.Assiduite;
 import sn.ecole.viescolaire.domain.Assiduite.SeancePointee;
 import sn.ecole.viescolaire.domain.Pointage;
+import sn.ecole.viescolaire.domain.Presence;
 import sn.ecole.viescolaire.domain.PresenceRepository;
 import sn.ecole.viescolaire.domain.StatutPresence;
 
@@ -60,14 +62,7 @@ public class AssiduiteService {
   /** La direction et le censeur voient toute l'école ; l'élève d'une autre école est inconnu. */
   @PreAuthorize(Droits.ASSIDUITE)
   public VueAssiduite deLEleve(UUID eleveId) {
-    AnneeEnCours annee =
-        referentiel
-            .anneeEnCours()
-            .orElseThrow(() ->
-                new ErreurMetier(
-                    "AUCUNE_ANNEE_EN_COURS",
-                    TypeErreur.CONFLIT,
-                    "Aucune année scolaire n'est en cours."));
+    AnneeEnCours annee = referentiel.anneeEnCours().orElseThrow(AssiduiteService::aucuneAnnee);
     List<UUID> inscriptions = eleves.inscriptionsDe(eleveId, annee.id());
     return new VueAssiduite(annee.libelle(), Assiduite.de(pointees(inscriptions)));
   }
@@ -82,33 +77,34 @@ public class AssiduiteService {
     }
     Set<UUID> signales =
         presences.findByInscriptionIdInAndStatutIn(inscriptions, SIGNALES).stream()
-            .map(p -> p.getAppelId())
+            .map(Presence::getAppelId)
             .collect(Collectors.toSet());
     if (signales.isEmpty()) {
       return List.of();
     }
-    List<Appel> concernes = appels.findByIdIn(signales);
+    // Toutes les classes : un élève qui en change dans la journée est vu dans la nouvelle.
+    List<Presence> desJours =
+        presences.desJours(
+            inscriptions,
+            appels.findByIdIn(signales).stream().map(Appel::getDate).collect(Collectors.toSet()));
     Map<UUID, UUID> seanceParAppel = new HashMap<>();
     appels
-        .findByClasseIdInAndDateIn(
-            concernes.stream().map(Appel::getClasseId).collect(Collectors.toSet()),
-            concernes.stream().map(Appel::getDate).collect(Collectors.toSet()))
+        .findByIdIn(desJours.stream().map(Presence::getAppelId).collect(Collectors.toSet()))
         .forEach(a -> seanceParAppel.put(a.getId(), a.getSeanceId()));
     Map<UUID, Pointage> parSeance = new HashMap<>();
-    presences
-        .findByAppelIdInAndInscriptionIdIn(seanceParAppel.keySet(), inscriptions)
-        .forEach(p -> parSeance.put(seanceParAppel.get(p.getAppelId()), p.pointage()));
+    desJours.forEach(p -> parSeance.put(seanceParAppel.get(p.getAppelId()), p.pointage()));
     return seances.tenues(parSeance.keySet()).stream()
-        .map(s ->
-            new SeancePointee(
-                s.id(),
-                s.date(),
-                s.debut(),
-                s.fin(),
-                s.matin(),
-                s.matiere(),
-                s.groupe(),
-                parSeance.get(s.id())))
+        .map(s -> pointee(s, parSeance.get(s.id())))
         .toList();
+  }
+
+  private static SeancePointee pointee(SeanceTenue s, Pointage pointage) {
+    return new SeancePointee(
+        s.id(), s.date(), s.debut(), s.fin(), s.matin(), s.matiere(), s.groupe(), pointage);
+  }
+
+  private static ErreurMetier aucuneAnnee() {
+    return new ErreurMetier(
+        "AUCUNE_ANNEE_EN_COURS", TypeErreur.CONFLIT, "Aucune année scolaire n'est en cours.");
   }
 }

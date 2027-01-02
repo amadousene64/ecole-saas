@@ -1,5 +1,6 @@
 package sn.ecole.viescolaire.domain;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -15,8 +16,8 @@ public interface PresenceRepository {
   List<Presence> findByInscriptionIdInAndStatutIn(
       Collection<UUID> inscriptionIds, Collection<StatutPresence> statuts);
 
-  List<Presence> findByAppelIdInAndInscriptionIdIn(
-      Collection<UUID> appelIds, Collection<UUID> inscriptionIds);
+  /** Présences de ces inscriptions ces jours-là, dans toutes les classes. */
+  List<Presence> desJours(Collection<UUID> inscriptionIds, Collection<LocalDate> dates);
 
   Presence save(Presence presence);
 }

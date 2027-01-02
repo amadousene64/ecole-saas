@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static sn.ecole.Fixtures.CENSEUR_A;
 import static sn.ecole.Fixtures.COMPTABLE_A;
 import static sn.ecole.Fixtures.DIRECTEUR_A;
+import static sn.ecole.Fixtures.DIRECTEUR_B;
 import static sn.ecole.Fixtures.ELEVE_A;
 import static sn.ecole.Fixtures.PARENT_A;
 import static sn.ecole.Fixtures.SECRETARIAT_A;
@@ -138,15 +139,14 @@ class AssiduiteApiTest extends TestAppels {
                 JOUR.toString()));
     assertThat(ferie.statut()).as(ferie.corps().toString()).isEqualTo(201);
     sansAbsence(assiduite(awa));
-    assertThat(evenements.stream(SeancesAnnulees.class))
-        .singleElement()
-        .satisfies(e -> assertThat(e.date()).isEqualTo(JOUR))
-        .satisfies(e -> assertThat(e.jourNonTravaille()).isTrue())
-        .satisfies(e ->
-            assertThat(e.seances())
-                .contains(
-                    UUID.fromString(maths.path("id").asText()),
-                    UUID.fromString(svtDuJour.path("id").asText())));
+    List<SeancesAnnulees> publies = evenements.stream(SeancesAnnulees.class).toList();
+    assertThat(publies).hasSize(1);
+    assertThat(publies.getFirst().date()).isEqualTo(JOUR);
+    assertThat(publies.getFirst().jourNonTravaille()).isTrue();
+    assertThat(publies.getFirst().seances())
+        .contains(
+            UUID.fromString(maths.path("id").asText()),
+            UUID.fromString(svtDuJour.path("id").asText()));
     // L'appel fait reste en base : rien n'est perdu, il ne compte plus.
     assertThat(compter("appel")).isEqualTo(2);
   }
@@ -162,11 +162,35 @@ class AssiduiteApiTest extends TestAppels {
 
   @Test
   void laDirectionDeLEcoleBNeVoitPasLesElevesDeA() throws Exception {
-    Fixtures.appartenance(superUtilisateur(), B, DIRECTEUR_A, "DIRECTEUR");
-    Reponse r = get(DIRECTEUR_A, B, url(awa));
-    assertThat(r.statut()).isIn(404, 409);
-    assertThat(r.corps().has("seances")).isFalse();
-    assertThat(get(DIRECTEUR_A, A, "/api/v1/eleves/" + UUID.randomUUID() + "/assiduite").code())
+    creerEtOuvrirAnnee(DIRECTEUR_B, B);
+    // Même réponse pour un élève de A et pour un élève qui n'existe pas.
+    assertThat(get(DIRECTEUR_B, B, url(awa)).code()).isEqualTo("ELEVE_INTROUVABLE");
+    assertThat(get(DIRECTEUR_B, B, "/api/v1/eleves/" + UUID.randomUUID() + "/assiduite").code())
         .isEqualTo("ELEVE_INTROUVABLE");
+  }
+
+  @Test
+  void unRoleDansUneAutreEcoleNeSertPasIci() throws Exception {
+    Fixtures.appartenance(superUtilisateur(), B, ENSEIGNANT, "DIRECTEUR");
+    assertThat(get(ENSEIGNANT, A, url(awa)).code()).isEqualTo("ACCES_REFUSE");
+  }
+
+  @Test
+  void unElevePresentDansSaNouvelleClasseNEstPasAbsentLaDemiJournee() throws Exception {
+    publie(sixiemeB, 0, JOUR, List.of(cours("WEDNESDAY", m10, maths)));
+    Reponse change =
+        put(
+            DIRECTEUR_A,
+            A,
+            "/api/v1/inscriptions/" + awa,
+            0,
+            corps("classeId", sixiemeB, "redoublant", false, "optionIds", List.of()));
+    assertThat(change.statut()).as(change.corps().toString()).isEqualTo(200);
+    JsonNode nouvelle = seance(JOUR, sixiemeB, "10:00");
+    Reponse appel = faire(ENSEIGNANT, nouvelle, saisie(List.of(present(awa))));
+    assertThat(appel.statut()).as(appel.corps().toString()).isEqualTo(200);
+    JsonNode deAwa = assiduite(awa);
+    assertThat(deAwa.path("absences").asInt()).isEqualTo(2);
+    assertThat(deAwa.path("demiJourneesAbsence").asInt()).isZero();
   }
 }

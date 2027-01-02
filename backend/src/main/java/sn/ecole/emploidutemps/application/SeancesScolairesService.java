@@ -90,16 +90,19 @@ public class SeancesScolairesService implements SeancesScolaires {
             prevues.stream().map(Seance::getClasseId).distinct().toList());
     return prevues.stream()
         .sorted(Comparator.comparing(Seance::getDate).thenComparing(Seance::getDebut))
-        .map(s ->
-            new SeanceTenue(
-                s.getId(),
-                s.getDate(),
-                s.getDebut(),
-                s.getFin(),
-                s.getMatiereId() == null ? null : matieres.get(s.getMatiereId()),
-                s.getGroupe(),
-                estLeMatin(s, separations.get(classes.get(s.getClasseId()).codeCycle()))))
+        .map(s -> tenue(s, matieres, separations.get(classes.get(s.getClasseId()).codeCycle())))
         .toList();
+  }
+
+  private static SeanceTenue tenue(Seance s, Map<UUID, String> matieres, LocalTime separation) {
+    return new SeanceTenue(
+        s.getId(),
+        s.getDate(),
+        s.getDebut(),
+        s.getFin(),
+        s.getMatiereId() == null ? null : matieres.get(s.getMatiereId()),
+        s.getGroupe(),
+        estLeMatin(s, separation));
   }
 
   private static boolean estLeMatin(Seance s, LocalTime separation) {

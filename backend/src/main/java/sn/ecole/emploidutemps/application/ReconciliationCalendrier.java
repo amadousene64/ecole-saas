@@ -5,6 +5,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
@@ -70,15 +71,16 @@ class ReconciliationCalendrier {
       }
       if (generateur.estChome(annee.get().id(), d)) {
         List<Seance> duJour = seances.findByDateOrderByDebutAsc(d);
+        // Celles déjà annulées ont été publiées à leur annulation.
+        List<UUID> prevues = duJour.stream().filter(Seance::estPrevue).map(Seance::getId).toList();
         for (Seance s : duJour) {
           s.retirer(horloge.instant());
           seances.save(s);
+          retirees++;
         }
-        if (!duJour.isEmpty()) {
-          retirees += duJour.size();
+        if (!prevues.isEmpty()) {
           // Comme un jour déclaré non travaillé : un appel déjà fait ne compte plus.
-          publication.publishEvent(
-              new SeancesAnnulees(d, duJour.stream().map(Seance::getId).toList(), true));
+          publication.publishEvent(new SeancesAnnulees(d, prevues, true));
         }
       } else {
         generateur.generer(annee.get(), d, null);

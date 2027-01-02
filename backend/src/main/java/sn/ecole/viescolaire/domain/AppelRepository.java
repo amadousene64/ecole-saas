@@ -1,6 +1,5 @@
 package sn.ecole.viescolaire.domain;
 
-import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -14,8 +13,6 @@ public interface AppelRepository {
   List<Appel> findBySeanceIdIn(Collection<UUID> seanceIds);
 
   List<Appel> findByIdIn(Collection<UUID> ids);
-
-  List<Appel> findByClasseIdInAndDateIn(Collection<UUID> classeIds, Collection<LocalDate> dates);
 
   /** Dernier appel du même cours en demi-groupe : il dit qui n'est pas dans ce groupe. */
   Optional<Appel> findFirstByClasseIdAndMatiereIdAndGroupeOrderByDateDescDebutDesc(

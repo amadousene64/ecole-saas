@@ -29,7 +29,7 @@ import { ServiceEleves } from '../services/service-eleves';
           <div>
             <dt>Demi-journées d'absence</dt>
             <dd class="chiffres">{{ a.demiJourneesAbsence }}</dd>
-            <dd class="detail">Absent à toute la demi-journée</dd>
+            <dd class="detail">Vu à aucun appel de la demi-journée</dd>
           </div>
           <div>
             <dt>Retards</dt>

@@ -8,7 +8,7 @@ import sn.ecole.viescolaire.domain.StatutPresence;
 
 /**
  * Absences et retards d'un élève pour l'année en cours, du plus récent au plus ancien, et leurs
- * totaux. {@code demiJourneesAbsence} : matins ou après-midi manqués en entier.
+ * totaux. {@code demiJourneesAbsence} : matins ou après-midi où il n'est vu à aucun appel.
  */
 public record AssiduiteDto(
     String annee,
