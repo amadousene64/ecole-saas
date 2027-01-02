@@ -229,6 +229,11 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'UtilisationEmploiDuTemps.classeUtilisee': { exception: INTERNE },
   'UtilisationEmploiDuTemps.optionUtilisee': { exception: INTERNE },
   // --- Matières et grille horaire des cycles ---
+  'CoefficientService.lister': { page: 'enseignements' },
+  'CoefficientService.definir': {
+    page: 'enseignements',
+    action: 'notation.ecrire',
+  },
   'MatiereService.lister': { page: 'enseignements' },
   'MatiereService.creer': {
     page: 'enseignements',

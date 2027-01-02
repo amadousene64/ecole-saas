@@ -141,7 +141,10 @@ Moyenne annuelle = (Moy S1 + Moy S2) / 2      → TS2B : (18,27 + 17,46) / 2 = 1
 - `Etablissement` : `ia`, `ief`, logo, cachet, signature du chef.
 - `Cycle` : `typePeriode`, `modeNotation` = COEFFICIENT | BAREME, base de la moyenne.
 - `Matiere` : `groupe` (domaine ou discipline mère), `bareme` (primaire), ordre d'affichage.
-- `Coefficient` : (niveau, série, matière) → valeur.
+- `GrilleCoefficients` + `Coefficient` : (niveau, série, mode) puis matière → valeur (coefficient ou
+  barème selon le mode du cycle). Aucune valeur par défaut. Au primaire, une discipline présente dans
+  deux domaines (Mathématiques en Compétence et en Ressources) est **deux matières**, chacune avec
+  son `groupe`.
 - `Inscription` : `redoublant`, options choisies (LV2…).
 - `ParametresBulletin` par établissement : pondérations devoir/composition, barème des
   appréciations, seuils des distinctions, pondération des semestres, règle des ex aequo.

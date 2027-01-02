@@ -302,6 +302,20 @@
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','SECRETARIAT')"
     },
+    "CoefficientService.definir" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
+    },
+    "CoefficientService.lister" : {
+      "roles" : [ "DIRECTEUR", "SECRETARIAT", "CENSEUR", "COMPTABLE", "SURVEILLANT", "ENSEIGNANT" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SECRETARIAT','SURVEILLANT','ENSEIGNANT','COMPTABLE')"
+    },
     "ContactsEleveService.aJoindre" : {
       "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT" ],
       "ecriture" : false,

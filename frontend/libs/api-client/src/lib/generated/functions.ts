@@ -109,6 +109,10 @@ export type { EmploiDuTempsPublier$Params as EmploiDuTempsPublier$Params } from 
 export { emploiDuTempsPublier as emploiDuTempsPublier } from './fn/emploi-du-temps-controller/emploi-du-temps-publier';
 export type { EmploiDuTempsMaSemaine$Params as EmploiDuTempsMaSemaine$Params } from './fn/emploi-du-temps-controller/emploi-du-temps-ma-semaine';
 export { emploiDuTempsMaSemaine as emploiDuTempsMaSemaine } from './fn/emploi-du-temps-controller/emploi-du-temps-ma-semaine';
+export type { CoefficientLister$Params as CoefficientLister$Params } from './fn/coefficient-controller/coefficient-lister';
+export { coefficientLister as coefficientLister } from './fn/coefficient-controller/coefficient-lister';
+export type { CoefficientDefinir$Params as CoefficientDefinir$Params } from './fn/coefficient-controller/coefficient-definir';
+export { coefficientDefinir as coefficientDefinir } from './fn/coefficient-controller/coefficient-definir';
 export type { CreneauModifier$Params as CreneauModifier$Params } from './fn/creneau-controller/creneau-modifier';
 export { creneauModifier as creneauModifier } from './fn/creneau-controller/creneau-modifier';
 export type { CreneauSupprimer$Params as CreneauSupprimer$Params } from './fn/creneau-controller/creneau-supprimer';

@@ -18,6 +18,9 @@ export class Droits {
   /** Matières et grille horaire : direction, censeur et secrétariat. */
   readonly peutOrganiser = this.acces.signalPour('enseignements.ecrire');
 
+  /** Coefficients et barèmes : direction et censeur. */
+  readonly peutNoter = this.acces.signalPour('notation.ecrire');
+
   /** Inscrits par classe : le personnel de scolarité (pas le comptable ni l'enseignant). */
   readonly voitRemplissage = this.acces.signalPour('eleves.scolarite.voir');
 }
