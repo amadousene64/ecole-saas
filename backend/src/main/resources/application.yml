@@ -72,6 +72,10 @@ ecole:
   notifications:
     # Entre l'appel et le SMS d'absence : le temps de corriger une erreur ou de noter une arrivée.
     delai-absence: 30m
+    # Entre la correction de l'appel et le SMS qui rassure la famille.
+    delai-correction: 2m
+    # Estimation en FCFA affichée au directeur ; le prix réel dépend du forfait de l'opérateur.
+    prix-sms: 12
   clamav:
     # clamd (protocole INSTREAM) : analyse des pièces déposées avant mise à disposition.
     hote: ${ECOLE_CLAMAV_HOTE:localhost}

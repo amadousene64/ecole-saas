@@ -19,15 +19,25 @@ class ReglesEnvoi {
   private static final LocalTime FERMETURE = LocalTime.of(21, 0);
 
   private final Duration delai;
+  private final Duration delaiCorrection;
   private final Clock horloge;
 
-  ReglesEnvoi(@Value("${ecole.notifications.delai-absence:30m}") Duration delai, Clock horloge) {
+  ReglesEnvoi(
+      @Value("${ecole.notifications.delai-absence:30m}") Duration delai,
+      @Value("${ecole.notifications.delai-correction:2m}") Duration delaiCorrection,
+      Clock horloge) {
     this.delai = delai;
+    this.delaiCorrection = delaiCorrection;
     this.horloge = horloge;
   }
 
   Duration delai() {
     return delai;
+  }
+
+  /** Court : la famille s'inquiète. Assez pour un doigt qui a glissé. */
+  Duration delaiCorrection() {
+    return delaiCorrection;
   }
 
   /** L'absence de ce jour-là peut encore être annoncée maintenant. */

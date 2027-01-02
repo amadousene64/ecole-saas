@@ -19,6 +19,18 @@ public interface AbsencesSignalees {
   List<Absence> deLAppel(UUID appelId);
 
   /**
+   * Élèves vus à cet appel (présents, ou arrivés en retard) et absents à aucun autre appel de la
+   * journée, dans leur état actuel : l'absence annoncée plus tôt n'a plus lieu d'être. Vide si la
+   * séance a été annulée.
+   */
+  List<Retour> revenus(UUID appelId);
+
+  /**
+   * @param arrivee heure d'arrivée d'un retard ; null s'il est présent
+   */
+  record Retour(UUID inscriptionId, LocalDate date, LocalTime debut, LocalTime arrivee) {}
+
+  /**
    * @param noteeLe dernier changement de cette absence : la saisie, ou la correction qui l'a
    *     ajoutée
    */

@@ -125,7 +125,7 @@ class CouchesTests {
         .check(CLASSES);
   }
 
-  /** Lectures sans utilisateur connecté : par les deux tâches de fond de la communication. */
+  /** Lectures sans utilisateur connecté : par les tâches de fond de la communication. */
   @Test
   void seulesLesTachesDeFondLisentSansUtilisateur() {
     DescribedPredicate<JavaClass> tachesDeFond =
@@ -133,6 +133,8 @@ class CouchesTests {
             "tâches de fond de la communication",
             c ->
                 c.getFullName().equals("sn.ecole.communication.application.PreparationAbsences")
+                    || c.getFullName()
+                        .equals("sn.ecole.communication.application.PreparationCorrections")
                     || c.getFullName().equals("sn.ecole.communication.application.EnvoiSms"));
     noClasses()
         .that(DescribedPredicate.not(tachesDeFond))

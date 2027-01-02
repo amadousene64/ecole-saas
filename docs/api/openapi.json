@@ -4479,6 +4479,79 @@
         "tags" : [ "notification-controller" ]
       }
     },
+    "/api/v1/notifications/reglages" : {
+      "get" : {
+        "operationId" : "notification_reglages",
+        "parameters" : [ {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReglagesNotificationsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Activation, plafond et consommation des SMS de l'école",
+        "tags" : [ "notification-controller" ]
+      },
+      "put" : {
+        "operationId" : "notification_regler",
+        "parameters" : [ {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReglagesNotificationsRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ReglagesNotificationsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Active ou désactive les SMS et fixe le plafond mensuel (If-Match)",
+        "tags" : [ "notification-controller" ]
+      }
+    },
     "/api/v1/options-enseignement" : {
       "get" : {
         "operationId" : "optionEnseignement_lister",
@@ -7791,10 +7864,14 @@
           },
           "statut" : {
             "type" : "string",
-            "enum" : [ "EN_ATTENTE", "ENVOYEE", "ANNULEE", "ECHEC" ]
+            "enum" : [ "EN_ATTENTE", "ENVOYEE", "ANNULEE", "ECHEC", "PLAFOND" ]
           },
           "texte" : {
             "type" : "string"
+          },
+          "type" : {
+            "type" : "string",
+            "enum" : [ "ABSENCE", "CORRECTION" ]
           }
         }
       },
@@ -8380,6 +8457,50 @@
           }
         },
         "required" : [ "modeAppel" ]
+      },
+      "ReglagesNotificationsDto" : {
+        "type" : "object",
+        "properties" : {
+          "actif" : {
+            "type" : "boolean"
+          },
+          "consommes" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "niveau" : {
+            "type" : "string",
+            "enum" : [ "NORMAL", "PROCHE", "ATTEINT" ]
+          },
+          "plafondMensuel" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "prixUnitaire" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "simulation" : {
+            "type" : "boolean"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ReglagesNotificationsRequete" : {
+        "type" : "object",
+        "properties" : {
+          "actif" : {
+            "type" : "boolean"
+          },
+          "plafondMensuel" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "actif", "plafondMensuel" ]
       },
       "RemplacantRequete" : {
         "type" : "object",

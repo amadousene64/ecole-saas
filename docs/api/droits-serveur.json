@@ -946,6 +946,20 @@
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SECRETARIAT','SURVEILLANT','ENSEIGNANT','COMPTABLE')"
     },
+    "ReglageNotificationsService.lire" : {
+      "roles" : [ "DIRECTEUR" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('DIRECTEUR')"
+    },
+    "ReglageNotificationsService.regler" : {
+      "roles" : [ "DIRECTEUR" ],
+      "ecriture" : true,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('DIRECTEUR')"
+    },
     "ResponsableService.creer" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT" ],
       "ecriture" : true,

@@ -4,6 +4,7 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import sn.ecole.communication.application.NotificationService.Journee;
 import sn.ecole.communication.application.NotificationService.Ligne;
+import sn.ecole.communication.application.ReglageNotificationsService.VueReglage;
 import sn.ecole.inscription.ContactsEleve.Correspondants.NomEleve;
 import sn.ecole.inscription.ContactsEleve.Correspondants.NomResponsable;
 
@@ -15,6 +16,7 @@ interface NotificationMapper {
   NotificationsDto versDto(Journee journee);
 
   @Mapping(target = "id", source = "notification.id")
+  @Mapping(target = "type", source = "notification.type")
   @Mapping(target = "matricule", source = "eleve.matricule")
   @Mapping(target = "eleve", source = "eleve")
   @Mapping(target = "responsable", source = "responsable")
@@ -24,6 +26,8 @@ interface NotificationMapper {
   @Mapping(target = "envoyeeLe", source = "notification.envoyeeLe")
   @Mapping(target = "simulee", source = "notification.simulee")
   NotificationsDto.Message versDto(Ligne ligne);
+
+  ReglagesNotificationsDto versDto(VueReglage vue);
 
   default String nom(NomEleve eleve) {
     return eleve == null ? null : eleve.prenoms() + " " + eleve.nom();

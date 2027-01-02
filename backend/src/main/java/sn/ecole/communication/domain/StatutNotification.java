@@ -11,5 +11,8 @@ public enum StatutNotification {
   ANNULEE,
 
   /** La passerelle a refusé toutes les tentatives. */
-  ECHEC
+  ECHEC,
+
+  /** Le plafond de SMS du mois était atteint : rien n'est parti. */
+  PLAFOND
 }

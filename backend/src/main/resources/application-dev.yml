@@ -17,6 +17,7 @@ ecole:
   notifications:
     # Court, pour voir le message apparaître pendant un essai.
     delai-absence: 1m
+    delai-correction: 15s
   tenant:
     resolution: entete
   marque:

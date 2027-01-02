@@ -13,6 +13,7 @@ import sn.ecole.viescolaire.AppelEnregistre;
 class EcouteAppels {
 
   static final String ABSENCES_A_ANNONCER = "AbsencesAAnnoncer";
+  static final String CORRECTIONS_A_ANNONCER = "CorrectionsAAnnoncer";
 
   private final OutboxPublisher outbox;
   private final ReglesEnvoi regles;
@@ -26,5 +27,7 @@ class EcouteAppels {
   @Transactional(propagation = Propagation.MANDATORY)
   void appelEnregistre(AppelEnregistre e) {
     outbox.publier("Appel", e.appelId(), ABSENCES_A_ANNONCER, Map.of(), regles.delai());
+    outbox.publier(
+        "Appel", e.appelId(), CORRECTIONS_A_ANNONCER, Map.of(), regles.delaiCorrection());
   }
 }
