@@ -1,0 +1,44 @@
+// Trois totaux sur une ligne, séparés par des filets ; empilés sur téléphone.
+.totaux {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ecole-espace-4) var(--ecole-espace-6);
+  margin: 0 0 var(--ecole-espace-5);
+
+  > div + div {
+    padding-left: var(--ecole-espace-6);
+    border-left: 1px solid var(--ecole-bordure);
+  }
+
+  dt {
+    color: var(--ecole-texte-secondaire);
+    font-size: 14px;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .chiffres {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 32px;
+  }
+}
+
+.horaire {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 599.98px) {
+  .totaux {
+    flex-direction: column;
+
+    > div + div {
+      padding-top: var(--ecole-espace-4);
+      padding-left: 0;
+      border-top: 1px solid var(--ecole-bordure);
+      border-left: 0;
+    }
+  }
+}

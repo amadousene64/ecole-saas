@@ -340,6 +340,8 @@ export const ACTIONS = {
   'eleves.ecrire': ['DIRECTEUR', 'SECRETARIAT'],
   'eleves.responsables.voir': ['DIRECTEUR', 'SECRETARIAT', 'COMPTABLE'],
   'eleves.scolarite.voir': ['DIRECTEUR', 'SECRETARIAT', 'CENSEUR'],
+  // Absences et retards : ni le secrétariat, ni le comptable.
+  'eleves.assiduite.voir': ['DIRECTEUR', 'CENSEUR'],
   'eleves.pieces.voir': ['DIRECTEUR', 'SECRETARIAT', 'CENSEUR'],
   'eleves.certificat.ouvrir': ['DIRECTEUR', 'CENSEUR'],
   'eleves.sensible.lire': ['DIRECTEUR', 'CENSEUR'],

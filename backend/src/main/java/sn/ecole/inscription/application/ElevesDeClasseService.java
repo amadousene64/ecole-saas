@@ -51,6 +51,16 @@ public class ElevesDeClasseService implements ElevesDeClasse {
         : versPublic(inscriptions.findByIdIn(inscriptionIds));
   }
 
+  @Override
+  @PreAuthorize(Droits.ASSIDUITE)
+  public List<UUID> inscriptionsDe(UUID eleveId, UUID anneeId) {
+    eleves.findById(eleveId).orElseThrow(Erreurs::eleveIntrouvable);
+    return inscriptions.findByEleveIdOrderByDateEntreeDesc(eleveId).stream()
+        .filter(i -> i.getAnneeId().equals(anneeId))
+        .map(Inscription::getId)
+        .toList();
+  }
+
   private List<EleveInscrit> versPublic(List<Inscription> liste) {
     if (liste.isEmpty()) {
       return List.of();

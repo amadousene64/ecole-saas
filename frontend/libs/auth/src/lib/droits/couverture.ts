@@ -208,6 +208,8 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'SeancesScolairesService.aSurveiller': { exception: INTERNE },
   'SeancesScolairesService.surveille': { exception: INTERNE },
   'ContactsEleveService.aJoindre': { exception: INTERNE },
+  'SeancesScolairesService.tenues': { exception: INTERNE },
+  'ElevesDeClasseService.inscriptionsDe': { exception: INTERNE },
   'ElevesDeClasseService.inscrits': { exception: INTERNE },
   'ElevesDeClasseService.parInscriptions': { exception: INTERNE },
   'ReferentielScolaireService.cycles': { exception: INTERNE },
@@ -341,6 +343,10 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   // --- Élèves et inscriptions ---
   'EleveService.rechercher': { page: 'eleves' },
   'EleveService.lire': { page: 'eleves' },
+  'AssiduiteService.deLEleve': {
+    page: 'eleves',
+    action: 'eleves.assiduite.voir',
+  },
   'EleveService.creer': { page: 'eleves-nouveau', action: 'eleves.creer' },
   // Assistant d'inscription (page « Nouvel élève ») : brouillon enregistré à chaque étape.
   'BrouillonInscriptionService.ouvrir': {

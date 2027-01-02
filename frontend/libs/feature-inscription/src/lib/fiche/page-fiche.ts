@@ -9,6 +9,7 @@ import { messageErreur } from '../commun/erreurs';
 import { ServiceEleves } from '../services/service-eleves';
 import { ServiceResponsables } from '../services/service-responsables';
 import { DonneesCode, ModaleCode } from './modale-code';
+import { OngletAssiduite } from './onglet-assiduite';
 import { OngletIdentite } from './onglet-identite';
 import { OngletPieces } from './onglet-pieces';
 import { OngletResponsables } from './onglet-responsables';
@@ -16,7 +17,7 @@ import { OngletScolarite } from './onglet-scolarite';
 import { Avatar, CHAMPS_FORMULAIRE, Classe, Icone, Pastille } from '@ecole/ui';
 
 /**
- * Fiche d'un élève : onglets Identité, Responsables, Scolarité et Pièces. Un onglet n'apparaît que
+ * Fiche d'un élève : onglets Identité, Responsables, Scolarité, Assiduité et Pièces. Un onglet n'apparaît que
  * si le rôle peut au moins lire son contenu (confort d'interface : le serveur reste l'autorité).
  */
 @Component({
@@ -33,6 +34,7 @@ import { Avatar, CHAMPS_FORMULAIRE, Classe, Icone, Pastille } from '@ecole/ui';
     OngletIdentite,
     OngletResponsables,
     OngletScolarite,
+    OngletAssiduite,
     OngletPieces,
     ModaleCode,
   ],
@@ -98,6 +100,13 @@ import { Avatar, CHAMPS_FORMULAIRE, Classe, Icone, Pastille } from '@ecole/ui';
           <mat-tab label="Scolarité">
             <ng-template matTabContent
               ><ecole-onglet-scolarite [eleveId]="id"
+            /></ng-template>
+          </mat-tab>
+        }
+        @if (droits.voitAssiduite()) {
+          <mat-tab label="Assiduité">
+            <ng-template matTabContent
+              ><ecole-onglet-assiduite [eleveId]="id"
             /></ng-template>
           </mat-tab>
         }

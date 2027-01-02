@@ -18,6 +18,7 @@ export type { AnnulationGroupeeRequete } from './models/annulation-groupee-reque
 export type { AnnulationRequete } from './models/annulation-requete';
 export type { AppelDto } from './models/appel-dto';
 export type { AppelRequete } from './models/appel-requete';
+export type { AssiduiteDto } from './models/assiduite-dto';
 export type { BrouillonFinaliseDto } from './models/brouillon-finalise-dto';
 export type { BrouillonInscriptionDto } from './models/brouillon-inscription-dto';
 export type { BrouillonResumeDto } from './models/brouillon-resume-dto';
@@ -107,6 +108,7 @@ export type { SalleDto } from './models/salle-dto';
 export type { SalleRequete } from './models/salle-requete';
 export type { ScolariteDto } from './models/scolarite-dto';
 export type { SeanceDto } from './models/seance-dto';
+export type { SeanceManquee } from './models/seance-manquee';
 export type { SeanceSignalee } from './models/seance-signalee';
 export type { SemaineDto } from './models/semaine-dto';
 export type { SemaineTypeDto } from './models/semaine-type-dto';
@@ -258,6 +260,8 @@ export type { EleveDeposerPhoto$Params as EleveDeposerPhoto$Params } from './fn/
 export { eleveDeposerPhoto as eleveDeposerPhoto } from './fn/eleve-controller/eleve-deposer-photo';
 export type { EleveSupprimerPhoto$Params as EleveSupprimerPhoto$Params } from './fn/eleve-controller/eleve-supprimer-photo';
 export { eleveSupprimerPhoto as eleveSupprimerPhoto } from './fn/eleve-controller/eleve-supprimer-photo';
+export type { AssiduiteDeLEleve$Params as AssiduiteDeLEleve$Params } from './fn/assiduite-controller/assiduite-de-l-eleve';
+export { assiduiteDeLEleve as assiduiteDeLEleve } from './fn/assiduite-controller/assiduite-de-l-eleve';
 export type { DonneesSensiblesLire$Params as DonneesSensiblesLire$Params } from './fn/donnees-sensibles-controller/donnees-sensibles-lire';
 export { donneesSensiblesLire as donneesSensiblesLire } from './fn/donnees-sensibles-controller/donnees-sensibles-lire';
 export type { DonneesSensiblesModifier$Params as DonneesSensiblesModifier$Params } from './fn/donnees-sensibles-controller/donnees-sensibles-modifier';

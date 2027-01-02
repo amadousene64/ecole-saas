@@ -2,6 +2,7 @@ package sn.ecole.emploidutemps;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,6 +41,26 @@ public interface SeancesScolaires {
    * elle est de l'année en cours.
    */
   boolean surveille(SeanceScolaire seance);
+
+  /**
+   * Parmi ces séances, celles qui ont eu lieu, par date et heure. Une séance annulée, d'un jour non
+   * travaillé, ou retirée parce que le jour est devenu chômé n'y est pas : ses absences ne comptent
+   * plus.
+   */
+  List<SeanceTenue> tenues(Collection<UUID> ids);
+
+  /**
+   * @param matiere null pour une demi-journée
+   * @param matin avant l'heure de séparation des demi-journées du cycle
+   */
+  record SeanceTenue(
+      UUID id,
+      LocalDate date,
+      LocalTime debut,
+      LocalTime fin,
+      String matiere,
+      String groupe,
+      boolean matin) {}
 
   /**
    * @param matiereId null pour une demi-journée

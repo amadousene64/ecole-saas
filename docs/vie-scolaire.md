@@ -183,8 +183,8 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   créneaux de la grille, jour déclaré non travaillé.
 - **Calendrier modifié** (férié ou vacances ajoutés, modifiés ou retirés) : sur les journées déjà
   générées, à partir d'aujourd'hui, les séances d'un jour devenu chômé sont retirées (suppression
-  logique), et celles d'un jour redevenu ouvré sont générées. Ce retrait ne publie pas encore
-  `SeancesAnnulees` : voir la PR 4.
+  logique), et celles d'un jour redevenu ouvré sont générées. Ce retrait publie
+  `SeancesAnnulees` (PR 4, étape C).
 
 ### Annulations
 
@@ -214,9 +214,9 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   - motif obligatoire, journalisé (`JOUR_NON_TRAVAILLE`) ;
   - le jour reste marqué : aucune séance n'y est plus générée.
 - Chaque annulation (une séance, en masse ou jour non travaillé) publie l'événement
-  `SeancesAnnulees` : date, identifiants des séances, et `jourNonTravaille` (vrai seulement pour
-  une journée déclarée non travaillée). La PR 4 (appel) s'y abonne, et passe par l'outbox pour
-  toute notification :
+  `SeancesAnnulees` : date, identifiants des séances, et `jourNonTravaille` (vrai pour une
+  journée déclarée non travaillée ou devenue chômée). Les notifications (PR 5) s'y abonneront, par
+  l'outbox :
   - pour une séance annulée, l'appel est refusé ;
   - pour un jour non travaillé, les absences déjà saisies sont neutralisées et leurs
     notifications ne partent pas.
@@ -308,12 +308,6 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
 - **e2e** : la direction saisit la semaine type d'une classe de l'école E2E ; l'enseignant voit sa
   séance du jour, puis la voit annulée.
 
-### À reprendre en PR 4
-
-- **Calendrier modifié** : la réconciliation retire les séances d'un jour devenu chômé sans publier
-  `SeancesAnnulees`. La PR 4 publie l'événement pour ces séances, et l'appel les traite comme un
-  jour non travaillé : absences neutralisées, aucune notification (#97).
-
 ## PR 4 : appel et absences (plan validé le 01/01/2027)
 
 Module `viescolaire`. Trois étapes, une PR chacune :
@@ -376,6 +370,30 @@ Module `viescolaire`. Trois étapes, une PR chacune :
 - Limite connue : un appel oublié fait plus tard liste les élèves inscrits aujourd'hui ; un élève
   parti entre-temps n'y figure pas.
 - Écrans partagés par les deux applications : lib `feature-vie-scolaire`.
+
+### Étape C : ce qui est en place
+
+- **Absences neutralisées sans rien recopier** : les totaux se calculent sur les séances qui ont eu
+  lieu (`SeancesScolaires.tenues`). Séance annulée, jour non travaillé, ou jour devenu férié ou en
+  vacances après l'appel : les absences ne comptent plus dès la lecture suivante. L'appel reste en
+  base. Une séance annulée après son début ne se rétablit pas : ses absences ne reviennent pas.
+- **#97** : un changement de calendrier qui retire des séances publie `SeancesAnnulees`
+  (`jourNonTravaille` vrai). L'événement servira aux notifications (PR 5) ; l'appel n'en a pas
+  besoin.
+- **Limites connues** :
+  - le calendrier ne change pas le passé : un férié d'hier saisi aujourd'hui n'efface pas les
+    absences d'hier (la vie scolaire les corrige dans « Appels du jour ») ;
+  - un férié saisi par erreur puis retiré le jour même : les séances sont générées de nouveau et leur
+    appel est à refaire ; retiré un autre jour, la journée reste sans séance ;
+  - un élève dont la sortie est saisie en retard garde les absences notées entre-temps ;
+  - corriger tard un ancien appel y ajoute les élèves arrivés depuis dans la classe, présents par
+    défaut.
+- **Onglet « Assiduité »** de la fiche élève (`GET /api/v1/eleves/{eleveId}/assiduite`), année en
+  cours : heures et séances d'absence, demi-journées, retards, puis le détail.
+  - Une **demi-journée d'absence** : absent à une séance au moins, et vu (présent ou en retard) à
+    aucune autre séance de la demi-journée dont l'appel est fait. La séparation est celle du cycle.
+  - Lu par la **direction et le censeur** seulement. Le surveillant n'a pas encore de fiche élève ;
+    l'espace parent vient en PR 10.
 
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
 

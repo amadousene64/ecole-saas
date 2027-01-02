@@ -12,6 +12,8 @@ public interface AppelRepository {
 
   List<Appel> findBySeanceIdIn(Collection<UUID> seanceIds);
 
+  List<Appel> findByIdIn(Collection<UUID> ids);
+
   /** Dernier appel du même cours en demi-groupe : il dit qui n'est pas dans ce groupe. */
   Optional<Appel> findFirstByClasseIdAndMatiereIdAndGroupeOrderByDateDescDebutDesc(
       UUID classeId, UUID matiereId, String groupe);

@@ -25,6 +25,9 @@ final class Droits {
   /** Lecture d'une séance pour son appel ; l'appel vérifie que c'est bien à cet utilisateur. */
   static final String APPEL = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')";
 
+  /** Séances tenues, pour l'assiduité d'un élève. */
+  static final String ASSIDUITE = "hasAnyRole('DIRECTEUR','CENSEUR')";
+
   /** Suivi des appels : toute l'école, ou les cycles du surveillant. */
   static final String SUIVI = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')";
 

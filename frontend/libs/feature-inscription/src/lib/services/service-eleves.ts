@@ -1,6 +1,7 @@
 import { inject, Service } from '@angular/core';
 import {
   Api,
+  AssiduiteDto,
   ClasseDto,
   EleveDto,
   EleveRequete,
@@ -9,6 +10,7 @@ import {
   ModificationInscriptionRequete,
   PageDtoEleveListeDto,
   SortieRequete,
+  assiduiteDeLEleve,
   classeLister,
   eleveCreer,
   eleveLire,
@@ -69,6 +71,11 @@ export class ServiceEleves {
 
   historique(eleveId: string): Promise<InscriptionDto[]> {
     return this.api.invoke(inscriptionHistorique, { eleveId });
+  }
+
+  /** Absences et retards de l'année en cours. */
+  assiduite(eleveId: string): Promise<AssiduiteDto> {
+    return this.api.invoke(assiduiteDeLEleve, { eleveId });
   }
 
   inscrire(corps: InscriptionRequete): Promise<InscriptionDto> {
