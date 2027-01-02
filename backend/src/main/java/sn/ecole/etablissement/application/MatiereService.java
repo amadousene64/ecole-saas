@@ -164,9 +164,10 @@ public class MatiereService {
     matieres
         .findByCode(code)
         .filter(autre -> !autre.getId().equals(sauf))
-        .ifPresent(autre -> {
-          throw Erreurs.conflit(
-              "MATIERE_EXISTANTE", "Une matière porte déjà le code " + code + ".");
-        });
+        .ifPresent(
+            autre -> {
+              throw Erreurs.conflit(
+                  "MATIERE_EXISTANTE", "Une matière porte déjà le code " + code + ".");
+            });
   }
 }
