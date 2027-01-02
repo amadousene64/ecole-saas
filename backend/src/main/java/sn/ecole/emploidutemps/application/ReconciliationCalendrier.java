@@ -2,12 +2,15 @@ package sn.ecole.emploidutemps.application;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import sn.ecole.emploidutemps.SeancesAnnulees;
 import sn.ecole.emploidutemps.domain.Journees;
 import sn.ecole.emploidutemps.domain.Seance;
 import sn.ecole.emploidutemps.domain.SeanceRepository;
@@ -29,6 +32,7 @@ class ReconciliationCalendrier {
   private final SeanceRepository seances;
   private final GenerateurSeances generateur;
   private final JournalAudit journal;
+  private final ApplicationEventPublisher publication;
   private final Clock horloge;
 
   ReconciliationCalendrier(
@@ -36,11 +40,13 @@ class ReconciliationCalendrier {
       SeanceRepository seances,
       GenerateurSeances generateur,
       JournalAudit journal,
+      ApplicationEventPublisher publication,
       Clock horloge) {
     this.journees = journees;
     this.seances = seances;
     this.generateur = generateur;
     this.journal = journal;
+    this.publication = publication;
     this.horloge = horloge;
   }
 
@@ -63,10 +69,16 @@ class ReconciliationCalendrier {
         break;
       }
       if (generateur.estChome(annee.get().id(), d)) {
-        for (Seance s : seances.findByDateOrderByDebutAsc(d)) {
+        List<Seance> duJour = seances.findByDateOrderByDebutAsc(d);
+        for (Seance s : duJour) {
           s.retirer(horloge.instant());
           seances.save(s);
-          retirees++;
+        }
+        if (!duJour.isEmpty()) {
+          retirees += duJour.size();
+          // Comme un jour déclaré non travaillé : un appel déjà fait ne compte plus.
+          publication.publishEvent(
+              new SeancesAnnulees(d, duJour.stream().map(Seance::getId).toList(), true));
         }
       } else {
         generateur.generer(annee.get(), d, null);

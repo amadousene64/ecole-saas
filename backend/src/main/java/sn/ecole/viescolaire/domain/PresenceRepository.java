@@ -12,5 +12,11 @@ public interface PresenceRepository {
   List<Presence> findByAppelIdInAndStatutIn(
       Collection<UUID> appelIds, Collection<StatutPresence> statuts);
 
+  List<Presence> findByInscriptionIdInAndStatutIn(
+      Collection<UUID> inscriptionIds, Collection<StatutPresence> statuts);
+
+  List<Presence> findByAppelIdInAndInscriptionIdIn(
+      Collection<UUID> appelIds, Collection<UUID> inscriptionIds);
+
   Presence save(Presence presence);
 }

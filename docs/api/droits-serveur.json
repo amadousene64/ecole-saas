@@ -176,6 +176,13 @@
       "perimetre" : false,
       "expression" : "hasRole('ENSEIGNANT')"
     },
+    "AssiduiteService.deLEleve" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
+    },
     "BrouillonInscriptionService.abandonner" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT" ],
       "ecriture" : true,
@@ -434,6 +441,13 @@
       "conditionnel" : false,
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','SECRETARIAT')"
+    },
+    "ElevesDeClasseService.inscriptionsDe" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
     },
     "ElevesDeClasseService.inscrits" : {
       "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],
@@ -1120,6 +1134,13 @@
       "conditionnel" : false,
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')"
+    },
+    "SeancesScolairesService.tenues" : {
+      "roles" : [ "DIRECTEUR", "CENSEUR" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasAnyRole('DIRECTEUR','CENSEUR')"
     },
     "SeancesScolairesService.verrouiller" : {
       "roles" : [ "DIRECTEUR", "CENSEUR", "SURVEILLANT", "ENSEIGNANT" ],

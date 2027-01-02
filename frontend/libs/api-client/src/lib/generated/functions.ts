@@ -141,6 +141,8 @@ export type { EleveDeposerPhoto$Params as EleveDeposerPhoto$Params } from './fn/
 export { eleveDeposerPhoto as eleveDeposerPhoto } from './fn/eleve-controller/eleve-deposer-photo';
 export type { EleveSupprimerPhoto$Params as EleveSupprimerPhoto$Params } from './fn/eleve-controller/eleve-supprimer-photo';
 export { eleveSupprimerPhoto as eleveSupprimerPhoto } from './fn/eleve-controller/eleve-supprimer-photo';
+export type { AssiduiteDeLEleve$Params as AssiduiteDeLEleve$Params } from './fn/assiduite-controller/assiduite-de-l-eleve';
+export { assiduiteDeLEleve as assiduiteDeLEleve } from './fn/assiduite-controller/assiduite-de-l-eleve';
 export type { DonneesSensiblesLire$Params as DonneesSensiblesLire$Params } from './fn/donnees-sensibles-controller/donnees-sensibles-lire';
 export { donneesSensiblesLire as donneesSensiblesLire } from './fn/donnees-sensibles-controller/donnees-sensibles-lire';
 export type { DonneesSensiblesModifier$Params as DonneesSensiblesModifier$Params } from './fn/donnees-sensibles-controller/donnees-sensibles-modifier';

@@ -19,6 +19,14 @@ public interface ElevesDeClasse {
   List<EleveInscrit> parInscriptions(Collection<UUID> inscriptionIds);
 
   /**
+   * Inscriptions de l'élève pour cette année, terminées comprises.
+   *
+   * @throws sn.ecole.shared.domain.ErreurMetier ELEVE_INTROUVABLE si l'élève n'existe pas (ou est
+   *     d'une autre école)
+   */
+  List<UUID> inscriptionsDe(UUID eleveId, UUID anneeId);
+
+  /**
    * @param photoUrl URL signée valable 5 minutes, ou null sans photo
    */
   record EleveInscrit(

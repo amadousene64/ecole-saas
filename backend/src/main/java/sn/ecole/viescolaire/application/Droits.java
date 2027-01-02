@@ -18,5 +18,8 @@ final class Droits {
    */
   static final String APPEL = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')";
 
+  /** Assiduité d'un élève, sur sa fiche : ni le secrétariat, ni le comptable. */
+  static final String ASSIDUITE = "hasAnyRole('DIRECTEUR','CENSEUR')";
+
   private Droits() {}
 }

@@ -37,5 +37,8 @@ export class Droits {
 
   readonly voitScolarite = this.acces.signalPour('eleves.scolarite.voir');
 
+  /** Absences et retards : DIRECTEUR, CENSEUR. */
+  readonly voitAssiduite = this.acces.signalPour('eleves.assiduite.voir');
+
   readonly voitResponsables = this.acces.signalPour('eleves.responsables.voir');
 }

@@ -377,6 +377,24 @@ Module `viescolaire`. Trois étapes, une PR chacune :
   parti entre-temps n'y figure pas.
 - Écrans partagés par les deux applications : lib `feature-vie-scolaire`.
 
+### Étape C : ce qui est en place
+
+- **Absences neutralisées sans rien recopier** : les totaux se calculent sur les séances qui ont eu
+  lieu (`SeancesScolaires.tenues`). Séance annulée, jour non travaillé, ou jour devenu férié ou en
+  vacances après l'appel : les absences ne comptent plus dès la lecture suivante, et comptent de
+  nouveau si la séance est rétablie. L'appel reste en base.
+- **#97** : un changement de calendrier qui retire des séances publie `SeancesAnnulees`
+  (`jourNonTravaille` vrai). L'événement servira aux notifications (PR 5) ; l'appel n'en a pas
+  besoin.
+- Si ce férié est ensuite retiré du calendrier le jour même, les séances sont générées de nouveau et
+  leur appel est à refaire : l'ancien reste attaché aux séances retirées.
+- **Onglet « Assiduité »** de la fiche élève (`GET /api/v1/eleves/{eleveId}/assiduite`), année en
+  cours : heures et séances d'absence, demi-journées, retards, puis le détail.
+  - Une **demi-journée d'absence** : absent à une séance au moins, et vu (présent ou en retard) à
+    aucune autre séance de la demi-journée dont l'appel est fait. La séparation est celle du cycle.
+  - Lu par la **direction et le censeur** seulement. Le surveillant n'a pas encore de fiche élève ;
+    l'espace parent vient en PR 10.
+
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
 
 1. **Cycles** : mode d'appel, heure de séparation, contrôle de la grille horaire.
