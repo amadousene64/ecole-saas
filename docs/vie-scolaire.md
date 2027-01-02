@@ -437,6 +437,21 @@ Module `communication`. Trois étapes, une PR chacune :
   possible si le serveur s'arrête entre l'envoi et son enregistrement.
 - Un envoi qui échoue 10 fois passe en « Échec » et reste visible à l'écran.
 
+### Étape B : ce qui est en place
+
+- **Activation et plafond par école** (`GET` et `PUT /api/v1/notifications/reglages`, directeur) :
+  SMS **désactivés au départ**, plafond de 1 000 SMS par mois civil. Chaque changement est journalisé
+  (`NOTIFICATIONS_REGLEES`). Le coût affiché est une estimation (`ecole.notifications.prix-sms`).
+- **Plafond** : alerte à 80 % sur « Notifications » et sur l'accueil du directeur ; à 100 %, les
+  absences ne partent plus (`PLAFOND`) et ne sont pas envoyées plus tard. SMS réels et simulés se
+  comptent à part. Une **correction part toujours**, même au-delà du plafond.
+- **SMS de correction**, 2 minutes après la correction de l'appel
+  (`ecole.notifications.delai-correction`), au responsable qui a reçu l'annonce, une fois par
+  annonce : « notée présente ce matin, à 8h » ou « arrivée ce matin, à 8h40 ».
+  - Rien si l'élève manque encore à un autre cours du jour : le message rassurerait à tort.
+  - Rien quand la séance est annulée après l'envoi : personne n'y a vu l'élève.
+  - Une absence notée **après** une correction est annoncée de nouveau (`rang`).
+
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
 
 1. **Cycles** : mode d'appel, heure de séparation, contrôle de la grille horaire.

@@ -7,6 +7,8 @@ import {
   signal,
   Type,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Api, notificationReglages } from '@ecole/api-client';
 import { Acces, PageAccueil, PageMoi } from '@ecole/auth';
 
 /**
@@ -21,8 +23,14 @@ import { Acces, PageAccueil, PageMoi } from '@ecole/auth';
 @Component({
   selector: 'ecole-accueil-backoffice',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgComponentOutlet, PageAccueil, PageMoi],
+  imports: [NgComponentOutlet, PageAccueil, PageMoi, RouterLink],
   template: `
+    @if (alerteSms(); as message) {
+      <p class="message avertissement" role="status" data-testid="alerte-sms">
+        {{ message }}
+        <a routerLink="/vie-scolaire/notifications">Voir les notifications</a>
+      </p>
+    }
     @if (acces.peut('statistiques.voir')) {
       @if (tableau(); as page) {
         <ng-container [ngComponentOutlet]="page" />
@@ -40,10 +48,14 @@ import { Acces, PageAccueil, PageMoi } from '@ecole/auth';
   `,
 })
 export class AccueilBackoffice {
+  private readonly api = inject(Api);
   protected readonly acces = inject(Acces);
   protected readonly tableau = signal<Type<unknown> | null>(null);
   /** Le lot du tableau de bord n'a pas pu être téléchargé (réseau coupé, nouvelle version). */
   protected readonly echec = signal(false);
+
+  /** Plafond de SMS presque ou tout à fait atteint. */
+  protected readonly alerteSms = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -51,7 +63,26 @@ export class AccueilBackoffice {
         import('@ecole/feature-statistique')
           .then((m) => this.tableau.set(m.PageTableauDeBord))
           .catch(() => this.echec.set(true));
+        void this.verifierPlafond();
       }
     });
+  }
+
+  /** Sans réponse, l'accueil reste utilisable : la page « Notifications » dira l'erreur. */
+  private async verifierPlafond(): Promise<void> {
+    try {
+      const r = await this.api.invoke(notificationReglages, {});
+      if (r.actif && r.niveau === 'ATTEINT') {
+        this.alerteSms.set(
+          'Plafond de SMS du mois atteint : les familles ne sont plus prévenues des absences.',
+        );
+      } else if (r.actif && r.niveau === 'PROCHE') {
+        this.alerteSms.set(
+          'Plus de 80 % du plafond de SMS du mois est utilisé.',
+        );
+      }
+    } catch {
+      // Rien à afficher.
+    }
   }
 }

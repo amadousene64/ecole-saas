@@ -309,8 +309,8 @@ class NotificationsApiTest extends TestAppels {
     assertThat(corriger(ENSEIGNANT, premier, fait, arrivee).statut()).isEqualTo(200);
     delaiEcoule();
     assertThat(messages())
-        .anySatisfy(m ->
-            assertThat(m.path("texte").asText()).contains("Awa est arrivée ce matin, à 8h40."));
+        .extracting(m -> m.path("texte").asText())
+        .anyMatch(texte -> texte.contains("Awa est arrivée ce matin, à 8h40."));
   }
 
   @Test

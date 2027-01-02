@@ -193,6 +193,8 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   // Suivi : les appels de la journée, puis les contacts d'un absent (lecture journalisée).
   'SuiviAppelsService.duJour': { page: PAGES_SUIVI },
   'NotificationService.duJour': { page: 'notifications' },
+  'ReglageNotificationsService.lire': { page: 'notifications' },
+  'ReglageNotificationsService.regler': { page: 'notifications' },
   'SuiviAppelsService.contacts': { page: PAGES_SUIVI },
   // Mode d'appel du cycle, réglé depuis « Matières et horaires » : directeur seul.
   'CycleService.reglerAppel': {
