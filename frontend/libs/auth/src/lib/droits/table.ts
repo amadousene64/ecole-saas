@@ -366,6 +366,8 @@ export const ACTIONS = {
   'etablissement.direction': ['DIRECTEUR'],
   // Matières et grille horaire (puis emploi du temps) : Droits.PEDAGOGIE côté serveur.
   'enseignements.ecrire': ['DIRECTEUR', 'CENSEUR', 'SECRETARIAT'],
+  // Coefficients et barèmes : Droits.NOTATION côté serveur.
+  'notation.ecrire': ['DIRECTEUR', 'CENSEUR'],
   // Affecter, modifier la période, terminer (Droits.GESTION du module personnel).
   'affectations.gerer': ['DIRECTEUR', 'CENSEUR'],
   // Semaine type, annulations, remplaçant, jour non travaillé (Droits.GESTION, emploidutemps).

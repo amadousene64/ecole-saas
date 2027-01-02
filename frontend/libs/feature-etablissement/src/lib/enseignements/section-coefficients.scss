@@ -1,0 +1,22 @@
+// Deux colonnes courtes : au-delà, l'œil perd la ligne entre la matière et sa valeur.
+.coefficients {
+  max-width: 640px;
+
+  .valeur {
+    width: 9rem;
+    text-align: right;
+  }
+
+  input {
+    text-align: right;
+  }
+
+  tfoot th,
+  tfoot td {
+    font-weight: 700;
+  }
+}
+
+mat-form-field {
+  width: 100%;
+}

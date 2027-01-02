@@ -1,10 +1,14 @@
 import { inject, Service } from '@angular/core';
 import {
   Api,
+  CoefficientsRequete,
   CreneauDto,
   CreneauRequete,
+  GrilleCoefficientsDto,
   MatiereDto,
   MatiereRequete,
+  coefficientDefinir,
+  coefficientLister,
   creneauCopier,
   creneauCreer,
   creneauLister,
@@ -50,6 +54,22 @@ export class ServiceEnseignements {
   /** Matières usuelles manquantes ajoutées (aucune si toutes sont déjà là). */
   ajouterMatieresUsuelles(): Promise<MatiereDto[]> {
     return this.api.invoke(matiereAjouterModele, {});
+  }
+
+  /** Une grille par niveau et par série, saisie ou non. */
+  coefficients(): Promise<GrilleCoefficientsDto[]> {
+    return this.api.invoke(coefficientLister, {});
+  }
+
+  definirCoefficients(
+    grille: GrilleCoefficientsDto,
+    valeurs: CoefficientsRequete['valeurs'],
+  ): Promise<GrilleCoefficientsDto> {
+    return this.api.invoke(coefficientDefinir, {
+      niveauId: requis(grille.niveauId),
+      'If-Match': ifMatch(grille.version),
+      body: { serieId: grille.serieId, valeurs },
+    });
   }
 
   creneaux(cycleId: string): Promise<CreneauDto[]> {

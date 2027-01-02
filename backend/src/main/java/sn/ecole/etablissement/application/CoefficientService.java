@@ -225,13 +225,13 @@ public class CoefficientService {
     toutes.stream()
         .filter(m -> m.getCycles().contains(cycle.getCode()))
         .forEach(m -> duCycle.add(m.getId()));
-    saisie.forEach((matiere, valeur) -> {
-      if (!duCycle.contains(matiere)) {
+    for (Map.Entry<UUID, BigDecimal> e : saisie.entrySet()) {
+      if (!duCycle.contains(e.getKey())) {
         throw Erreurs.invalide(
             "MATIERE_HORS_CYCLE", "Une des matières n'est pas enseignée dans ce cycle.");
       }
-      Coefficient.valider(valeur, cycle.getModeNotation());
-    });
+      Coefficient.valider(e.getValue(), cycle.getModeNotation());
+    }
   }
 
   private void appliquer(
@@ -247,11 +247,11 @@ public class CoefficientService {
         coefficients.save(c);
       }
     }
-    saisie.forEach((matiere, valeur) -> {
-      if (!connues.contains(matiere)) {
-        coefficients.save(Coefficient.creer(grille.getId(), matiere, valeur));
+    for (Map.Entry<UUID, BigDecimal> e : saisie.entrySet()) {
+      if (!connues.contains(e.getKey())) {
+        coefficients.save(Coefficient.creer(grille.getId(), e.getKey(), e.getValue()));
       }
-    });
+    }
   }
 
   /** Deux premières saisies simultanées : l'index unique refuse la seconde. */
