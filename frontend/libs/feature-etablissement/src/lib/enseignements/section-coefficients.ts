@@ -111,7 +111,10 @@ type Brouillon = Record<string, string>;
               </td>
               <td class="valeur">
                 @if (droits.peutNoter()) {
-                  <mat-form-field appearance="outline">
+                  <mat-form-field
+                    appearance="outline"
+                    [class.fausse]="fausse(l)"
+                  >
                     <input
                       matInput
                       inputmode="decimal"
