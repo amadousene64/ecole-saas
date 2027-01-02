@@ -168,9 +168,9 @@ $c: jetons.$couleurs;
     }
 
     // Une seule barre de défilement, celle de la page : le corps d'un onglet ne défile pas
-    // pour son compte (Material lui donne overflow: auto).
+    // pour son compte (Material lui donne overflow: auto, avec deux classes : il en faut autant).
     .mat-mdc-tab-body-content,
-    .mat-mdc-tab-body-active,
+    .mat-mdc-tab-body.mat-mdc-tab-body-active,
     .mat-mdc-tab-body-wrapper {
       overflow: visible;
     }
