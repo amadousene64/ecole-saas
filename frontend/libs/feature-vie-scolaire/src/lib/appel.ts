@@ -353,7 +353,7 @@ export class Appel {
     }
     if (f.etat === 'FAIT' && f.faitPar && f.faitPar !== f.enseignant) {
       return f.enseignant
-        ? `Fait par ${f.faitPar}, à la place de ${f.enseignant}.`
+        ? `Fait par ${f.faitPar}. Enseignant prévu : ${f.enseignant}.`
         : `Fait par ${f.faitPar}.`;
     }
     return this.vieScolaire && f.enseignant

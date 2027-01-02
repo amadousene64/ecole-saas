@@ -29,6 +29,7 @@ sont antérieures : leur **mise en page** reste valable, mais leurs couleurs, le
 | 21 / 22 | Emploi du temps d'une classe (couleur par groupe de matières), séances d'une journée groupées par horaire |
 | 23 / 24 | Téléphone : séances de l'enseignant, enfants du parent |
 | 25 | Téléphone : appel d'une classe (présents par défaut, absents et retards d'un toucher) |
+| 26 | Appels du jour : ceux à relancer d'abord, absents et retards dans le second onglet |
 
 ## Règles de composants à respecter (visibles sur les maquettes)
 

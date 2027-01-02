@@ -126,8 +126,15 @@ const CYCLES: Record<string, string> = {
         mat-align-tabs="start"
         animationDuration="0ms"
       >
-        <mat-tab [label]="ongletAppels()">
+        <mat-tab label="Appels">
           <table class="cartes appels" data-testid="table-appels">
+            <colgroup>
+              <col class="col-horaire" />
+              <col class="col-classe" />
+              <col />
+              <col class="col-appel" />
+              <col class="col-actions" />
+            </colgroup>
             <thead class="sr-only">
               <tr>
                 <th scope="col">Horaire</th>
@@ -264,6 +271,7 @@ const CYCLES: Record<string, string> = {
                             [ton]="s.statut === 'ABSENT' ? 'bissap' : 'safran'"
                             >{{ signalement(s) }}</ecole-pastille
                           >
+                          <span class="matiere">{{ cours(s) }}</span>
                         </li>
                       }
                     </ul>
@@ -347,11 +355,6 @@ export class SuiviAppels {
     (this.suivi()?.eleves ?? []).filter(this.retenu),
   );
 
-  protected readonly ongletAppels = computed(() => {
-    const n = this.groupes().find((g) => g.titre === 'À relancer')?.lignes
-      .length;
-    return n ? `Appels (${n} à relancer)` : 'Appels';
-  });
   protected readonly ongletEleves = computed(
     () => `Absents et retards (${this.eleves().length})`,
   );
@@ -424,10 +427,10 @@ export class SuiviAppels {
     }
   }
 
-  /** « Absent, 08:00 Mathématiques » ou « Arrivé à 08:20, Mathématiques ». */
+  /** « Absent à 08:00 » ou « Arrivé à 08:20 ». */
   protected signalement(s: SeanceSignalee): string {
     return s.statut === 'ABSENT'
-      ? `Absent à ${heureCourte(s.debut)}, ${this.cours(s)}`
-      : `Arrivé à ${heureCourte(s.heureArrivee)}, ${this.cours(s)}`;
+      ? `Absent à ${heureCourte(s.debut)}`
+      : `Arrivé à ${heureCourte(s.heureArrivee)}`;
   }
 }

@@ -322,7 +322,7 @@ describe('Appel', () => {
       ]),
     );
     expect(el('auteurs-appel')?.textContent).toContain(
-      'Fait par Sokhna FICTIVE, à la place de Omar FICTIF',
+      'Fait par Sokhna FICTIVE. Enseignant prévu : Omar FICTIF',
     );
   });
 });

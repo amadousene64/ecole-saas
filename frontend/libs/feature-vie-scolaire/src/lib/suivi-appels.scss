@@ -1,24 +1,24 @@
 // Appels regroupés par urgence : une bande par état, puis une ligne par séance. Colonnes fixes :
-// elles restent alignées d'un groupe à l'autre.
+// elles restent alignées d'un groupe à l'autre, et la séance prend la place qui reste.
 @media (min-width: 900px) {
   .appels {
     table-layout: fixed;
+  }
 
-    .groupe th {
-      width: auto;
-    }
+  .col-horaire {
+    width: 9rem;
+  }
 
-    th:nth-child(1) {
-      width: 15%;
-    }
+  .col-classe {
+    width: 7rem;
+  }
 
-    th:nth-child(2) {
-      width: 15%;
-    }
+  .col-appel {
+    width: 13rem;
+  }
 
-    th:nth-child(5) {
-      width: 18%;
-    }
+  .col-actions {
+    width: 10rem;
   }
 }
 
@@ -37,9 +37,27 @@ tbody:not(:last-child) tr:last-child td {
   margin: 0;
   padding: 0;
   list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--ecole-espace-3);
+  }
+}
+
+.matiere {
+  color: var(--ecole-texte-secondaire);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 @media (max-width: 599.98px) {
+  .signalees li {
+    justify-content: flex-end;
+    text-align: right;
+  }
+
   tr.groupe {
     margin-bottom: var(--ecole-espace-2);
     padding: 0;

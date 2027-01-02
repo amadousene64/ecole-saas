@@ -101,9 +101,6 @@ describe('SuiviAppels', () => {
       b.textContent?.trim(),
     );
     expect(bandes).toEqual(['À relancer (1)', 'Faits (1)', 'Annulées (1)']);
-    expect(racine.querySelector('[role="tab"]')?.textContent).toContain(
-      '1 à relancer',
-    );
     expect(el('appel-6E A-08:00')?.textContent).toContain('1 absent');
     expect(el('ouvrir-appel-6E A-08:00')?.textContent).toContain(
       "Voir l'appel",
@@ -118,8 +115,8 @@ describe('SuiviAppels', () => {
   it('les contacts ne sont lus qu’à la demande', async () => {
     const { invoke, stable, el, onglet } = await creer();
     await onglet(1);
-    expect(el('absent-M1')?.textContent).toContain(
-      'Absent à 08:00, Mathématiques',
+    expect(el('absent-M1')?.textContent).toMatch(
+      /Absent à 08:00\s*Mathématiques/,
     );
     expect(invoke).not.toHaveBeenCalledWith(
       suiviAppelsContacts,
