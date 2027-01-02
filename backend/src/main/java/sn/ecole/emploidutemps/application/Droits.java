@@ -23,7 +23,10 @@ final class Droits {
   static final String ENSEIGNANT = "hasRole('ENSEIGNANT')";
 
   /** Lecture d'une séance pour son appel ; l'appel vérifie que c'est bien à cet utilisateur. */
-  static final String APPEL = "hasRole('ENSEIGNANT')";
+  static final String APPEL = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')";
+
+  /** Suivi des appels : toute l'école, ou les cycles du surveillant. */
+  static final String SUIVI = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')";
 
   /**
    * Contrôles d'utilisation demandés par l'établissement avant de supprimer une matière, un créneau

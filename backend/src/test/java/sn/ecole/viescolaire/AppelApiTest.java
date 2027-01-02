@@ -11,7 +11,6 @@ import static sn.ecole.Fixtures.SURVEILLANT_A;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -20,13 +19,9 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
-import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import sn.ecole.Fixtures;
-import sn.ecole.emploidutemps.TestEmploiDuTemps;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -34,126 +29,7 @@ import tools.jackson.databind.JsonNode;
  * heures d'ouverture, demi-groupe, remplaçant, droits et isolement. L'horloge est au mercredi 4
  * novembre 2026, 10 h : les maths de 8 h sont finies, la SVT commence.
  */
-class AppelApiTest extends TestEmploiDuTemps {
-
-  /** Enseignant sans affectation : remplaçant d'une séance. */
-  private static final UUID REMPLACANT = UUID.fromString("01930000-0000-7000-8000-0000000001e4");
-
-  private UUID awa;
-  private UUID binta;
-  private UUID cheikh;
-
-  @BeforeEach
-  void classe() throws Exception {
-    superUtilisateur().execute("TRUNCATE ecole.eleve CASCADE");
-    emploiDuTempsDeLaSixiemeA();
-    Fixtures.appartenance(superUtilisateur(), A, REMPLACANT, "ENSEIGNANT");
-    // Dans le désordre : la feuille les range par nom.
-    cheikh = inscrire("Cheikh", "Trois-Fictif", sixiemeA);
-    awa = inscrire("Awa", "Alpha-Fictif", sixiemeA);
-    binta = inscrire("Binta", "Beta-Fictif", sixiemeA);
-  }
-
-  /** Crée un élève fictif, l'inscrit dans la classe et renvoie l'id de son inscription. */
-  private UUID inscrire(String prenoms, String nom, UUID classe) throws Exception {
-    Reponse eleve =
-        post(
-            DIRECTEUR_A,
-            A,
-            "/api/v1/eleves",
-            corps(
-                "prenoms", prenoms,
-                "nom", nom,
-                "sexe", "F",
-                "dateNaissance", "2014-05-14",
-                "lieuNaissance", "Ville Fictive",
-                "nationalite", "SN"));
-    assertThat(eleve.statut()).as(eleve.corps().toString()).isEqualTo(201);
-    Reponse inscription =
-        post(
-            DIRECTEUR_A,
-            A,
-            "/api/v1/inscriptions",
-            corps(
-                "eleveId",
-                eleve.id(),
-                "classeId",
-                classe,
-                "statut",
-                "INSCRIT",
-                "redoublant",
-                false,
-                "optionIds",
-                List.of()));
-    assertThat(inscription.statut()).as(inscription.corps().toString()).isEqualTo(201);
-    return inscription.id();
-  }
-
-  private static String url(JsonNode seance) {
-    return "/api/v1/seances/" + seance.path("id").asText() + "/appel";
-  }
-
-  private static Map<String, Object> ligne(UUID inscription, String statut, String heure) {
-    Map<String, Object> l = new LinkedHashMap<>();
-    l.put("inscriptionId", inscription);
-    l.put("statut", statut);
-    if (heure != null) {
-      l.put("heureArrivee", heure);
-    }
-    return l;
-  }
-
-  private static Map<String, Object> present(UUID inscription) {
-    return ligne(inscription, "PRESENT", null);
-  }
-
-  private static Map<String, Object> saisie(List<Map<String, Object>> lignes) {
-    return corps("presences", lignes);
-  }
-
-  private Map<String, Object> tousPresents() {
-    return saisie(List.of(present(awa), present(binta), present(cheikh)));
-  }
-
-  private Reponse faire(UUID qui, UUID ecole, JsonNode seance, UUID cle, Object corps)
-      throws Exception {
-    return executer(
-        MockMvcRequestBuilders.post(url(seance))
-            .header("Idempotency-Key", cle.toString())
-            .contentType(MediaType.APPLICATION_JSON)
-            .content(JSON.writeValueAsString(corps)),
-        qui,
-        ecole);
-  }
-
-  private Reponse faire(UUID qui, JsonNode seance, Object corps) throws Exception {
-    return faire(qui, A, seance, UUID.randomUUID(), corps);
-  }
-
-  private Reponse corriger(UUID qui, JsonNode seance, JsonNode lu, Object corps) throws Exception {
-    return envoyer(HttpMethod.PUT, qui, url(seance), lu, corps);
-  }
-
-  private static List<String> statuts(JsonNode feuille) {
-    List<String> statuts = new ArrayList<>();
-    for (JsonNode e : feuille.path("eleves")) {
-      statuts.add(e.path("statut").asText());
-    }
-    return statuts;
-  }
-
-  private int compter(String table) {
-    return superUtilisateur().queryForObject("SELECT count(*) FROM ecole." + table, Integer.class);
-  }
-
-  private List<String> journal(String action, JsonNode seance) {
-    return superUtilisateur()
-        .queryForList(
-            "SELECT details::text FROM ecole.journal_audit WHERE action = ? AND id_cible = ?",
-            String.class,
-            action,
-            UUID.fromString(seance.path("id").asText()));
-  }
+class AppelApiTest extends TestAppels {
 
   @Test
   void laFeuilleListeLaClasseParNomToutLeMondePresent() throws Exception {
@@ -446,12 +322,13 @@ class AppelApiTest extends TestEmploiDuTemps {
   @Test
   void seulLEnseignantDeLaSeanceYAccede() throws Exception {
     JsonNode maths = seance(JOUR, sixiemeA, "08:00");
-    for (UUID qui :
-        List.of(
-            DIRECTEUR_A, CENSEUR_A, SECRETARIAT_A, SURVEILLANT_A, COMPTABLE_A, PARENT_A, ELEVE_A)) {
+    for (UUID qui : List.of(SECRETARIAT_A, COMPTABLE_A, PARENT_A, ELEVE_A)) {
       assertThat(get(qui, A, url(maths)).code()).isEqualTo("ACCES_REFUSE");
       assertThat(faire(qui, maths, tousPresents()).code()).isEqualTo("ACCES_REFUSE");
       assertThat(corriger(qui, maths, maths, tousPresents()).code()).isEqualTo("ACCES_REFUSE");
+      assertThat(get(qui, A, "/api/v1/moi/appels").code()).isEqualTo("ACCES_REFUSE");
+    }
+    for (UUID qui : List.of(DIRECTEUR_A, CENSEUR_A, SURVEILLANT_A)) {
       assertThat(get(qui, A, "/api/v1/moi/appels").code()).isEqualTo("ACCES_REFUSE");
     }
     // Un collègue de la même classe : même refus que pour une séance inconnue.

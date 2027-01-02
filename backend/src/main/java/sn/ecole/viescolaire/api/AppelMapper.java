@@ -3,6 +3,7 @@ package sn.ecole.viescolaire.api;
 import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import sn.ecole.viescolaire.application.AppelService.Correction;
 import sn.ecole.viescolaire.application.AppelService.Ligne;
 import sn.ecole.viescolaire.application.AppelService.ResumeAppel;
 import sn.ecole.viescolaire.application.AppelService.Saisie;
@@ -21,6 +22,7 @@ interface AppelMapper {
   @Mapping(target = "matiere", source = "seance.matiere")
   @Mapping(target = "salle", source = "seance.salle")
   @Mapping(target = "groupe", source = "seance.groupe")
+  @Mapping(target = "enseignant", source = "seance.enseignant")
   @Mapping(target = "faitLe", source = "appel.faitLe")
   @Mapping(target = "eleves", source = "lignes")
   AppelDto versDto(VueAppel vue);
@@ -33,6 +35,8 @@ interface AppelMapper {
   @Mapping(target = "statut", source = "pointage.statut")
   @Mapping(target = "heureArrivee", source = "pointage.heureArrivee")
   AppelDto.EleveAppel versDto(Ligne ligne);
+
+  AppelDto.CorrectionAppel versDto(Correction correction);
 
   ResumeAppelDto versDto(ResumeAppel resume);
 

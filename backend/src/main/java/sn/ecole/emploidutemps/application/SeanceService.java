@@ -558,6 +558,34 @@ public class SeanceService {
     return classes;
   }
 
+  /** Séances d'une journée, passée ou d'aujourd'hui, que l'utilisateur suit pour l'appel. */
+  @PreAuthorize(Droits.SUIVI)
+  public List<VueSeance> aSurveiller(LocalDate date) {
+    LocalDate jour = date != null ? date : generateur.aujourdhui();
+    if (jour.isAfter(generateur.aujourdhui())) {
+      return List.of();
+    }
+    generateur.garantir(jour);
+    Map<UUID, ClasseScolaire> classes = classes(jour);
+    List<Seance> liste = seances.findByDateOrderByDebutAsc(jour);
+    if (!Erreurs.aUnRole(RoleEcole.DIRECTEUR, RoleEcole.CENSEUR)) {
+      Set<CycleSurveille> cycles = affectations.mesCyclesSurveilles();
+      liste = liste.stream().filter(s -> dansMesCycles(s, classes, cycles)).toList();
+    }
+    return vues(liste, jour, classes, true);
+  }
+
+  /** L'utilisateur suit l'appel de ce cycle, pour une séance de l'année en cours. */
+  @PreAuthorize(Droits.SUIVI)
+  @Transactional(readOnly = true)
+  public boolean surveille(UUID anneeId, CodeCycle cycle, LocalDate date) {
+    if (generateur.anneeDe(date).filter(a -> a.id().equals(anneeId)).isEmpty()) {
+      return false;
+    }
+    return Erreurs.aUnRole(RoleEcole.DIRECTEUR, RoleEcole.CENSEUR)
+        || affectations.mesCyclesSurveilles().contains(new CycleSurveille(anneeId, cycle));
+  }
+
   /** La séance et ses libellés, pour l'appel ; le module appelant contrôle qui peut le faire. */
   @PreAuthorize(Droits.APPEL)
   @Transactional(readOnly = true)

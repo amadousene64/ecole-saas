@@ -28,7 +28,7 @@ class FenetreAppelTest {
       LocalDateTime maintenant, EtatAppel attendu, boolean ouverte) {
     EtatAppel etat = HUIT_HEURES.etat(true, false, maintenant);
     assertThat(etat).isEqualTo(attendu);
-    assertThat(HUIT_HEURES.ouverte(etat, maintenant)).isEqualTo(ouverte);
+    assertThat(HUIT_HEURES.ouverte(etat, maintenant, false)).isEqualTo(ouverte);
   }
 
   @Test
@@ -36,8 +36,19 @@ class FenetreAppelTest {
     LocalDateTime soir = JOUR.atTime(23, 59);
     LocalDateTime lendemain = JOUR.plusDays(1).atStartOfDay();
     assertThat(HUIT_HEURES.etat(true, true, lendemain)).isEqualTo(EtatAppel.FAIT);
-    assertThat(HUIT_HEURES.ouverte(EtatAppel.FAIT, soir)).isTrue();
-    assertThat(HUIT_HEURES.ouverte(EtatAppel.FAIT, lendemain)).isFalse();
+    assertThat(HUIT_HEURES.ouverte(EtatAppel.FAIT, soir, false)).isTrue();
+    assertThat(HUIT_HEURES.ouverte(EtatAppel.FAIT, lendemain, false)).isFalse();
+  }
+
+  @Test
+  void laVieScolaireFaitOuCorrigeAussiLesJoursSuivants() {
+    LocalDateTime lendemain = JOUR.plusDays(1).atTime(9, 0);
+    assertThat(HUIT_HEURES.ouverte(EtatAppel.FAIT, lendemain, true)).isTrue();
+    assertThat(HUIT_HEURES.ouverte(EtatAppel.NON_FAIT, lendemain, true)).isTrue();
+    assertThat(HUIT_HEURES.ouverte(EtatAppel.ANNULE, lendemain, true)).isFalse();
+    assertThat(HUIT_HEURES.ouverte(EtatAppel.PAS_OUVERT, JOUR.atTime(7, 0), true)).isFalse();
+    assertThat(HUIT_HEURES.passee(JOUR.atTime(23, 59))).isFalse();
+    assertThat(HUIT_HEURES.passee(lendemain)).isTrue();
   }
 
   @ParameterizedTest
@@ -56,6 +67,6 @@ class FenetreAppelTest {
     LocalDateTime pendant = JOUR.atTime(8, 30);
     assertThat(HUIT_HEURES.etat(false, false, pendant)).isEqualTo(EtatAppel.ANNULE);
     assertThat(HUIT_HEURES.etat(false, true, pendant)).isEqualTo(EtatAppel.ANNULE);
-    assertThat(HUIT_HEURES.ouverte(EtatAppel.ANNULE, pendant)).isFalse();
+    assertThat(HUIT_HEURES.ouverte(EtatAppel.ANNULE, pendant, true)).isFalse();
   }
 }

@@ -8,9 +8,13 @@ import java.util.List;
 import java.util.UUID;
 import sn.ecole.viescolaire.domain.StatutPresence;
 
-/** Statut de chaque élève de la feuille d'appel, présents compris. */
+/**
+ * Statut de chaque élève de la feuille d'appel, présents compris. {@code motif} : obligatoire quand
+ * la journée est passée (vie scolaire), ignoré sinon.
+ */
 public record AppelRequete(
-    @NotNull @Size(max = 200) List<@Valid @NotNull PresenceSaisie> presences) {
+    @NotNull @Size(max = 200) List<@Valid @NotNull PresenceSaisie> presences,
+    @Size(max = 200) String motif) {
 
   /** {@code heureArrivee} : obligatoire pour un retard, ignorée sinon. */
   public record PresenceSaisie(

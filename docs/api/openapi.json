@@ -874,6 +874,91 @@
         "tags" : [ "inscription-controller" ]
       }
     },
+    "/api/v1/appels" : {
+      "get" : {
+        "operationId" : "suiviAppels_duJour",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SuiviAppelsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Appels d'une journée (aujourd'hui par défaut) dans le périmètre suivi, et élèves absents ou en retard",
+        "tags" : [ "suivi-appels-controller" ]
+      }
+    },
+    "/api/v1/appels/absents/{inscriptionId}/contacts" : {
+      "get" : {
+        "operationId" : "suiviAppels_contacts",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "inscriptionId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "query",
+          "name" : "date",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ContactAbsentDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Responsables à joindre pour un élève absent ou en retard ce jour-là (journalisé)",
+        "tags" : [ "suivi-appels-controller" ]
+      }
+    },
     "/api/v1/brouillons-inscription" : {
       "get" : {
         "operationId" : "brouillonInscription_lister",
@@ -5392,7 +5477,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Feuille d'appel d'une de mes séances : la classe et le statut de chacun",
+        "summary" : "Feuille d'appel d'une séance que je fais ou que je suis : la classe, le statut de chacun",
         "tags" : [ "appel-controller" ]
       },
       "post" : {
@@ -5497,7 +5582,7 @@
             "description" : "OK"
           }
         },
-        "summary" : "Corrige l'appel jusqu'à la fin de la journée (If-Match : version lue)",
+        "summary" : "Corrige l'appel ; après la journée, vie scolaire seulement et avec un motif (If-Match)",
         "tags" : [ "appel-controller" ]
       }
     },
@@ -6059,6 +6144,12 @@
             "type" : "string",
             "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
           },
+          "corrections" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CorrectionAppel"
+            }
+          },
           "date" : {
             "type" : "string",
             "format" : "date"
@@ -6073,6 +6164,9 @@
               "$ref" : "#/components/schemas/EleveAppel"
             }
           },
+          "enseignant" : {
+            "type" : "string"
+          },
           "etat" : {
             "type" : "string",
             "enum" : [ "ANNULE", "PAS_OUVERT", "A_FAIRE", "EN_RETARD", "FAIT", "NON_FAIT" ]
@@ -6080,6 +6174,9 @@
           "faitLe" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "faitPar" : {
+            "type" : "string"
           },
           "fin" : {
             "type" : "string",
@@ -6092,6 +6189,9 @@
             "type" : "string"
           },
           "modifiable" : {
+            "type" : "boolean"
+          },
+          "motifRequis" : {
             "type" : "boolean"
           },
           "salle" : {
@@ -6110,6 +6210,11 @@
       "AppelRequete" : {
         "type" : "object",
         "properties" : {
+          "motif" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          },
           "presences" : {
             "type" : "array",
             "items" : {
@@ -6306,6 +6411,26 @@
           }
         }
       },
+      "ContactAbsentDto" : {
+        "type" : "object",
+        "properties" : {
+          "lien" : {
+            "type" : "string"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "prenoms" : {
+            "type" : "string"
+          },
+          "telephone" : {
+            "type" : "string"
+          },
+          "urgence" : {
+            "type" : "boolean"
+          }
+        }
+      },
       "ContenuDto" : {
         "type" : "object",
         "properties" : {
@@ -6334,6 +6459,21 @@
           }
         },
         "required" : [ "depuisCycleId" ]
+      },
+      "CorrectionAppel" : {
+        "type" : "object",
+        "properties" : {
+          "le" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "motif" : {
+            "type" : "string"
+          },
+          "par" : {
+            "type" : "string"
+          }
+        }
       },
       "CoursEnseignantDto" : {
         "type" : "object",
@@ -6950,6 +7090,37 @@
           }
         }
       },
+      "EleveSignale" : {
+        "type" : "object",
+        "properties" : {
+          "classe" : {
+            "type" : "string"
+          },
+          "codeCycle" : {
+            "type" : "string",
+            "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
+          },
+          "inscriptionId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "matricule" : {
+            "type" : "string"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "prenoms" : {
+            "type" : "string"
+          },
+          "seances" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SeanceSignalee"
+            }
+          }
+        }
+      },
       "EnregistrementBrouillon" : {
         "type" : "object",
         "properties" : {
@@ -7304,6 +7475,51 @@
           }
         },
         "required" : [ "autoriseRecuperer", "contactUrgence", "payeur", "recoitNotifications", "responsableLegal", "type" ]
+      },
+      "LigneAppel" : {
+        "type" : "object",
+        "properties" : {
+          "absents" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "classe" : {
+            "type" : "string"
+          },
+          "codeCycle" : {
+            "type" : "string",
+            "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
+          },
+          "debut" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "enseignant" : {
+            "type" : "string"
+          },
+          "etat" : {
+            "type" : "string",
+            "enum" : [ "ANNULE", "PAS_OUVERT", "A_FAIRE", "EN_RETARD", "FAIT", "NON_FAIT" ]
+          },
+          "fin" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "groupe" : {
+            "type" : "string"
+          },
+          "matiere" : {
+            "type" : "string"
+          },
+          "retards" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "seanceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }
       },
       "LigneImportDto" : {
         "type" : "object",
@@ -8339,6 +8555,34 @@
           }
         }
       },
+      "SeanceSignalee" : {
+        "type" : "object",
+        "properties" : {
+          "debut" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "fin" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "heureArrivee" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "matiere" : {
+            "type" : "string"
+          },
+          "seanceId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "statut" : {
+            "type" : "string",
+            "enum" : [ "PRESENT", "ABSENT", "RETARD", "HORS_GROUPE" ]
+          }
+        }
+      },
       "SemaineDto" : {
         "type" : "object",
         "properties" : {
@@ -8447,6 +8691,27 @@
           }
         },
         "required" : [ "date", "statut" ]
+      },
+      "SuiviAppelsDto" : {
+        "type" : "object",
+        "properties" : {
+          "appels" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LigneAppel"
+            }
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "eleves" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/EleveSignale"
+            }
+          }
+        }
       },
       "TableauDeBordDto" : {
         "type" : "object",
