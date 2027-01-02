@@ -26,4 +26,5 @@ CREATE POLICY isolement_ecole ON correction_tardive
   USING (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid)
   WITH CHECK (tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid);
 
-GRANT SELECT, INSERT, UPDATE ON correction_tardive TO ecole_app;
+-- Une trace ne se modifie pas.
+GRANT SELECT, INSERT ON correction_tardive TO ecole_app;

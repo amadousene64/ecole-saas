@@ -45,7 +45,13 @@ export interface Retour {
 const PRESENT: Marque = { statut: 'PRESENT', heure: null };
 
 /** Erreurs qui demandent de relire la feuille : elle a changé côté serveur. */
-const A_RECHARGER = ['LISTE_MODIFIEE', 'CONFLIT_VERSION', 'APPEL_DEJA_FAIT'];
+const A_RECHARGER = [
+  'LISTE_MODIFIEE',
+  'CONFLIT_VERSION',
+  'APPEL_DEJA_FAIT',
+  // Minuit est passé pendant la saisie : la feuille relue demande un motif.
+  'MOTIF_REQUIS',
+];
 
 /**
  * Appel d'une séance, pensé pour le téléphone : tout le monde est présent, l'enseignant touche
@@ -273,6 +279,7 @@ const A_RECHARGER = ['LISTE_MODIFIEE', 'CONFLIT_VERSION', 'APPEL_DEJA_FAIT'];
             : 'Enregistrer l’appel'
         "
         motif="obligatoire"
+        [motifMax]="200"
         aideMotif="N'indiquez pas de raison médicale."
         testId="motif-appel"
         [(ouverte)]="motifDemande"
@@ -510,13 +517,16 @@ export class Appel {
       return;
     }
     this.motifDemande.set(false);
+    const minuit = codeErreurVs(e) === 'MOTIF_REQUIS';
     const coches = [...this.marques()].filter(([id]) => this.touches.has(id));
     await this.charger();
     if (this.feuille() && !this.erreur()) {
       this.marques.update((lues) => new Map([...lues, ...coches]));
       coches.forEach(([id]) => this.touches.add(id));
       this.info.set(
-        'La liste a changé entre-temps. Vos choix sont gardés : vérifiez-les, puis validez de nouveau.',
+        minuit
+          ? 'La journée est passée. Vos choix sont gardés : validez de nouveau, en donnant un motif.'
+          : 'La liste a changé entre-temps. Vos choix sont gardés : vérifiez-les, puis validez de nouveau.',
       );
     }
   }

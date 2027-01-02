@@ -195,12 +195,10 @@ class SuiviAppelsApiTest extends TestAppels {
         corriger(SURVEILLANT_A, maths, fait, avecMotif(tousPresents(), "Élève à l'infirmerie"));
     assertThat(r.statut()).as(r.corps().toString()).isEqualTo(200);
     assertThat(statuts(r.corps())).containsOnly("PRESENT");
-    assertThat(r.corps().path("corrections"))
-        .singleElement()
-        .satisfies(c -> {
-          assertThat(c.path("motif").asText()).isEqualTo("Élève à l'infirmerie");
-          assertThat(c.path("par").asText()).isNotBlank();
-        });
+    assertThat(r.corps().path("corrections")).hasSize(1);
+    JsonNode correction = r.corps().path("corrections").get(0);
+    assertThat(correction.path("motif").asText()).isEqualTo("Élève à l'infirmerie");
+    assertThat(correction.path("par").asText()).isNotBlank();
     // Le motif, texte libre, ne va ni au journal ni à l'enseignant.
     assertThat(journal("APPEL_CORRIGE", maths))
         .singleElement()
@@ -277,6 +275,39 @@ class SuiviAppelsApiTest extends TestAppels {
     assertThat(suivi.path("appels")).isEmpty();
     assertThat(suivi.path("eleves")).isEmpty();
     assertThat(get(DIRECTEUR_A, B, url(maths)).code()).isEqualTo("HORS_PERIMETRE");
+    assertThat(faire(DIRECTEUR_A, B, maths, UUID.randomUUID(), tousPresents()).code())
+        .isEqualTo("HORS_PERIMETRE");
+    assertThat(put(DIRECTEUR_A, B, url(maths), 0, tousPresents()).code())
+        .isEqualTo("HORS_PERIMETRE");
     assertThat(get(DIRECTEUR_A, B, contacts(awa, JOUR)).code()).isEqualTo("HORS_PERIMETRE");
+  }
+
+  @Test
+  void lesContactsSeFermentApresSeptJoursOuQuandLEleveQuitteLEcole() throws Exception {
+    responsable(awa, "Urgence", "771234501", true);
+    JsonNode maths = seance(JOUR, sixiemeA, "08:00");
+    faire(ENSEIGNANT, maths, awaAbsenteBintaEnRetard());
+    horloge.avancer(Duration.ofDays(7));
+    assertThat(get(SURVEILLANT_A, A, contacts(awa, JOUR)).corps()).hasSize(1);
+    superUtilisateur()
+        .update("UPDATE ecole.inscription SET statut = 'TRANSFERE' WHERE id = ?", awa);
+    assertThat(get(SURVEILLANT_A, A, contacts(awa, JOUR)).corps()).isEmpty();
+    horloge.avancer(Duration.ofDays(1));
+    assertThat(get(DIRECTEUR_A, A, contacts(awa, JOUR)).code()).isEqualTo("HORS_PERIMETRE");
+  }
+
+  @Test
+  void horsDeLAnneeEnCoursIlNYARienASuivre() throws Exception {
+    LocalDate avant = RENTREE.minusYears(1);
+    assertThat(get(DIRECTEUR_A, A, appels(avant)).corps().path("appels")).isEmpty();
+  }
+
+  @Test
+  void unSecondRoleNElargitPasLesCyclesDuSurveillant() throws Exception {
+    Fixtures.appartenance(superUtilisateur(), A, SURVEILLANT_A, "SECRETARIAT");
+    JsonNode matinDuCi = seance(JOUR, ciA, "08:00");
+    assertThat(get(SURVEILLANT_A, A, url(matinDuCi)).code()).isEqualTo("HORS_PERIMETRE");
+    assertThat(get(SURVEILLANT_A, A, appels(JOUR)).corps().path("appels"))
+        .allSatisfy(a -> assertThat(a.path("codeCycle").asText()).isEqualTo("MOYEN"));
   }
 }

@@ -17,8 +17,9 @@ public interface ContactsEleve {
   List<Destinataire> destinatairesNotifications(UUID eleveId);
 
   /**
-   * Responsables à joindre pour un élève absent ou en retard, à appeler d'abord en tête. Le module
-   * vie scolaire a vérifié que l'élève est bien signalé, dans une classe que l'utilisateur suit.
+   * Responsables à joindre pour un élève absent ou en retard, à appeler d'abord en tête ; personne
+   * si l'élève a quitté l'école. Le module vie scolaire a vérifié que l'élève est bien signalé,
+   * dans une classe que l'utilisateur suit.
    */
   List<Contact> aJoindre(UUID inscriptionId);
 

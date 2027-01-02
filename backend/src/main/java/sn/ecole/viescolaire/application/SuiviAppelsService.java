@@ -50,6 +50,9 @@ public class SuiviAppelsService {
 
   public record Suivi(LocalDate date, List<LigneAppel> appels, List<EleveSignale> eleves) {}
 
+  /** Au-delà, prévenir la famille d'une absence n'a plus lieu d'être : plus de téléphones. */
+  static final int JOURS_CONTACTS = 7;
+
   private static final Set<StatutPresence> SIGNALES =
       Set.of(StatutPresence.ABSENT, StatutPresence.RETARD);
 
@@ -103,12 +106,16 @@ public class SuiviAppelsService {
 
   /**
    * Responsables à joindre pour un élève signalé absent ou en retard ce jour-là (aujourd'hui par
-   * défaut), dans une classe suivie par l'utilisateur ; sinon, même refus que pour un élève
-   * inconnu. Chaque lecture est journalisée.
+   * défaut, {@link #JOURS_CONTACTS} jours au plus en arrière), dans une classe suivie par
+   * l'utilisateur ; sinon, même refus que pour un élève inconnu. Chaque lecture est journalisée.
    */
   @PreAuthorize(Droits.VIE_SCOLAIRE)
   public List<Contact> contacts(UUID inscriptionId, LocalDate date) {
-    LocalDate jour = date != null ? date : LocalDate.now(horloge);
+    LocalDate aujourdhui = LocalDate.now(horloge);
+    LocalDate jour = date != null ? date : aujourdhui;
+    if (jour.isBefore(aujourdhui.minusDays(JOURS_CONTACTS))) {
+      throw PerimetreScolaire.horsPerimetre();
+    }
     List<SeanceScolaire> suivies = seances.aSurveiller(jour);
     boolean signale =
         signales(faits(suivies), suivies).values().stream()

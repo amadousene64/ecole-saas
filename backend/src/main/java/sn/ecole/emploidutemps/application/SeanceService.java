@@ -562,7 +562,7 @@ public class SeanceService {
   @PreAuthorize(Droits.SUIVI)
   public List<VueSeance> aSurveiller(LocalDate date) {
     LocalDate jour = date != null ? date : generateur.aujourdhui();
-    if (jour.isAfter(generateur.aujourdhui())) {
+    if (jour.isAfter(generateur.aujourdhui()) || generateur.anneeDe(jour).isEmpty()) {
       return List.of();
     }
     boolean direction = Erreurs.aUnRole(RoleEcole.DIRECTEUR, RoleEcole.CENSEUR);

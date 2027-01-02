@@ -16,6 +16,12 @@ public record AppelRequete(
     @NotNull @Size(max = 200) List<@Valid @NotNull PresenceSaisie> presences,
     @Size(max = 200) String motif) {
 
+  /** Jamais le motif (texte libre) dans un journal applicatif. */
+  @Override
+  public String toString() {
+    return "AppelRequete[***]";
+  }
+
   /** {@code heureArrivee} : obligatoire pour un retard, ignorée sinon. */
   public record PresenceSaisie(
       @NotNull UUID inscriptionId, @NotNull StatutPresence statut, LocalTime heureArrivee) {}

@@ -277,14 +277,16 @@ const CYCLES: Record<string, string> = {
                     </ul>
                   </td>
                   <td data-label="Actions">
-                    <button
-                      matButton
-                      type="button"
-                      (click)="contactsDe.set(e)"
-                      [attr.data-testid]="'contacts-' + e.matricule"
-                    >
-                      Contacts<span class="sr-only"> de {{ nom(e) }}</span>
-                    </button>
+                    @if (contactsOuverts()) {
+                      <button
+                        matButton
+                        type="button"
+                        (click)="contactsDe.set(e)"
+                        [attr.data-testid]="'contacts-' + e.matricule"
+                      >
+                        Contacts<span class="sr-only"> de {{ nom(e) }}</span>
+                      </button>
+                    }
                   </td>
                 </tr>
               } @empty {
@@ -351,6 +353,11 @@ export class SuiviAppels {
       lignes: appels.filter((a) => a.etat && etats.includes(a.etat)),
     })).filter((g) => g.lignes.length > 0);
   });
+  /** Le serveur ne donne plus les téléphones au-delà de 7 jours. */
+  protected readonly contactsOuverts = computed(
+    () =>
+      Date.parse(this.aujourdhui) - Date.parse(this.date()) <= 7 * 86_400_000,
+  );
   protected readonly eleves = computed(() =>
     (this.suivi()?.eleves ?? []).filter(this.retenu),
   );

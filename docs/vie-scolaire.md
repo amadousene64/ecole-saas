@@ -371,8 +371,10 @@ Module `viescolaire`. Trois étapes, une PR chacune :
   `correction_tardive` et affiché à la vie scolaire seulement ; le journal d'audit garde qui,
   quand et quels élèves, sans le motif (texte libre).
 - **Contacts** (`GET /api/v1/appels/absents/{inscriptionId}/contacts`) : seulement pour un élève
-  signalé ce jour-là, dans une classe suivie ; lus à la demande et journalisés
-  (`CONTACTS_ABSENT_LUS`). Un responsable sans accès à l'espace parent n'y figure pas.
+  signalé ce jour-là, dans une classe suivie, **7 jours au plus** après l'absence et tant qu'il est
+  inscrit ; lus à la demande et journalisés (`CONTACTS_ABSENT_LUS`). Un responsable sans accès à l'espace parent n'y figure pas.
+- Limite connue : un appel oublié fait plus tard liste les élèves inscrits aujourd'hui ; un élève
+  parti entre-temps n'y figure pas.
 - Écrans partagés par les deux applications : lib `feature-vie-scolaire`.
 
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)

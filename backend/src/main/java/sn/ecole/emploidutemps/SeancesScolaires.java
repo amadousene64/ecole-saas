@@ -31,7 +31,7 @@ public interface SeancesScolaires {
   /**
    * Séances d'une journée, aujourd'hui par défaut, que l'utilisateur connecté suit : toute l'école
    * pour la direction et le censeur, les classes de ses cycles pour le surveillant. Vide pour une
-   * journée à venir.
+   * journée à venir ou hors de l'année en cours.
    */
   List<SeanceScolaire> aSurveiller(LocalDate date);
 

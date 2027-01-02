@@ -80,7 +80,14 @@ public class AppelService {
       List<Correction> corrections) {}
 
   /** Appel fait ou corrigé après la journée, par la vie scolaire. */
-  public record Correction(Instant le, String par, String motif) {}
+  public record Correction(Instant le, String par, String motif) {
+
+    /** Jamais le motif (texte libre) dans un journal applicatif. */
+    @Override
+    public String toString() {
+      return "Correction[" + le + "]";
+    }
+  }
 
   /** La séance et le titre auquel l'utilisateur y accède. */
   private record Acces(SeanceScolaire seance, boolean vieScolaire) {}

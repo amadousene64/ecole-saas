@@ -35,7 +35,14 @@ public record AppelDto(
     List<EleveAppel> eleves,
     List<CorrectionAppel> corrections) {
 
-  public record CorrectionAppel(Instant le, String par, String motif) {}
+  public record CorrectionAppel(Instant le, String par, String motif) {
+
+    /** Jamais le motif (texte libre) dans un journal applicatif. */
+    @Override
+    public String toString() {
+      return "CorrectionAppel[" + le + "]";
+    }
+  }
 
   /** {@code photoUrl} : URL signée valable 5 minutes ; {@code heureArrivee} : pour un retard. */
   public record EleveAppel(

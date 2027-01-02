@@ -14,6 +14,7 @@ import sn.ecole.inscription.domain.LienParental;
 import sn.ecole.inscription.domain.LienParentalRepository;
 import sn.ecole.inscription.domain.Responsable;
 import sn.ecole.inscription.domain.ResponsableRepository;
+import sn.ecole.inscription.domain.StatutInscription;
 
 /**
  * Implémentation de {@link ContactsEleve}. Appelée par d'autres modules dans l'école courante, à
@@ -43,6 +44,7 @@ public class ContactsEleveService implements ContactsEleve {
     List<LienParental> joignables =
         inscriptions
             .findById(inscriptionId)
+            .filter(i -> StatutInscription.ACTIFS.contains(i.getStatut()))
             .map(i -> liens.findByEleveId(i.getEleveId()))
             .orElse(List.of())
             .stream()
