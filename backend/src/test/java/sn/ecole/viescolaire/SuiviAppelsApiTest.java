@@ -290,7 +290,10 @@ class SuiviAppelsApiTest extends TestAppels {
     horloge.avancer(Duration.ofDays(7));
     assertThat(get(SURVEILLANT_A, A, contacts(awa, JOUR)).corps()).hasSize(1);
     superUtilisateur()
-        .update("UPDATE ecole.inscription SET statut = 'TRANSFERE' WHERE id = ?", awa);
+        .update(
+            "UPDATE ecole.inscription SET statut = 'TRANSFERE', date_sortie = ? WHERE id = ?",
+            DEMAIN,
+            awa);
     assertThat(get(SURVEILLANT_A, A, contacts(awa, JOUR)).corps()).isEmpty();
     horloge.avancer(Duration.ofDays(1));
     assertThat(get(DIRECTEUR_A, A, contacts(awa, JOUR)).code()).isEqualTo("HORS_PERIMETRE");
