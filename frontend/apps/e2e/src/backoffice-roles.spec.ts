@@ -40,6 +40,7 @@ const PERSONNEL = [
       'Emploi du temps',
       'Séances',
       'Appels du jour',
+      'Notifications',
       'Classes et salles',
       'Matières et horaires',
       'Affectations',
