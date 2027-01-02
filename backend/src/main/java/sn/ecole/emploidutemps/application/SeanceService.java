@@ -558,6 +558,13 @@ public class SeanceService {
     return classes;
   }
 
+  /** La séance et ses libellés, pour l'appel ; le module appelant contrôle qui peut le faire. */
+  @PreAuthorize(Droits.APPEL)
+  @Transactional(readOnly = true)
+  public VueSeance pourAppel(Seance s) {
+    return vue(s);
+  }
+
   private VueSeance vue(Seance s) {
     Map<UUID, ClasseScolaire> classes = new HashMap<>();
     referentiel.classes(s.getAnneeId()).forEach(c -> classes.put(c.id(), c));

@@ -29,8 +29,30 @@
   min-width: 0;
 }
 
+.suite {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--ecole-espace-2);
+}
+
 .annulee .heures,
 .annulee .quoi > strong {
   color: var(--ecole-texte-secondaire);
   text-decoration: line-through;
+}
+
+// Téléphone : l'action passe sous la séance, sur toute la largeur.
+@media (max-width: 599.98px) {
+  .journee .carte {
+    flex-wrap: wrap;
+  }
+
+  .suite {
+    flex: 1 1 100%;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
 }

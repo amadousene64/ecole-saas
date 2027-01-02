@@ -314,6 +314,48 @@ est reporté en **PR 3 bis** ; la PR 3 garde une saisie simple de la semaine typ
   `SeancesAnnulees`. La PR 4 publie l'événement pour ces séances, et l'appel les traite comme un
   jour non travaillé : absences neutralisées, aucune notification (#97).
 
+## PR 4 : appel et absences (plan validé le 01/01/2027)
+
+Module `viescolaire`. Trois étapes, une PR chacune :
+
+- **A** : l'enseignant fait l'appel de ses séances et le corrige le jour même ;
+- **B** : la vie scolaire suit les appels du jour, les fait à la place de l'enseignant et corrige les
+  jours suivants, avec motif ;
+- **C** : séances annulées ou jour non travaillé après l'appel (absences neutralisées, #97), et onglet
+  « Assiduité » de la fiche élève.
+
+### Décisions
+
+1. Tant que les billets n'existent pas (PR 6), l'enseignant marque un élève « en retard » avec son
+   heure d'arrivée, comprise dans la séance.
+2. L'appel ouvre **10 minutes avant** le début et ferme à la fin de la journée. Il est signalé en
+   retard **15 minutes après** le début.
+3. Si l'enseignant ne le fait pas, le surveillant du cycle, le censeur ou le directeur peut le faire
+   (étape B) ; son nom est enregistré.
+4. Pendant l'appel, l'enseignant voit le nom, le matricule et la photo. **Les contacts des
+   responsables sont réservés à la vie scolaire** (plus strict que le plan de novembre).
+5. Demi-groupe : toute la classe s'affiche, avec « Pas dans ce groupe », qui n'est pas une absence.
+   Le choix est repris au cours suivant du même groupe.
+
+### Étape A : ce qui est en place
+
+- **Une ligne par élève**, présents compris (`presence`), rattachée à l'inscription : la liste ne
+  dépend pas des changements de classe ultérieurs. Élèves pré-inscrits et inscrits, comme « Mes
+  classes ».
+- **Saisie en une fois** : `POST /seances/{id}/appel` avec `Idempotency-Key` (la même saisie rejouée
+  renvoie l'appel déjà fait ; modifiée entre-temps, elle est refusée et l'écran garde les choix), puis `PUT` avec `If-Match` pour corriger. Une liste de classe changée
+  entre la lecture et l'envoi est refusée (`LISTE_MODIFIEE`) : aucun élève n'est oublié en silence.
+- **Qui** : celui qui fait la séance (enseignant affecté à cette date, ou remplaçant désigné). Le
+  remplaçant ne voit la classe que pour sa séance, le jour même ; un enseignant qui a quitté la
+  classe ne relit plus ses anciennes listes. Tout autre cas répond
+  `403 HORS_PERIMETRE`, comme une séance inconnue.
+- **Séance annulée** : aucun appel, aucune liste. La ligne de la séance est verrouillée pendant la
+  saisie : une annulation simultanée passe avant ou après, jamais pendant.
+- **Journal d'audit** : `APPEL_FAIT`, `APPEL_CORRIGE` (avant et après, identifiants seulement).
+- Ports publics ajoutés : `SeancesScolaires` (`emploidutemps`), `ElevesDeClasse` (`inscription`).
+- Pas de scénario e2e de l'appel : il ne s'ouvre qu'à l'heure de la séance, et l'e2e tourne à
+  l'heure réelle. Les heures sont testées côté serveur avec l'horloge de test.
+
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
 
 1. **Cycles** : mode d'appel, heure de séparation, contrôle de la grille horaire.

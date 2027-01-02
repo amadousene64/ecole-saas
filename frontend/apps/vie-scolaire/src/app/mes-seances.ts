@@ -1,8 +1,12 @@
 import { Component, inject, signal } from '@angular/core';
+import { MatButtonModule } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
 import {
   Api,
   CoursEnseignantDto,
+  ResumeAppelDto,
   SeanceDto,
+  appelMiens,
   emploiDuTempsMaSemaine,
   seanceMiennes,
 } from '@ecole/api-client';
@@ -25,7 +29,7 @@ const JOURS: Record<string, string> = {
  */
 @Component({
   selector: 'ecole-mes-seances',
-  imports: [Classe, EnTetePage, Pastille],
+  imports: [Classe, EnTetePage, MatButtonModule, Pastille, RouterLink],
   template: `
     <ecole-en-tete-page
       titre="Mes séances"
@@ -61,11 +65,51 @@ const JOURS: Record<string, string> = {
             }
             @if (s.statut === 'ANNULEE') {
               <ecole-pastille ton="bissap">Annulée</ecole-pastille>
-            } @else {
-              <ecole-pastille ton="primaire">Prévue</ecole-pastille>
+            } @else if (appelDe(s); as a) {
+              @switch (a.etat) {
+                @case ('A_FAIRE') {
+                  <ecole-pastille ton="fleuve">Appel à faire</ecole-pastille>
+                }
+                @case ('EN_RETARD') {
+                  <ecole-pastille ton="safran">Appel en retard</ecole-pastille>
+                }
+                @case ('FAIT') {
+                  <ecole-pastille ton="primaire"
+                    >Appel fait : {{ bilan(a) }}</ecole-pastille
+                  >
+                }
+                @default {
+                  <ecole-pastille ton="neutre">Prévue</ecole-pastille>
+                }
+              }
             }
           </span>
-          <ecole-classe [nom]="s.classe ?? ''" [cycle]="s.codeCycle" />
+          <span class="suite">
+            <ecole-classe [nom]="s.classe ?? ''" [cycle]="s.codeCycle" />
+            @if (aFaire(s)) {
+              <a
+                matButton="filled"
+                [routerLink]="['/mes-seances', s.id, 'appel']"
+                [attr.data-testid]="
+                  'faire-appel-' + s.classe + '-' + heure(s.debut)
+                "
+                >Faire l'appel<span class="sr-only">
+                  de {{ s.classe }} à {{ heure(s.debut) }}</span
+                ></a
+              >
+            } @else if (appelDe(s)?.etat === 'FAIT') {
+              <a
+                matButton="outlined"
+                [routerLink]="['/mes-seances', s.id, 'appel']"
+                [attr.data-testid]="
+                  'voir-appel-' + s.classe + '-' + heure(s.debut)
+                "
+                >Voir l'appel<span class="sr-only">
+                  de {{ s.classe }} à {{ heure(s.debut) }}</span
+                ></a
+              >
+            }
+          </span>
         </li>
       } @empty {
         <li class="carte aide" data-testid="aucune-seance">
@@ -121,6 +165,10 @@ export class MesSeances {
   protected readonly jour = (j: string | undefined) => JOURS[j ?? ''] ?? '';
 
   protected readonly seances = signal<SeanceDto[]>([]);
+  /** Où en est l'appel de chaque séance, d'après l'heure du serveur. */
+  private readonly appels = signal<ReadonlyMap<string, ResumeAppelDto>>(
+    new Map(),
+  );
   protected readonly semaine = signal<CoursEnseignantDto[]>([]);
   protected readonly erreur = signal<string | null>(null);
 
@@ -134,11 +182,34 @@ export class MesSeances {
         this.api.invoke(seanceMiennes, {}),
         this.api.invoke(emploiDuTempsMaSemaine, {}),
       ]);
+      // Après les séances : leur première lecture du jour les crée.
+      const appels = await this.api.invoke(appelMiens, {});
+      this.appels.set(new Map(appels.map((a) => [a.seanceId ?? '', a])));
       this.seances.set(seances);
       this.semaine.set(semaine);
     } catch {
       this.erreur.set('Vos séances n’ont pas pu être chargées. Réessayez.');
     }
+  }
+
+  protected appelDe(s: SeanceDto): ResumeAppelDto | undefined {
+    return this.appels().get(s.id ?? '');
+  }
+
+  protected aFaire(s: SeanceDto): boolean {
+    const etat = this.appelDe(s)?.etat;
+    return etat === 'A_FAIRE' || etat === 'EN_RETARD';
+  }
+
+  /** « tous présents », « 2 absents, 1 retard ». */
+  protected bilan(a: ResumeAppelDto): string {
+    const pluriel = (n: number, mot: string) =>
+      `${n} ${mot}${n > 1 ? 's' : ''}`;
+    const parts = [
+      a.absents ? pluriel(a.absents, 'absent') : '',
+      a.retards ? pluriel(a.retards, 'retard') : '',
+    ].filter(Boolean);
+    return parts.join(', ') || 'tous présents';
   }
 
   protected coursLibelle(c: CoursEnseignantDto): string {

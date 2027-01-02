@@ -23,7 +23,7 @@ import tools.jackson.databind.JsonNode;
  * appel par séance) et une classe de CI (élémentaire, appel par demi-journée), grilles horaires,
  * affectations. L'horloge est fixée au mercredi 4 novembre 2026, 10 h.
  */
-abstract class TestEmploiDuTemps extends TestEtablissement {
+public abstract class TestEmploiDuTemps extends TestEtablissement {
 
   protected static final UUID ENSEIGNANT = ENSEIGNANT_A_PARENT_B;
 
@@ -156,7 +156,7 @@ abstract class TestEmploiDuTemps extends TestEtablissement {
     throw new AssertionError("Matière introuvable : " + code);
   }
 
-  private void affecter(String type, UUID qui, UUID classe, UUID matiere) throws Exception {
+  protected void affecter(String type, UUID qui, UUID classe, UUID matiere) throws Exception {
     Map<String, Object> c =
         corps(
             "type", type,

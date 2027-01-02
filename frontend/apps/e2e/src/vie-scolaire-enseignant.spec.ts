@@ -366,7 +366,7 @@ test('la direction publie l’emploi du temps ; l’enseignant voit sa séance, 
     await ligne.getByRole('button', { name: /Rétablir/ }).click();
     await expect(ligne).toContainText('Prévue');
     await page.reload();
-    await expect(maSeance).toContainText('Prévue');
+    await expect(maSeance).toContainText(/Prévue|Appel/);
   } finally {
     await contexteDirection.close().catch(() => undefined);
   }

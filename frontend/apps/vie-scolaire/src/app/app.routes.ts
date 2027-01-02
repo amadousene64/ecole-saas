@@ -29,5 +29,11 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./mes-seances').then((m) => m.MesSeances),
     title: 'Mes séances · Vie scolaire',
   },
+  {
+    path: 'mes-seances/:id/appel',
+    canActivate: [gardePage('mes-seances')],
+    loadComponent: () => import('./appel').then((m) => m.Appel),
+    title: 'Appel · Vie scolaire',
+  },
   { path: '**', redirectTo: '' },
 ];
