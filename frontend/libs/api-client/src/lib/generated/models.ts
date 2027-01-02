@@ -92,6 +92,8 @@ export type { RapportImportDto } from './models/rapport-import-dto';
 export type { RechercheElevesRequete } from './models/recherche-eleves-requete';
 export type { RechercheResponsableRequete } from './models/recherche-responsable-requete';
 export type { ReglageAppelRequete } from './models/reglage-appel-requete';
+export type { ReglagesNotificationsDto } from './models/reglages-notifications-dto';
+export type { ReglagesNotificationsRequete } from './models/reglages-notifications-requete';
 export type { RemplacantRequete } from './models/remplacant-requete';
 export type { RemplissageClasseDto } from './models/remplissage-classe-dto';
 export type { ResponsableDto } from './models/responsable-dto';

@@ -1,3 +1,21 @@
+// Activation, consommation du mois et bouton, sur une ligne.
+.reglages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ecole-espace-3) var(--ecole-espace-5);
+  margin-bottom: var(--ecole-espace-5);
+
+  p {
+    margin: 0;
+  }
+}
+
+.plafond {
+  margin-top: var(--ecole-espace-5);
+}
+
 .texte-sms {
   max-width: 28rem;
 }

@@ -12,12 +12,21 @@ import java.util.UUID;
 import sn.ecole.shared.domain.TenantAwareEntity;
 
 /**
- * SMS d'absence pour un responsable : un seul par élève, par responsable et par jour (sans compter
- * un envoi annulé). Le téléphone n'y est pas recopié.
+ * SMS pour un responsable : une absence par élève et par jour, puis une correction si l'élève est
+ * finalement là. Seule une absence notée après cette correction est annoncée de nouveau. Le
+ * téléphone n'y est pas recopié.
  */
 @Entity
 @Table(name = "notification")
 public class Notification extends TenantAwareEntity {
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false, length = 10, updatable = false)
+  private TypeNotification type;
+
+  /** 0 : première annonce du jour et sa correction ; 1 : après une première correction ; etc. */
+  @Column(nullable = false, updatable = false)
+  private int rang;
 
   @Column(name = "appel_id", nullable = false, updatable = false)
   private UUID appelId;
@@ -54,8 +63,39 @@ public class Notification extends TenantAwareEntity {
   protected Notification() {}
 
   public static Notification absence(
-      UUID appelId, UUID inscriptionId, UUID responsableId, LocalDate date, String texte) {
+      UUID appelId,
+      UUID inscriptionId,
+      UUID responsableId,
+      LocalDate date,
+      int rang,
+      String texte) {
+    return preparee(
+        TypeNotification.ABSENCE, appelId, inscriptionId, responsableId, date, rang, texte);
+  }
+
+  /** Corrige l'absence annoncée, auprès du même responsable. */
+  public static Notification correction(Notification annoncee, UUID appelId, String texte) {
+    return preparee(
+        TypeNotification.CORRECTION,
+        appelId,
+        annoncee.inscriptionId,
+        annoncee.responsableId,
+        annoncee.date,
+        annoncee.rang,
+        texte);
+  }
+
+  private static Notification preparee(
+      TypeNotification type,
+      UUID appelId,
+      UUID inscriptionId,
+      UUID responsableId,
+      LocalDate date,
+      int rang,
+      String texte) {
     Notification n = new Notification();
+    n.type = type;
+    n.rang = rang;
     n.appelId = Objects.requireNonNull(appelId);
     n.inscriptionId = Objects.requireNonNull(inscriptionId);
     n.responsableId = Objects.requireNonNull(responsableId);
@@ -85,6 +125,12 @@ public class Notification extends TenantAwareEntity {
     this.statut = StatutNotification.ECHEC;
   }
 
+  /** Le plafond du mois est atteint : le message ne part pas. */
+  public void plafonner() {
+    exigerEnAttente();
+    this.statut = StatutNotification.PLAFOND;
+  }
+
   private void exigerEnAttente() {
     if (!enAttente()) {
       throw new IllegalStateException("Notification déjà traitée.");
@@ -93,6 +139,14 @@ public class Notification extends TenantAwareEntity {
 
   public boolean enAttente() {
     return statut == StatutNotification.EN_ATTENTE;
+  }
+
+  public TypeNotification getType() {
+    return type;
+  }
+
+  public int getRang() {
+    return rang;
   }
 
   public UUID getAppelId() {

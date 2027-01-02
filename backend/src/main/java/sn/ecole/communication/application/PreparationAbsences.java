@@ -14,6 +14,7 @@ import sn.ecole.communication.domain.Notification;
 import sn.ecole.communication.domain.NotificationRepository;
 import sn.ecole.communication.domain.StatutNotification;
 import sn.ecole.communication.domain.TexteSms;
+import sn.ecole.communication.domain.TypeNotification;
 import sn.ecole.etablissement.CoordonneesEcole;
 import sn.ecole.etablissement.CoordonneesEcole.Coordonnees;
 import sn.ecole.inscription.ContactsEleve;
@@ -28,7 +29,8 @@ import sn.ecole.viescolaire.AbsencesSignalees.Absence;
 /**
  * Après le délai : relit l'appel tel qu'il est maintenant, et prépare un message par responsable à
  * notifier de chaque élève encore absent. Déjà prévenu ce jour-là : rien de plus, même s'il manque
- * un autre cours. Chaque message part ensuite par son propre événement.
+ * un autre cours, sauf si une correction l'a rassuré entre-temps. École sans SMS activés : rien.
+ * Chaque message part ensuite par son propre événement.
  *
  * <p>Idempotent : rejoué, il retrouve les messages déjà préparés (index unique en base).
  */
@@ -45,6 +47,7 @@ class PreparationAbsences implements TraitementOutbox {
   private final CoordonneesEcole ecole;
   private final NotificationRepository notifications;
   private final OutboxPublisher outbox;
+  private final PlafondSms plafond;
   private final ReglesEnvoi regles;
 
   PreparationAbsences(
@@ -53,12 +56,14 @@ class PreparationAbsences implements TraitementOutbox {
       CoordonneesEcole ecole,
       NotificationRepository notifications,
       OutboxPublisher outbox,
+      PlafondSms plafond,
       ReglesEnvoi regles) {
     this.absences = absences;
     this.contacts = contacts;
     this.ecole = ecole;
     this.notifications = notifications;
     this.outbox = outbox;
+    this.plafond = plafond;
     this.regles = regles;
   }
 
@@ -69,6 +74,9 @@ class PreparationAbsences implements TraitementOutbox {
 
   @Override
   public void traiter(OutboxEvent evenement) {
+    if (!plafond.actif()) {
+      return;
+    }
     // Une absence ajoutée depuis par une correction attend son propre délai (son événement suit).
     Instant saisie = evenement.getCreeLe().plus(MEME_SAISIE);
     List<Absence> signalees =
@@ -104,16 +112,34 @@ class PreparationAbsences implements TraitementOutbox {
     Set<String> numeros = new HashSet<>();
     for (Destinataire d : eleve.destinataires()) {
       // Deux fiches au même numéro : un seul message.
-      if (d.telephone() == null
-          || !numeros.add(d.telephone())
-          || notifications.existsByInscriptionIdAndResponsableIdAndDateAndStatutNot(
-              a.inscriptionId(), d.responsableId(), a.date(), StatutNotification.ANNULEE)) {
+      if (d.telephone() == null || !numeros.add(d.telephone())) {
+        continue;
+      }
+      int rang = rang(a, d);
+      if (notifications.existsByTypeAndInscriptionIdAndResponsableIdAndDateAndRangAndStatutNotIn(
+          TypeNotification.ABSENCE,
+          a.inscriptionId(),
+          d.responsableId(),
+          a.date(),
+          rang,
+          StatutNotification.SANS_SUITE)) {
         continue;
       }
       Notification n =
           notifications.save(
-              Notification.absence(appelId, a.inscriptionId(), d.responsableId(), a.date(), texte));
+              Notification.absence(
+                  appelId, a.inscriptionId(), d.responsableId(), a.date(), rang, texte));
       outbox.publier("Notification", n.getId(), EnvoiSms.SMS_A_ENVOYER, Map.of());
     }
+  }
+
+  /** Déjà rassurée ce jour-là : une nouvelle absence doit être annoncée à la famille. */
+  private int rang(Absence a, Destinataire d) {
+    return notifications.countByTypeAndInscriptionIdAndResponsableIdAndDateAndStatut(
+        TypeNotification.CORRECTION,
+        a.inscriptionId(),
+        d.responsableId(),
+        a.date(),
+        StatutNotification.ENVOYEE);
   }
 }

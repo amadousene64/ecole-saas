@@ -16,6 +16,17 @@ class TexteSmsTest {
   }
 
   @Test
+  void laCorrectionDitCeQuiEstVrai() {
+    LocalTime huit = LocalTime.of(8, 0);
+    assertThat(TexteSms.correction("École Exemple", "Awa", true, huit, null, null))
+        .isEqualTo("École Exemple : correction, Awa est notée présente ce matin, à 8h.");
+    assertThat(TexteSms.correction("École Exemple", "Omar", false, huit, LocalTime.of(8, 40), null))
+        .isEqualTo("École Exemple : Omar est arrivé ce matin, à 8h40.");
+    assertThat(TexteSms.pasDeCours("École Exemple", "Omar", huit, null))
+        .isEqualTo("École Exemple : correction, Omar n'avait pas cours ce matin, à 8h.");
+  }
+
+  @Test
   void unCaractereHorsAlphabetGsmPerdSonAccent() {
     assertThat(TexteSms.gsm("Aïssatou Forêt d’Élite")).isEqualTo("Aissatou Foret d'Élite");
     assertThat(TexteSms.gsm("Sacré-Cœur – Ŋoné")).isEqualTo("Sacré-Coeur - Noné");

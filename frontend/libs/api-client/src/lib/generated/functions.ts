@@ -239,6 +239,10 @@ export type { NiveauDefinirSeries$Params as NiveauDefinirSeries$Params } from '.
 export { niveauDefinirSeries as niveauDefinirSeries } from './fn/niveau-controller/niveau-definir-series';
 export type { NotificationDuJour$Params as NotificationDuJour$Params } from './fn/notification-controller/notification-du-jour';
 export { notificationDuJour as notificationDuJour } from './fn/notification-controller/notification-du-jour';
+export type { NotificationReglages$Params as NotificationReglages$Params } from './fn/notification-controller/notification-reglages';
+export { notificationReglages as notificationReglages } from './fn/notification-controller/notification-reglages';
+export type { NotificationRegler$Params as NotificationRegler$Params } from './fn/notification-controller/notification-regler';
+export { notificationRegler as notificationRegler } from './fn/notification-controller/notification-regler';
 export type { OptionEnseignementLister$Params as OptionEnseignementLister$Params } from './fn/option-enseignement-controller/option-enseignement-lister';
 export { optionEnseignementLister as optionEnseignementLister } from './fn/option-enseignement-controller/option-enseignement-lister';
 export type { OptionEnseignementCreer$Params as OptionEnseignementCreer$Params } from './fn/option-enseignement-controller/option-enseignement-creer';

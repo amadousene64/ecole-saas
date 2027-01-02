@@ -4,15 +4,15 @@ import java.text.Normalizer;
 import java.time.LocalTime;
 
 /**
- * Texte d'un SMS d'absence, sur un seul SMS : 160 caractères de l'alphabet GSM. Un seul caractère
- * hors de cet alphabet (ê, ï, ’) ferait passer le message à 70 caractères, donc à plusieurs SMS
- * payants : il est remplacé par la lettre sans accent.
+ * Texte d'un SMS d'absence ou de correction, sur un seul SMS : 160 caractères de l'alphabet GSM. Un
+ * seul caractère hors de cet alphabet (ê, ï, ’) ferait passer le message à 70 caractères, donc à
+ * plusieurs SMS payants : il est remplacé par la lettre sans accent.
  */
 public final class TexteSms {
 
   public static final int LONGUEUR_MAX = 160;
 
-  private static final int NOM_MAX = 40;
+  private static final int NOM_MAX = 35;
   private static final LocalTime FIN_MATINEE = LocalTime.of(12, 0);
   private static final String GSM =
       "@£$¥èéùìòÇØøÅåÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿"
@@ -27,17 +27,54 @@ public final class TexteSms {
    */
   public static String absence(
       String ecole, String prenoms, boolean feminin, LocalTime debut, String telephone) {
-    String heure = debut.getHour() + "h" + (debut.getMinute() == 0 ? "" : deux(debut.getMinute()));
-    String texte =
-        court(ecole)
-            + " : "
-            + court(prenoms)
-            + (feminin ? " est notée absente " : " est noté absent ")
-            + (debut.isBefore(FIN_MATINEE) ? "ce matin" : "cet après-midi")
-            + ", à "
-            + heure
-            + ".";
+    String fait = court(prenoms) + (feminin ? " est notée absente " : " est noté absent ");
+    return signe(ecole, fait + moment(debut), telephone);
+  }
+
+  /**
+   * « École Exemple : Awa est arrivée ce matin, à 8h40. » ou « École Exemple : correction, Awa est
+   * notée présente ce matin, à 8h. »
+   *
+   * @param arrivee heure d'arrivée d'un retard ; null s'il est présent
+   */
+  public static String correction(
+      String ecole,
+      String prenoms,
+      boolean feminin,
+      LocalTime debut,
+      LocalTime arrivee,
+      String telephone) {
+    String fait =
+        arrivee != null
+            ? court(prenoms) + (feminin ? " est arrivée " : " est arrivé ") + moment(arrivee)
+            : "correction, "
+                + court(prenoms)
+                + (feminin ? " est notée présente " : " est noté présent ")
+                + moment(debut);
+    return signe(ecole, fait, telephone);
+  }
+
+  /**
+   * « École Exemple : correction, Awa n'avait pas cours ce matin, à 8h. » : cours d'un autre
+   * demi-groupe, où personne ne l'a vu.
+   */
+  public static String pasDeCours(String ecole, String prenoms, LocalTime debut, String telephone) {
+    return signe(
+        ecole, "correction, " + court(prenoms) + " n'avait pas cours " + moment(debut), telephone);
+  }
+
+  private static String signe(String ecole, String fait, String telephone) {
+    String texte = court(ecole) + " : " + fait + ".";
     return telephone == null ? texte : texte + " Infos : " + lisible(telephone);
+  }
+
+  /** « ce matin, à 8h05 ». */
+  private static String moment(LocalTime heure) {
+    return (heure.isBefore(FIN_MATINEE) ? "ce matin" : "cet après-midi")
+        + ", à "
+        + heure.getHour()
+        + "h"
+        + (heure.getMinute() == 0 ? "" : deux(heure.getMinute()));
   }
 
   private static String deux(int n) {

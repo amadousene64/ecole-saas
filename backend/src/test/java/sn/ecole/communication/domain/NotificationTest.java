@@ -18,6 +18,7 @@ class NotificationTest {
         UUID.randomUUID(),
         UUID.randomUUID(),
         LocalDate.of(2026, 11, 4),
+        0,
         "École : Awa est notée absente ce matin, à 8h.");
   }
 

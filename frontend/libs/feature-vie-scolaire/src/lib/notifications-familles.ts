@@ -2,7 +2,14 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { Api, notificationDuJour, NotificationsDto } from '@ecole/api-client';
+import {
+  Api,
+  notificationDuJour,
+  notificationReglages,
+  NotificationsDto,
+  ReglagesNotificationsDto,
+} from '@ecole/api-client';
+import { ModaleReglagesSms } from './modale-reglages-sms';
 import {
   Champ,
   CHAMPS_FORMULAIRE,
@@ -26,6 +33,7 @@ import { heureDakar, jourDakar, messageErreurVs } from './seances-commun';
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    ModaleReglagesSms,
     Pastille,
   ],
   template: `
@@ -44,6 +52,40 @@ import { heureDakar, jourDakar, messageErreurVs } from './seances-commun';
         Actualiser
       </button>
     </ecole-en-tete-page>
+
+    @if (reglages(); as r) {
+      <section
+        class="carte reglages"
+        aria-label="Réglages des SMS"
+        data-testid="reglages-sms"
+      >
+        <div>
+          <p>
+            <strong>{{ r.actif ? 'SMS activés' : 'SMS désactivés' }}</strong>
+          </p>
+          <p class="texte-secondaire">{{ consommation() }}</p>
+        </div>
+        <button
+          matButton="outlined"
+          type="button"
+          (click)="reglage.set(true)"
+          data-testid="modifier-reglages"
+        >
+          Modifier les réglages
+        </button>
+      </section>
+      @if (alerte(); as message) {
+        <p
+          class="message"
+          [class.erreur]="r.niveau === 'ATTEINT'"
+          [class.avertissement]="r.niveau === 'PROCHE'"
+          role="status"
+          data-testid="alerte-plafond"
+        >
+          {{ message }}
+        </p>
+      }
+    }
 
     <div
       class="filtres-courts"
@@ -108,7 +150,14 @@ import { heureDakar, jourDakar, messageErreurVs } from './seances-commun';
                     }
                   </span>
                 </td>
-                <td data-label="Message" class="texte-sms">{{ m.texte }}</td>
+                <td data-label="Message" class="texte-sms">
+                  <span>
+                    {{ m.texte }}
+                    @if (m.type === 'CORRECTION') {
+                      <span class="detail">Correction d'une absence</span>
+                    }
+                  </span>
+                </td>
                 <td data-label="Envoi">
                   @switch (m.statut) {
                     @case ('ENVOYEE') {
@@ -123,6 +172,11 @@ import { heureDakar, jourDakar, messageErreurVs } from './seances-commun';
                     }
                     @case ('ANNULEE') {
                       <ecole-pastille ton="neutre">Annulé</ecole-pastille>
+                    }
+                    @case ('PLAFOND') {
+                      <ecole-pastille ton="safran"
+                        >Plafond atteint</ecole-pastille
+                      >
                     }
                     @case ('ECHEC') {
                       <ecole-pastille ton="bissap">Échec</ecole-pastille>
@@ -144,6 +198,13 @@ import { heureDakar, jourDakar, messageErreurVs } from './seances-commun';
         />
       }
     }
+    @if (reglage() && reglages(); as r) {
+      <ecole-modale-reglages-sms
+        [reglages]="r"
+        (enregistres)="regler($event)"
+        (fermee)="reglage.set(false)"
+      />
+    }
   `,
   styleUrls: [
     '../../../ui/src/lib/styles/ecran.scss',
@@ -155,14 +216,42 @@ export class NotificationsFamilles {
   protected readonly aujourdhui = jourDakar();
   protected readonly date = signal(this.aujourdhui);
   protected readonly journee = signal<NotificationsDto | null>(null);
+  protected readonly reglages = signal<ReglagesNotificationsDto | null>(null);
+  /** La modale des réglages est ouverte. */
+  protected readonly reglage = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly occupe = signal(false);
   /** Une réponse plus ancienne que la dernière demande est ignorée. */
   private demande = 0;
 
   protected readonly explication = computed(() => {
+    if (this.reglages()?.actif === false) {
+      return 'Les SMS sont désactivés pour votre école : aucun message ne se prépare.';
+    }
     const n = this.journee()?.delaiMinutes ?? 0;
     return `Un message est préparé ${n} minute${n > 1 ? 's' : ''} après l'appel, si l'élève est toujours absent et si un responsable reçoit les notifications. Aucun message ne part entre 21 h et 7 h.`;
+  });
+
+  protected readonly consommation = computed(() => {
+    const r = this.reglages();
+    const consommes = r?.consommes ?? 0;
+    const cout = consommes * (r?.prixUnitaire ?? 0);
+    return `${nombre(consommes)} SMS ce mois-ci sur ${nombre(r?.plafondMensuel)}, environ ${nombre(cout)} F${r?.simulation ? ' (simulés, rien à payer)' : ''}`;
+  });
+
+  protected readonly alerte = computed(() => {
+    const r = this.reglages();
+    if (!r?.actif) {
+      return null;
+    }
+    switch (r.niveau) {
+      case 'ATTEINT':
+        return 'Plafond du mois atteint : les absences ne sont plus annoncées. Augmentez le plafond pour reprendre.';
+      case 'PROCHE':
+        return 'Au moins 80 % du plafond du mois est utilisé.';
+      default:
+        return null;
+    }
   });
 
   constructor() {
@@ -180,11 +269,13 @@ export class NotificationsFamilles {
     this.erreur.set(null);
     this.occupe.set(true);
     try {
-      const journee = await this.api.invoke(notificationDuJour, {
-        date: this.date(),
-      });
+      const [journee, reglages] = await Promise.all([
+        this.api.invoke(notificationDuJour, { date: this.date() }),
+        this.api.invoke(notificationReglages, {}),
+      ]);
       if (moi === this.demande) {
         this.journee.set(journee);
+        this.reglages.set(reglages);
       }
     } catch (e) {
       if (moi === this.demande) {
@@ -197,7 +288,16 @@ export class NotificationsFamilles {
     }
   }
 
+  protected regler(reglages: ReglagesNotificationsDto): void {
+    this.reglages.set(reglages);
+    this.reglage.set(false);
+  }
+
   protected heure(quand: string | undefined): string {
     return quand ? heureDakar(new Date(quand)) : '';
   }
+}
+
+function nombre(n = 0): string {
+  return n.toLocaleString('fr-FR');
 }
