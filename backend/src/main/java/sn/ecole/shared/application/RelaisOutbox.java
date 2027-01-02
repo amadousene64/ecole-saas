@@ -112,12 +112,13 @@ public class RelaisOutbox {
           () ->
               outbox
                   .verrouiller(id)
-                  .ifPresent(evenement -> {
-                    evenement.enregistrerEchec(
-                        erreur, Instant.now().plus(delai(evenement.getTentatives())));
-                    outbox.save(evenement);
-                    abandonnerSiDernier(evenement);
-                  }));
+                  .ifPresent(
+                      evenement -> {
+                        evenement.enregistrerEchec(
+                            erreur, Instant.now().plus(delai(evenement.getTentatives())));
+                        outbox.save(evenement);
+                        abandonnerSiDernier(evenement);
+                      }));
       return false;
     }
   }
