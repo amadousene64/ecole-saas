@@ -18,6 +18,7 @@ class TexteSmsTest {
   @Test
   void unCaractereHorsAlphabetGsmPerdSonAccent() {
     assertThat(TexteSms.gsm("Aïssatou Forêt d’Élite")).isEqualTo("Aissatou Foret d'Élite");
+    assertThat(TexteSms.gsm("Sacré-Cœur – Ŋoné")).isEqualTo("Sacré-Coeur - Noné");
   }
 
   @Test

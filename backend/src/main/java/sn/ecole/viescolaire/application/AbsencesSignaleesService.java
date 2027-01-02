@@ -9,6 +9,7 @@ import sn.ecole.emploidutemps.SeancesScolaires;
 import sn.ecole.viescolaire.AbsencesSignalees;
 import sn.ecole.viescolaire.domain.Appel;
 import sn.ecole.viescolaire.domain.AppelRepository;
+import sn.ecole.viescolaire.domain.Presence;
 import sn.ecole.viescolaire.domain.PresenceRepository;
 import sn.ecole.viescolaire.domain.StatutPresence;
 
@@ -37,7 +38,11 @@ public class AbsencesSignaleesService implements AbsencesSignalees {
     return presences
         .findByAppelIdInAndStatutIn(Set.of(appelId), Set.of(StatutPresence.ABSENT))
         .stream()
-        .map(p -> new Absence(p.getInscriptionId(), appel.getDate(), appel.getDebut()))
+        .map(p -> absence(appel, p))
         .toList();
+  }
+
+  private static Absence absence(Appel appel, Presence p) {
+    return new Absence(p.getInscriptionId(), appel.getDate(), appel.getDebut(), p.getModifieLe());
   }
 }

@@ -12,12 +12,15 @@ import java.util.UUID;
 import sn.ecole.shared.domain.TenantAwareEntity;
 
 /**
- * SMS d'absence pour un responsable : un seul par élève, par responsable et par jour. Le téléphone
- * n'y est pas recopié.
+ * SMS d'absence pour un responsable : un seul par élève, par responsable et par jour (sans compter
+ * un envoi annulé). Le téléphone n'y est pas recopié.
  */
 @Entity
 @Table(name = "notification")
 public class Notification extends TenantAwareEntity {
+
+  @Column(name = "appel_id", nullable = false, updatable = false)
+  private UUID appelId;
 
   @Column(name = "inscription_id", nullable = false, updatable = false)
   private UUID inscriptionId;
@@ -38,6 +41,9 @@ public class Notification extends TenantAwareEntity {
   @Column(name = "envoyee_le")
   private Instant envoyeeLe;
 
+  @Column(name = "fin_telephone", length = 2)
+  private String finTelephone;
+
   @Column(nullable = false)
   private boolean simulee;
 
@@ -48,8 +54,9 @@ public class Notification extends TenantAwareEntity {
   protected Notification() {}
 
   public static Notification absence(
-      UUID inscriptionId, UUID responsableId, LocalDate date, String texte) {
+      UUID appelId, UUID inscriptionId, UUID responsableId, LocalDate date, String texte) {
     Notification n = new Notification();
+    n.appelId = Objects.requireNonNull(appelId);
     n.inscriptionId = Objects.requireNonNull(inscriptionId);
     n.responsableId = Objects.requireNonNull(responsableId);
     n.date = Objects.requireNonNull(date);
@@ -57,10 +64,12 @@ public class Notification extends TenantAwareEntity {
     return n;
   }
 
-  public void envoyee(Instant quand, String reference, boolean simulee) {
+  /** {@code telephone} : seuls ses deux derniers chiffres sont gardés. */
+  public void envoyee(Instant quand, String telephone, String reference, boolean simulee) {
     exigerEnAttente();
     this.statut = StatutNotification.ENVOYEE;
     this.envoyeeLe = Objects.requireNonNull(quand);
+    this.finTelephone = telephone.substring(telephone.length() - 2);
     this.reference = reference;
     this.simulee = simulee;
   }
@@ -68,6 +77,12 @@ public class Notification extends TenantAwareEntity {
   public void annuler() {
     exigerEnAttente();
     this.statut = StatutNotification.ANNULEE;
+  }
+
+  /** Toutes les tentatives ont échoué. */
+  public void echec() {
+    exigerEnAttente();
+    this.statut = StatutNotification.ECHEC;
   }
 
   private void exigerEnAttente() {
@@ -78,6 +93,10 @@ public class Notification extends TenantAwareEntity {
 
   public boolean enAttente() {
     return statut == StatutNotification.EN_ATTENTE;
+  }
+
+  public UUID getAppelId() {
+    return appelId;
   }
 
   public UUID getInscriptionId() {
@@ -102,6 +121,10 @@ public class Notification extends TenantAwareEntity {
 
   public Instant getEnvoyeeLe() {
     return envoyeeLe;
+  }
+
+  public String getFinTelephone() {
+    return finTelephone;
   }
 
   public boolean isSimulee() {

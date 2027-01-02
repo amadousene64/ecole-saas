@@ -13,7 +13,7 @@ import sn.ecole.communication.domain.StatutNotification;
 public record NotificationsDto(
     LocalDate date, boolean simulation, int delaiMinutes, List<Message> messages) {
 
-  /** {@code finTelephone} : les deux derniers chiffres seulement. */
+  /** {@code finTelephone} : les deux derniers chiffres du numéro utilisé, une fois envoyé. */
   public record Message(
       UUID id,
       String matricule,

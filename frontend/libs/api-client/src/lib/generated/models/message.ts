@@ -9,6 +9,6 @@ export interface Message {
   matricule?: string;
   responsable?: string;
   simulee?: boolean;
-  statut?: 'EN_ATTENTE' | 'ENVOYEE' | 'ANNULEE';
+  statut?: 'EN_ATTENTE' | 'ENVOYEE' | 'ANNULEE' | 'ECHEC';
   texte?: string;
 }

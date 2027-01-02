@@ -42,12 +42,24 @@ public interface ContactsEleve {
    */
   Correspondants correspondants(Collection<UUID> inscriptionIds, Collection<UUID> responsableIds);
 
-  /** Par identifiant d'inscription et de responsable ; {@code finTelephone} : 2 chiffres. */
+  /** Par identifiant d'inscription et de responsable , pour afficher. */
   record Correspondants(Map<UUID, NomEleve> eleves, Map<UUID, NomResponsable> responsables) {
 
-    public record NomEleve(String matricule, String prenoms, String nom) {}
+    public record NomEleve(String matricule, String prenoms, String nom) {
 
-    public record NomResponsable(String prenoms, String nom, String finTelephone) {}
+      @Override
+      public String toString() {
+        return "NomEleve[***]";
+      }
+    }
+
+    public record NomResponsable(String prenoms, String nom) {
+
+      @Override
+      public String toString() {
+        return "NomResponsable[***]";
+      }
+    }
 
     @Override
     public String toString() {

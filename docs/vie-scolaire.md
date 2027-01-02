@@ -423,17 +423,19 @@ Module `communication`. Trois étapes, une PR chacune :
   `communication` l'écrit dans l'outbox, à traiter après le délai. Une saisie des jours suivants ne
   prévient personne.
 - Après le délai, l'appel est **relu** : élève corrigé, séance annulée ou élève parti, aucun message.
-  Une correction relance un délai pour les absents qu'elle ajoute.
+  Un absent ajouté par une correction attend son propre délai. L'absence est relue une dernière fois
+  juste avant l'envoi.
 - Jamais entre 21 h et 7 h, ni un autre jour que celui de l'absence : le message est alors abandonné.
 - Responsables : ceux dont le lien a l'accès à l'espace parent **et** les notifications. Le droit et
   le téléphone sont relus à l'envoi ; le téléphone n'est ni recopié dans `notification`, ni journalisé.
-- Le texte tient sur un seul SMS (160 caractères GSM) : un caractère hors alphabet (ï, ê) perd son
-  accent, sinon le message en coûterait plusieurs.
+- Le texte tient sur un seul SMS (160 caractères GSM) : un caractère hors alphabet (ï, ê, œ) est
+  remplacé, sinon le message en coûterait plusieurs.
 - `SmsGateway` : seule `SmsSimule` existe, rien ne part. Sur le poste de développement, le délai est
   d'une minute.
 - Écran « Notifications » (`GET /api/v1/notifications?date=`) : directeur seulement.
-- À prévoir avant l'étape C : durée de conservation des textes, et sort d'un envoi refusé par
-  l'opérateur.
+- À prévoir avant l'étape C : durée de conservation des textes, et doublon
+  possible si le serveur s'arrête entre l'envoi et son enregistrement.
+- Un envoi qui échoue 10 fois passe en « Échec » et reste visible à l'écran.
 
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
 

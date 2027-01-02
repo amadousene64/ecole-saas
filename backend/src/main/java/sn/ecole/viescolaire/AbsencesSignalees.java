@@ -1,5 +1,6 @@
 package sn.ecole.viescolaire;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -17,5 +18,9 @@ public interface AbsencesSignalees {
    */
   List<Absence> deLAppel(UUID appelId);
 
-  record Absence(UUID inscriptionId, LocalDate date, LocalTime debut) {}
+  /**
+   * @param noteeLe dernier changement de cette absence : la saisie, ou la correction qui l'a
+   *     ajoutée
+   */
+  record Absence(UUID inscriptionId, LocalDate date, LocalTime debut, Instant noteeLe) {}
 }

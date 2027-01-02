@@ -143,8 +143,6 @@ public class ContactsEleveService implements ContactsEleve {
   }
 
   private static Correspondants.NomResponsable nom(Responsable r) {
-    String tel = r.getTelephone();
-    return new Correspondants.NomResponsable(
-        r.getPrenoms(), r.getNom(), tel == null ? null : tel.substring(tel.length() - 2));
+    return new Correspondants.NomResponsable(r.getPrenoms(), r.getNom());
   }
 }

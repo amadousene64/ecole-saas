@@ -12,8 +12,8 @@ public interface NotificationRepository {
 
   List<Notification> findByDateOrderByCreeLeDesc(LocalDate date);
 
-  boolean existsByInscriptionIdAndResponsableIdAndDate(
-      UUID inscriptionId, UUID responsableId, LocalDate date);
+  boolean existsByInscriptionIdAndResponsableIdAndDateAndStatutNot(
+      UUID inscriptionId, UUID responsableId, LocalDate date, StatutNotification statut);
 
   Notification save(Notification notification);
 }

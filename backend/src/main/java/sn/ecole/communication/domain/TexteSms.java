@@ -13,7 +13,7 @@ public final class TexteSms {
   public static final int LONGUEUR_MAX = 160;
 
   private static final int NOM_MAX = 40;
-  private static final LocalTime MIDI = LocalTime.of(13, 0);
+  private static final LocalTime FIN_MATINEE = LocalTime.of(12, 0);
   private static final String GSM =
       "@£$¥èéùìòÇØøÅåÆæßÉ !\"#¤%&'()*+,-./0123456789:;<=>?¡ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÑÜ§¿"
           + "abcdefghijklmnopqrstuvwxyzäöñüà";
@@ -33,7 +33,7 @@ public final class TexteSms {
             + " : "
             + court(prenoms)
             + (feminin ? " est notée absente " : " est noté absent ")
-            + (debut.isBefore(MIDI) ? "ce matin" : "cet après-midi")
+            + (debut.isBefore(FIN_MATINEE) ? "ce matin" : "cet après-midi")
             + ", à "
             + heure
             + ".";
@@ -59,9 +59,21 @@ public final class TexteSms {
         " ", n.substring(0, 2), n.substring(2, 5), n.substring(5, 7), n.substring(7));
   }
 
+  /** Ce que la décomposition des accents ne sait pas remplacer. */
+  private static String sansLigature(String s) {
+    return s.replace('’', '\'')
+        .replace("œ", "oe")
+        .replace("Œ", "OE")
+        .replace('ŋ', 'n')
+        .replace('Ŋ', 'N')
+        .replace('–', '-')
+        .replace('—', '-')
+        .replaceAll("[\\u00A0\\u202F]", " ");
+  }
+
   static String gsm(String s) {
     StringBuilder propre = new StringBuilder();
-    for (char c : s.replace('’', '\'').toCharArray()) {
+    for (char c : sansLigature(s).toCharArray()) {
       if (GSM.indexOf(c) >= 0) {
         propre.append(c);
         continue;

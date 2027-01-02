@@ -124,6 +124,9 @@ import { heureDakar, jourDakar, messageErreurVs } from './seances-commun';
                     @case ('ANNULEE') {
                       <ecole-pastille ton="neutre">Annulé</ecole-pastille>
                     }
+                    @case ('ECHEC') {
+                      <ecole-pastille ton="bissap">Échec</ecole-pastille>
+                    }
                     @default {
                       <ecole-pastille ton="fleuve">En attente</ecole-pastille>
                     }
@@ -159,7 +162,7 @@ export class NotificationsFamilles {
 
   protected readonly explication = computed(() => {
     const n = this.journee()?.delaiMinutes ?? 0;
-    return `Un message est préparé ${n} minute${n > 1 ? 's' : ''} après l'appel, si l'élève est toujours absent et si un responsable reçoit les notifications.`;
+    return `Un message est préparé ${n} minute${n > 1 ? 's' : ''} après l'appel, si l'élève est toujours absent et si un responsable reçoit les notifications. Aucun message ne part entre 21 h et 7 h.`;
   });
 
   constructor() {

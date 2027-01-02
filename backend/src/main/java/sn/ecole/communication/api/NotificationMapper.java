@@ -18,7 +18,7 @@ interface NotificationMapper {
   @Mapping(target = "matricule", source = "eleve.matricule")
   @Mapping(target = "eleve", source = "eleve")
   @Mapping(target = "responsable", source = "responsable")
-  @Mapping(target = "finTelephone", source = "responsable.finTelephone")
+  @Mapping(target = "finTelephone", source = "notification.finTelephone")
   @Mapping(target = "texte", source = "notification.texte")
   @Mapping(target = "statut", source = "notification.statut")
   @Mapping(target = "envoyeeLe", source = "notification.envoyeeLe")

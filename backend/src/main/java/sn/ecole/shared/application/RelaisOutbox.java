@@ -112,13 +112,28 @@ public class RelaisOutbox {
           () ->
               outbox
                   .verrouiller(id)
-                  .ifPresent(
-                      evenement -> {
-                        evenement.enregistrerEchec(
-                            erreur, Instant.now().plus(delai(evenement.getTentatives())));
-                        outbox.save(evenement);
-                      }));
+                  .ifPresent(evenement -> {
+                    evenement.enregistrerEchec(
+                        erreur, Instant.now().plus(delai(evenement.getTentatives())));
+                    outbox.save(evenement);
+                    abandonnerSiDernier(evenement);
+                  }));
       return false;
+    }
+  }
+
+  private void abandonnerSiDernier(OutboxEvent evenement) {
+    if (evenement.getTentatives() < TENTATIVES_MAX) {
+      return;
+    }
+    LOG.error(
+        "Événement d'outbox {} ({}) abandonné après {} tentatives",
+        evenement.getId(),
+        evenement.getTypeEvenement(),
+        TENTATIVES_MAX);
+    TraitementOutbox traitement = traitements.get(evenement.getTypeEvenement());
+    if (traitement != null) {
+      traitement.abandonner(evenement);
     }
   }
 

@@ -114,11 +114,59 @@ class NotificationsApiTest extends TestAppels {
   }
 
   @Test
-  void rienNePartLaNuitNiLeLendemain() throws Exception {
+  void rienNePartLaNuit() throws Exception {
     faire(ENSEIGNANT, premier, awaAbsente());
     horloge.avancer(Duration.ofHours(11));
     delaiEcoule();
     assertThat(messages()).isEmpty();
+  }
+
+  @Test
+  void rienNePartLeLendemain() throws Exception {
+    faire(ENSEIGNANT, premier, awaAbsente());
+    horloge.avancer(Duration.ofDays(1));
+    delaiEcoule();
+    assertThat(messages()).isEmpty();
+  }
+
+  @Test
+  void unAbsentAjouteParUneCorrectionAttendSonPropreDelai() throws Exception {
+    responsable(binta, "Khady", "771234507", true);
+    JsonNode fait = faire(ENSEIGNANT, premier, awaAbsente()).corps();
+    // L'appel date de 30 minutes ; la correction vient d'arriver.
+    superUtilisateur()
+        .update(
+            "UPDATE ecole.outbox_event SET cree_le = now() - interval '30 minutes',"
+                + " prochaine_tentative_le = now() - interval '1 second'");
+    superUtilisateur()
+        .update("UPDATE ecole.presence SET modifie_le = now() - interval '30 minutes'");
+    Object avecBinta =
+        saisie(List.of(ligne(awa, "ABSENT", null), ligne(binta, "ABSENT", null), present(cheikh)));
+    assertThat(corriger(ENSEIGNANT, premier, fait, avecBinta).statut()).isEqualTo(200);
+    relais.traiterTout();
+    assertThat(messages()).hasSize(1);
+    delaiEcoule();
+    assertThat(messages()).hasSize(2);
+  }
+
+  @Test
+  void uneCorrectionEntreLaPreparationEtLEnvoiLAnnule() throws Exception {
+    JsonNode fait = faire(ENSEIGNANT, premier, awaAbsente()).corps();
+    superUtilisateur()
+        .update("UPDATE ecole.outbox_event SET prochaine_tentative_le = now() - interval '1 s'");
+    relais.traiterTout();
+    assertThat(messages().get(0).path("statut").asText()).isEqualTo("EN_ATTENTE");
+    assertThat(corriger(ENSEIGNANT, premier, fait, tousPresents()).statut()).isEqualTo(200);
+    relais.traiterTout();
+    assertThat(messages().get(0).path("statut").asText()).isEqualTo("ANNULEE");
+  }
+
+  @Test
+  void deuxFichesAuMemeNumeroDonnentUnSeulMessage() throws Exception {
+    responsable(awa, "Doublon", "771234501", false);
+    faire(ENSEIGNANT, premier, awaAbsente());
+    delaiEcoule();
+    assertThat(messages()).hasSize(1);
   }
 
   @Test

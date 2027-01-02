@@ -7791,7 +7791,7 @@
           },
           "statut" : {
             "type" : "string",
-            "enum" : [ "EN_ATTENTE", "ENVOYEE", "ANNULEE" ]
+            "enum" : [ "EN_ATTENTE", "ENVOYEE", "ANNULEE", "ECHEC" ]
           },
           "texte" : {
             "type" : "string"

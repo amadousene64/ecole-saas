@@ -4,6 +4,12 @@ public enum StatutNotification {
   EN_ATTENTE,
   ENVOYEE,
 
-  /** Le responsable ne doit plus être notifié (accès retiré, élève parti) : rien n'est parti. */
-  ANNULEE
+  /**
+   * Rien n'est parti : absence corrigée ou séance annulée entre-temps, responsable à ne plus
+   * notifier, élève parti, ou trop tard pour l'envoyer.
+   */
+  ANNULEE,
+
+  /** La passerelle a refusé toutes les tentatives. */
+  ECHEC
 }

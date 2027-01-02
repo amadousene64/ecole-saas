@@ -1,10 +1,18 @@
 package sn.ecole.communication.application;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 import sn.ecole.communication.domain.Notification;
 import sn.ecole.communication.domain.NotificationRepository;
+import sn.ecole.communication.domain.StatutNotification;
 import sn.ecole.communication.domain.TexteSms;
 import sn.ecole.etablissement.CoordonneesEcole;
 import sn.ecole.etablissement.CoordonneesEcole.Coordonnees;
@@ -26,6 +34,11 @@ import sn.ecole.viescolaire.AbsencesSignalees.Absence;
  */
 @Component
 class PreparationAbsences implements TraitementOutbox {
+
+  private static final Logger LOG = LoggerFactory.getLogger(PreparationAbsences.class);
+
+  /** Écart entre l'écriture de l'événement et celle des présences, dans la même transaction. */
+  private static final Duration MEME_SAISIE = Duration.ofSeconds(5);
 
   private final AbsencesSignalees absences;
   private final ContactsEleve contacts;
@@ -56,35 +69,50 @@ class PreparationAbsences implements TraitementOutbox {
 
   @Override
   public void traiter(OutboxEvent evenement) {
+    // Une absence ajoutée depuis par une correction attend son propre délai (son événement suit).
+    Instant saisie = evenement.getCreeLe().plus(MEME_SAISIE);
     List<Absence> signalees =
         absences.deLAppel(evenement.getIdAgregat()).stream()
-            .filter(a -> regles.envoiPossible(a.date()))
+            .filter(a -> !a.noteeLe().isAfter(saisie))
             .toList();
     if (signalees.isEmpty()) {
       return;
     }
+    if (!regles.envoiPossible(signalees.getFirst().date())) {
+      LOG.warn(
+          "Appel {} : {} absence(s) non annoncée(s), hors de la journée ou des heures d'envoi",
+          evenement.getIdAgregat(),
+          signalees.size());
+      return;
+    }
     Coordonnees signature = ecole.coordonnees().orElse(null);
     if (signature == null) {
+      LOG.warn("Absences non annoncées : le profil de l'école n'est pas créé");
       return;
     }
     for (Absence a : signalees) {
-      contacts.pourNotification(a.inscriptionId()).ifPresent(e -> preparer(a, e, signature));
+      contacts
+          .pourNotification(a.inscriptionId())
+          .ifPresent(e -> preparer(evenement.getIdAgregat(), a, e, signature));
     }
   }
 
-  private void preparer(Absence a, EleveANotifier eleve, Coordonnees signature) {
+  private void preparer(UUID appelId, Absence a, EleveANotifier eleve, Coordonnees signature) {
     String texte =
         TexteSms.absence(
             signature.nom(), eleve.prenoms(), eleve.feminin(), a.debut(), signature.telephone());
+    Set<String> numeros = new HashSet<>();
     for (Destinataire d : eleve.destinataires()) {
+      // Deux fiches au même numéro : un seul message.
       if (d.telephone() == null
-          || notifications.existsByInscriptionIdAndResponsableIdAndDate(
-              a.inscriptionId(), d.responsableId(), a.date())) {
+          || !numeros.add(d.telephone())
+          || notifications.existsByInscriptionIdAndResponsableIdAndDateAndStatutNot(
+              a.inscriptionId(), d.responsableId(), a.date(), StatutNotification.ANNULEE)) {
         continue;
       }
       Notification n =
           notifications.save(
-              Notification.absence(a.inscriptionId(), d.responsableId(), a.date(), texte));
+              Notification.absence(appelId, a.inscriptionId(), d.responsableId(), a.date(), texte));
       outbox.publier("Notification", n.getId(), EnvoiSms.SMS_A_ENVOYER, Map.of());
     }
   }

@@ -16,4 +16,10 @@ public interface TraitementOutbox {
 
   /** Lève une exception pour demander une nouvelle tentative plus tard. */
   void traiter(OutboxEvent evenement);
+
+  /**
+   * Dernière tentative échouée : l'événement ne sera plus repris. Appelé dans une nouvelle
+   * transaction, pour noter l'échec sur la donnée métier.
+   */
+  default void abandonner(OutboxEvent evenement) {}
 }
