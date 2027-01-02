@@ -28,18 +28,18 @@ import tools.jackson.databind.JsonNode;
 @RecordApplicationEvents
 class AssiduiteApiTest extends TestAppels {
 
-  private JsonNode maths;
+  private JsonNode mathsDuJour;
   private JsonNode svtDuJour;
 
   /** Awa absente à 8 h et à 10 h, Binta en retard de 20 minutes à 8 h. */
   @BeforeEach
   void appelsDuJour() throws Exception {
-    maths = seance(JOUR, sixiemeA, "08:00");
+    mathsDuJour = seance(JOUR, sixiemeA, "08:00");
     svtDuJour = seance(JOUR, sixiemeA, "10:00");
     assertThat(
             faire(
                     ENSEIGNANT,
-                    maths,
+                    mathsDuJour,
                     saisie(
                         List.of(
                             ligne(awa, "ABSENT", null),
@@ -145,7 +145,7 @@ class AssiduiteApiTest extends TestAppels {
     assertThat(publies.getFirst().jourNonTravaille()).isTrue();
     assertThat(publies.getFirst().seances())
         .contains(
-            UUID.fromString(maths.path("id").asText()),
+            UUID.fromString(mathsDuJour.path("id").asText()),
             UUID.fromString(svtDuJour.path("id").asText()));
     // L'appel fait reste en base : rien n'est perdu, il ne compte plus.
     assertThat(compter("appel")).isEqualTo(2);
