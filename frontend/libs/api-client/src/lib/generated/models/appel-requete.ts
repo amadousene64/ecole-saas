@@ -3,5 +3,6 @@
 
 import { PresenceSaisie } from '../models/presence-saisie';
 export interface AppelRequete {
+  motif?: string;
   presences: Array<PresenceSaisie>;
 }

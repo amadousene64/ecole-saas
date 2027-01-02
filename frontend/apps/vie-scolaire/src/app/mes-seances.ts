@@ -11,7 +11,7 @@ import {
   seanceMiennes,
 } from '@ecole/api-client';
 import { Classe, EnTetePage, Pastille } from '@ecole/ui';
-import { libelleSeanceVs } from './seances-commun';
+import { libelleSeanceVs } from '@ecole/feature-vie-scolaire';
 
 const JOURS: Record<string, string> = {
   MONDAY: 'Lundi',

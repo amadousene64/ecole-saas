@@ -1,0 +1,57 @@
+// Appels regroupés par urgence : une bande par état, puis une ligne par séance. Colonnes fixes :
+// elles restent alignées d'un groupe à l'autre.
+@media (min-width: 900px) {
+  .appels {
+    table-layout: fixed;
+
+    .groupe th {
+      width: auto;
+    }
+
+    th:nth-child(1) {
+      width: 15%;
+    }
+
+    th:nth-child(2) {
+      width: 15%;
+    }
+
+    th:nth-child(5) {
+      width: 18%;
+    }
+  }
+}
+
+.groupe th {
+  background: var(--ecole-fond);
+  color: var(--ecole-texte);
+  font-size: 15px;
+}
+
+// La dernière ligne d'un groupe reste séparée de la bande suivante.
+tbody:not(:last-child) tr:last-child td {
+  border-bottom: 1px solid var(--ecole-bordure);
+}
+
+.signalees {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (max-width: 599.98px) {
+  tr.groupe {
+    margin-bottom: var(--ecole-espace-2);
+    padding: 0;
+    border: 0;
+    background: none;
+
+    th {
+      display: block;
+      height: auto;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+  }
+}

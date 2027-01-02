@@ -161,6 +161,7 @@ describe('Acces', () => {
       'Élèves',
       'Emploi du temps',
       'Séances',
+      'Appels du jour',
       'Classes',
       'Matières et horaires',
       'Affectations',

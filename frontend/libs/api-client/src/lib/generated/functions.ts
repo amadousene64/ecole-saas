@@ -67,6 +67,10 @@ export type { InscriptionValider$Params as InscriptionValider$Params } from './f
 export { inscriptionValider as inscriptionValider } from './fn/inscription-controller/inscription-valider';
 export type { InscriptionMoi$Params as InscriptionMoi$Params } from './fn/inscription-controller/inscription-moi';
 export { inscriptionMoi as inscriptionMoi } from './fn/inscription-controller/inscription-moi';
+export type { SuiviAppelsDuJour$Params as SuiviAppelsDuJour$Params } from './fn/suivi-appels-controller/suivi-appels-du-jour';
+export { suiviAppelsDuJour as suiviAppelsDuJour } from './fn/suivi-appels-controller/suivi-appels-du-jour';
+export type { SuiviAppelsContacts$Params as SuiviAppelsContacts$Params } from './fn/suivi-appels-controller/suivi-appels-contacts';
+export { suiviAppelsContacts as suiviAppelsContacts } from './fn/suivi-appels-controller/suivi-appels-contacts';
 export type { BrouillonInscriptionLister$Params as BrouillonInscriptionLister$Params } from './fn/brouillon-inscription-controller/brouillon-inscription-lister';
 export { brouillonInscriptionLister as brouillonInscriptionLister } from './fn/brouillon-inscription-controller/brouillon-inscription-lister';
 export type { BrouillonInscriptionOuvrir$Params as BrouillonInscriptionOuvrir$Params } from './fn/brouillon-inscription-controller/brouillon-inscription-ouvrir';

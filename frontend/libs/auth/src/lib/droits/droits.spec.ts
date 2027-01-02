@@ -86,6 +86,7 @@ describe('menus par rôle', () => {
       'Élèves',
       'Emploi du temps',
       'Séances',
+      'Appels du jour',
       'Classes et salles',
       'Matières et horaires',
       'Affectations',
@@ -97,6 +98,7 @@ describe('menus par rôle', () => {
     expect(sections).toEqual([
       null,
       null,
+      'Vie scolaire',
       'Vie scolaire',
       'Vie scolaire',
       'Organisation',
@@ -141,6 +143,7 @@ describe('menus par rôle', () => {
       'Élèves',
       'Emploi du temps',
       'Séances',
+      'Appels du jour',
       'Classes',
       'Matières et horaires',
       'Affectations',
@@ -157,6 +160,7 @@ describe('menus par rôle', () => {
   it('surveillant et enseignant : la vie scolaire, « Mes classes » et « Mes séances » pour l’enseignant', () => {
     expect(libelles('SURVEILLANT', 'vie-scolaire')).toEqual([
       'Accueil',
+      'Appels du jour',
       'Séances du jour',
     ]);
     expect(libelles('ENSEIGNANT', 'vie-scolaire')).toEqual([

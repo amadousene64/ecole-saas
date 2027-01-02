@@ -32,3 +32,37 @@ export function messageErreurVs(erreur: unknown): string {
   }
   return 'Une erreur est survenue. Réessayez.';
 }
+
+/** HH:MM d'une heure d'API (HH:MM:SS). */
+export function heureCourte(h: string | undefined): string {
+  return (h ?? '').slice(0, 5);
+}
+
+/** Date et heure à Dakar, pour afficher et comparer des séances. */
+export function jourDakar(quand = new Date()): string {
+  return quand.toLocaleDateString('sv', { timeZone: 'Africa/Dakar' });
+}
+
+export function heureDakar(quand = new Date()): string {
+  return quand.toLocaleTimeString('fr', {
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'Africa/Dakar',
+  });
+}
+
+/** « 2 absents », « 1 retard ». */
+export function pluriel(n: number, mot: string): string {
+  return `${n} ${mot}${n > 1 ? 's' : ''}`;
+}
+
+/** JJ/MM/AAAA d'une date d'API. */
+export function enClair(iso: string): string {
+  return iso.split('-').reverse().join('/');
+}
+
+/** +221771234567 → « +221 77 123 45 67 » ; un autre pays reste tel quel. */
+export function telephoneLisible(e164: string): string {
+  const m = /^(\+221)(\d{2})(\d{3})(\d{2})(\d{2})$/.exec(e164);
+  return m ? m.slice(1).join(' ') : e164;
+}

@@ -565,10 +565,14 @@ public class SeanceService {
     if (jour.isAfter(generateur.aujourdhui())) {
       return List.of();
     }
-    generateur.garantir(jour);
+    boolean direction = Erreurs.aUnRole(RoleEcole.DIRECTEUR, RoleEcole.CENSEUR);
+    // Seule la direction génère une autre journée qu'aujourd'hui.
+    if (direction || jour.equals(generateur.aujourdhui())) {
+      generateur.garantir(jour);
+    }
     Map<UUID, ClasseScolaire> classes = classes(jour);
     List<Seance> liste = seances.findByDateOrderByDebutAsc(jour);
-    if (!Erreurs.aUnRole(RoleEcole.DIRECTEUR, RoleEcole.CENSEUR)) {
+    if (!direction) {
       Set<CycleSurveille> cycles = affectations.mesCyclesSurveilles();
       liste = liste.stream().filter(s -> dansMesCycles(s, classes, cycles)).toList();
     }

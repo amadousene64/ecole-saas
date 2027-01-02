@@ -123,11 +123,11 @@ class SuiviAppelsApiTest extends TestAppels {
         .containsExactly("ABSENT", "ABSENT");
 
     // Une séance annulée après l'appel ne signale plus personne.
-    annuler(DIRECTEUR_A, seance(JOUR, sixiemeA, "08:00"), corps("motif", "Panne"));
+    assertThat(annuler(DIRECTEUR_A, svtDuJour, corps("motif", "Panne")).statut()).isEqualTo(200);
     JsonNode apres = get(DIRECTEUR_A, A, appels(JOUR)).corps();
-    assertThat(appel(apres, maths).path("etat").asText()).isEqualTo("ANNULE");
-    assertThat(appel(apres, maths).path("absents").asInt()).isZero();
-    assertThat(apres.path("eleves")).hasSize(1);
+    assertThat(appel(apres, svtDuJour).path("etat").asText()).isEqualTo("ANNULE");
+    assertThat(appel(apres, svtDuJour).path("absents").asInt()).isZero();
+    assertThat(apres.path("eleves").get(0).path("seances")).hasSize(1);
 
     assertThat(get(DIRECTEUR_A, A, appels(DEMAIN)).corps().path("appels")).isEmpty();
   }
@@ -219,6 +219,14 @@ class SuiviAppelsApiTest extends TestAppels {
     Reponse r = faire(SURVEILLANT_A, maths, avecMotif(awaAbsenteBintaEnRetard(), "Liste papier"));
     assertThat(r.statut()).as(r.corps().toString()).isEqualTo(200);
     assertThat(compter("correction_tardive")).isEqualTo(1);
+  }
+
+  @Test
+  void seuleLaDirectionGenereUneJourneePassee() throws Exception {
+    horloge.avancer(Duration.ofDays(1));
+    assertThat(get(SURVEILLANT_A, A, appels(JOUR)).corps().path("appels")).isEmpty();
+    assertThat(get(CENSEUR_A, A, appels(JOUR)).corps().path("appels")).isNotEmpty();
+    assertThat(get(SURVEILLANT_A, A, appels(JOUR)).corps().path("appels")).isNotEmpty();
   }
 
   @Test

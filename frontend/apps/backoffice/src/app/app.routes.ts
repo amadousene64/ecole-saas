@@ -2,6 +2,7 @@ import { Route } from '@angular/router';
 import { gardePage, ROUTES_SESSION } from '@ecole/auth';
 import { ROUTES_ETABLISSEMENT } from '@ecole/feature-etablissement';
 import { ROUTES_INSCRIPTION } from '@ecole/feature-inscription';
+import { routesAppels } from '@ecole/feature-vie-scolaire';
 import { AccueilBackoffice } from './accueil';
 
 /**
@@ -18,6 +19,10 @@ export const appRoutes: Route[] = [
     title: 'Accueil',
   },
   { path: 'eleves', children: ROUTES_INSCRIPTION },
+  {
+    path: 'vie-scolaire/appels',
+    children: routesAppels('appels', '/vie-scolaire/appels'),
+  },
   { path: 'etablissement', children: ROUTES_ETABLISSEMENT },
   { path: '**', redirectTo: '' },
 ];
