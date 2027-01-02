@@ -40,6 +40,8 @@ export class Confirmation {
   /** Aide affichée sous le champ motif (« N'indiquez pas de raison médicale »). */
   readonly aideMotif = input<string>();
   readonly motifInitial = input('');
+  /** Longueur acceptée par le serveur pour cette action. */
+  readonly motifMax = input(500);
   readonly occupe = input(false);
   readonly erreur = input<string | null>(null);
   readonly testId = input<string>();

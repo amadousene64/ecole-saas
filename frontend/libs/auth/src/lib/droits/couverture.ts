@@ -18,10 +18,20 @@ import type { RoleEcole } from './roles';
  * autorisée au rôle. Une méthode serveur ajoutée sans entrée ici fait échouer ce test.
  */
 export interface Cible {
-  page?: string;
+  /** Une page, ou plusieurs quand le même écran existe dans deux applications. */
+  page?: string | readonly string[];
   action?: IdAction;
   lecture?: boolean;
   exception?: { raison: string; sauf?: readonly RoleEcole[] };
+}
+
+/** Le même suivi dans l'administration et dans la vie scolaire. */
+const PAGES_SUIVI = ['appels', 'appels-surveillance'];
+const PAGES_APPEL = ['mes-seances', ...PAGES_SUIVI];
+
+/** Pages d'une cible, sous forme de liste. */
+export function pagesDe(cible: Cible): readonly string[] {
+  return cible.page === undefined ? [] : [cible.page].flat();
 }
 
 const INTERNE = {
@@ -175,11 +185,14 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'SeanceService.deMesCycles': { page: 'seances-surveillance' },
   'SeanceService.signalerAbsenceEnseignant': { page: 'seances-surveillance' },
   'SeanceService.miennes': { page: 'mes-seances' },
-  // Appel d'une séance, ouvert depuis « Mes séances ».
+  // Appel d'une séance, ouvert depuis « Mes séances » (enseignant) ou « Appels du jour ».
   'AppelService.miens': { page: 'mes-seances' },
-  'AppelService.feuille': { page: 'mes-seances' },
-  'AppelService.faire': { page: 'mes-seances' },
-  'AppelService.corriger': { page: 'mes-seances' },
+  'AppelService.feuille': { page: PAGES_APPEL },
+  'AppelService.faire': { page: PAGES_APPEL },
+  'AppelService.corriger': { page: PAGES_APPEL },
+  // Suivi : les appels de la journée, puis les contacts d'un absent (lecture journalisée).
+  'SuiviAppelsService.duJour': { page: PAGES_SUIVI },
+  'SuiviAppelsService.contacts': { page: PAGES_SUIVI },
   // Mode d'appel du cycle, réglé depuis « Matières et horaires » : directeur seul.
   'CycleService.reglerAppel': {
     page: 'enseignements',
@@ -190,6 +203,11 @@ export const COUVERTURE: Readonly<Record<string, Cible>> = {
   'SeancesScolairesService.verrouiller': { exception: INTERNE },
   'SeancesScolairesService.aMaCharge': { exception: INTERNE },
   'SeanceService.pourAppel': { exception: INTERNE },
+  'SeanceService.aSurveiller': { exception: INTERNE },
+  'SeanceService.surveille': { exception: INTERNE },
+  'SeancesScolairesService.aSurveiller': { exception: INTERNE },
+  'SeancesScolairesService.surveille': { exception: INTERNE },
+  'ContactsEleveService.aJoindre': { exception: INTERNE },
   'ElevesDeClasseService.inscrits': { exception: INTERNE },
   'ElevesDeClasseService.parInscriptions': { exception: INTERNE },
   'ReferentielScolaireService.cycles': { exception: INTERNE },

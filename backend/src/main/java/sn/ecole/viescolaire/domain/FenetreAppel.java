@@ -9,7 +9,7 @@ import java.time.temporal.ChronoUnit;
 /**
  * Quand l'appel d'une séance peut se faire : de 10 minutes avant le début à la fin de la journée.
  * Il est signalé en retard 15 minutes après le début. L'enseignant le corrige jusqu'à la fin de la
- * même journée.
+ * même journée ; la vie scolaire le fait ou le corrige aussi les jours suivants, avec un motif.
  */
 public record FenetreAppel(LocalDate date, LocalTime debut) {
 
@@ -46,12 +46,22 @@ public record FenetreAppel(LocalDate date, LocalTime debut) {
     return heure.isBefore(debut) ? debut : heure;
   }
 
-  /** L'enseignant peut faire l'appel, ou corriger celui qu'il a fait. */
-  public boolean ouverte(EtatAppel etat, LocalDateTime maintenant) {
+  /**
+   * L'appel peut se faire ou se corriger maintenant.
+   *
+   * @param vieScolaire la journée passée reste ouverte à la vie scolaire
+   */
+  public boolean ouverte(EtatAppel etat, LocalDateTime maintenant, boolean vieScolaire) {
     return switch (etat) {
       case A_FAIRE, EN_RETARD -> true;
-      case FAIT -> maintenant.toLocalDate().equals(date);
-      case ANNULE, PAS_OUVERT, NON_FAIT -> false;
+      case FAIT -> vieScolaire || !passee(maintenant);
+      case NON_FAIT -> vieScolaire;
+      case ANNULE, PAS_OUVERT -> false;
     };
+  }
+
+  /** La journée de la séance est terminée : un changement demande un motif. */
+  public boolean passee(LocalDateTime maintenant) {
+    return maintenant.toLocalDate().isAfter(date);
   }
 }

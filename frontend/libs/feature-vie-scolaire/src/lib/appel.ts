@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -12,12 +13,20 @@ import {
 import {
   Avatar,
   Classe,
+  Confirmation,
   EnTetePage,
   Icone,
   Notifications,
   Pastille,
 } from '@ecole/ui';
-import { codeErreurVs, messageErreurVs } from './seances-commun';
+import {
+  codeErreurVs,
+  enClair,
+  heureCourte,
+  heureDakar,
+  jourDakar,
+  messageErreurVs,
+} from './seances-commun';
 
 type Statut = NonNullable<EleveAppel['statut']>;
 
@@ -27,21 +36,36 @@ interface Marque {
   heure: string | null;
 }
 
+/** Page d'où l'on vient (`data` de la route) ; « Mes séances » par défaut. */
+export interface Retour {
+  lien: string;
+  libelle: string;
+}
+
 const PRESENT: Marque = { statut: 'PRESENT', heure: null };
 
 /** Erreurs qui demandent de relire la feuille : elle a changé côté serveur. */
-const A_RECHARGER = ['LISTE_MODIFIEE', 'CONFLIT_VERSION', 'APPEL_DEJA_FAIT'];
+const A_RECHARGER = [
+  'LISTE_MODIFIEE',
+  'CONFLIT_VERSION',
+  'APPEL_DEJA_FAIT',
+  // Minuit est passé pendant la saisie : la feuille relue demande un motif.
+  'MOTIF_REQUIS',
+];
 
 /**
  * Appel d'une séance, pensé pour le téléphone : tout le monde est présent, l'enseignant touche
  * seulement les absents et les retardataires, puis valide. Le jour même, la même page corrige
- * l'appel fait ; ensuite elle le montre sans le modifier.
+ * l'appel fait ; ensuite elle le montre sans le modifier. La vie scolaire y fait l'appel à la place
+ * de l'enseignant, et le corrige aussi les jours suivants en donnant un motif.
  */
 @Component({
   selector: 'ecole-appel',
   imports: [
     Avatar,
     Classe,
+    Confirmation,
+    DatePipe,
     EnTetePage,
     Icone,
     MatButtonModule,
@@ -49,8 +73,11 @@ const A_RECHARGER = ['LISTE_MODIFIEE', 'CONFLIT_VERSION', 'APPEL_DEJA_FAIT'];
     RouterLink,
   ],
   template: `
-    <a class="retour" routerLink="/mes-seances"
-      ><ecole-icone nom="retour" [taille]="18" />Mes séances</a
+    <a
+      class="retour"
+      [routerLink]="retour.lien"
+      [queryParams]="parametresRetour()"
+      ><ecole-icone nom="retour" [taille]="18" />{{ retour.libelle }}</a
     >
     <ecole-en-tete-page titre="Appel" [sousTitre]="sousTitre()" />
     @if (erreur(); as message) {
@@ -69,7 +96,7 @@ const A_RECHARGER = ['LISTE_MODIFIEE', 'CONFLIT_VERSION', 'APPEL_DEJA_FAIT'];
         @switch (f.etat) {
           @case ('FAIT') {
             <ecole-pastille ton="primaire" data-testid="etat-appel"
-              >Appel fait à {{ heureFaite() }}</ecole-pastille
+              >Appel fait {{ quandFait() }}</ecole-pastille
             >
           }
           @case ('EN_RETARD') {
@@ -89,6 +116,9 @@ const A_RECHARGER = ['LISTE_MODIFIEE', 'CONFLIT_VERSION', 'APPEL_DEJA_FAIT'];
           }
         }
       </p>
+      @if (auteurs(); as texte) {
+        <p class="aide" data-testid="auteurs-appel">{{ texte }}</p>
+      }
       @if (explication(); as texte) {
         <p class="aide" data-testid="explication-appel">{{ texte }}</p>
       }
@@ -203,7 +233,7 @@ const A_RECHARGER = ['LISTE_MODIFIEE', 'CONFLIT_VERSION', 'APPEL_DEJA_FAIT'];
                 matButton="filled"
                 type="button"
                 [disabled]="occupe()"
-                (click)="enregistrer()"
+                (click)="demander()"
                 data-testid="valider-appel"
               >
                 {{
@@ -220,15 +250,56 @@ const A_RECHARGER = ['LISTE_MODIFIEE', 'CONFLIT_VERSION', 'APPEL_DEJA_FAIT'];
           Aucun élève n'est inscrit dans cette classe.
         </p>
       }
+      @if (f.corrections?.length) {
+        <section class="corrections" data-testid="corrections-appel">
+          <h2>Corrections après la journée</h2>
+          <ul>
+            @for (c of f.corrections; track c.le) {
+              <li>
+                <strong>{{ c.motif }}</strong>
+                <span class="detail"
+                  >{{ c.par }}, le
+                  {{ c.le | date: "dd/MM/yyyy 'à' HH:mm" : 'UTC' }}</span
+                >
+              </li>
+            }
+          </ul>
+        </section>
+      }
+      <ecole-confirmation
+        [titre]="
+          f.etat === 'FAIT'
+            ? 'Corriger un appel passé'
+            : 'Faire un appel oublié'
+        "
+        consequence="La journée est passée : le motif est gardé avec l'appel, à votre nom."
+        [action]="
+          f.etat === 'FAIT'
+            ? 'Enregistrer la correction'
+            : 'Enregistrer l’appel'
+        "
+        motif="obligatoire"
+        [motifMax]="200"
+        aideMotif="N'indiquez pas de raison médicale."
+        testId="motif-appel"
+        [(ouverte)]="motifDemande"
+        [occupe]="occupe()"
+        [erreur]="erreur()"
+        (confirmee)="enregistrer($event)"
+      />
     }
   `,
-  styleUrls: ['../../../../libs/ui/src/lib/styles/ecran.scss', './appel.scss'],
+  styleUrls: ['../../../ui/src/lib/styles/ecran.scss', './appel.scss'],
 })
 export class Appel {
   private readonly api = inject(Api);
   private readonly notifications = inject(Notifications);
-  private readonly seanceId =
-    inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly route = inject(ActivatedRoute).snapshot;
+  private readonly seanceId = this.route.paramMap.get('id') ?? '';
+  protected readonly retour: Retour = this.route.data?.['retour'] ?? {
+    lien: '/mes-seances',
+    libelle: 'Mes séances',
+  };
   /** La même pour tous les essais de cette page : un envoi rejoué ne crée pas deux appels. */
   private readonly cle = crypto.randomUUID();
 
@@ -236,12 +307,16 @@ export class Appel {
   protected readonly erreur = signal<string | null>(null);
   protected readonly info = signal<string | null>(null);
   protected readonly occupe = signal(false);
+  /** Journée passée : la confirmation demande le motif avant l'envoi. */
+  protected readonly motifDemande = signal(false);
   protected readonly sansPhoto = signal<ReadonlySet<string>>(new Set());
   /** Élèves que l'enseignant a touchés depuis la dernière lecture. */
   private touches = new Set<string>();
   private readonly marques = signal<ReadonlyMap<string, Marque>>(new Map());
 
-  protected readonly court = (h: string | undefined) => (h ?? '').slice(0, 5);
+  protected readonly court = heureCourte;
+  /** Ouverte depuis « Appels du jour » (direction, censeur, surveillant). */
+  private readonly vieScolaire = this.retour.lien !== '/mes-seances';
   protected readonly nom = (e: EleveAppel) => `${e.prenoms} ${e.nom}`;
   protected readonly eleves = computed(() => this.feuille()?.eleves ?? []);
 
@@ -251,19 +326,46 @@ export class Appel {
       return '';
     }
     const quoi = f.groupe ? `${f.matiere} (${f.groupe})` : f.matiere;
-    const horaire = `de ${this.court(f.debut)} à ${this.court(f.fin)}`;
+    const jour =
+      f.date && f.date !== jourDakar() ? `le ${enClair(f.date)}, ` : '';
+    const horaire = `${jour}de ${this.court(f.debut)} à ${this.court(f.fin)}`;
     return quoi ? `${quoi}, ${horaire}` : `Demi-journée, ${horaire}`;
   });
 
-  protected readonly heureFaite = computed(() => {
-    const quand = this.feuille()?.faitLe;
-    return quand
-      ? new Date(quand).toLocaleTimeString('fr', {
-          hour: '2-digit',
-          minute: '2-digit',
-          timeZone: 'Africa/Dakar',
-        })
-      : '';
+  /** La liste rouvre sur la journée de la séance, sauf aujourd'hui. */
+  protected readonly parametresRetour = computed(() => {
+    const date = this.feuille()?.date;
+    return this.retour.lien !== '/mes-seances' && date && date !== jourDakar()
+      ? { date }
+      : {};
+  });
+
+  /** « à 08:12 », précédé du jour si l'appel s'est fait un autre jour que la séance. */
+  protected readonly quandFait = computed(() => {
+    const f = this.feuille();
+    if (!f?.faitLe) {
+      return '';
+    }
+    const quand = new Date(f.faitLe);
+    const jour = jourDakar(quand);
+    const heure = `à ${heureDakar(quand)}`;
+    return !f.date || jour === f.date ? heure : `le ${enClair(jour)} ${heure}`;
+  });
+
+  /** Qui devait faire l'appel et qui l'a fait, s'ils diffèrent ou si je suis la vie scolaire. */
+  protected readonly auteurs = computed(() => {
+    const f = this.feuille();
+    if (!f) {
+      return null;
+    }
+    if (f.etat === 'FAIT' && f.faitPar && f.faitPar !== f.enseignant) {
+      return f.enseignant
+        ? `Fait par ${f.faitPar}. Enseignant prévu : ${f.enseignant}.`
+        : `Fait par ${f.faitPar}.`;
+    }
+    return this.vieScolaire && f.enseignant
+      ? `Enseignant : ${f.enseignant}.`
+      : null;
   });
 
   protected readonly explication = computed(() => {
@@ -272,12 +374,19 @@ export class Appel {
       case 'PAS_OUVERT':
         return "L'appel s'ouvre 10 minutes avant le début de la séance.";
       case 'NON_FAIT':
-        return "La journée est passée : l'appel ne peut plus se faire ici.";
+        return f.modifiable
+          ? "L'appel n'a pas été fait. Vous pouvez le faire maintenant, en donnant un motif."
+          : "La journée est passée : l'appel ne peut plus se faire ici.";
       case 'ANNULE':
         return 'Aucun appel à faire.';
       case 'FAIT':
+        if (f.modifiable && f.motifRequis) {
+          return 'La journée est passée : une correction demande un motif.';
+        }
         return f.modifiable
-          ? "Vous pouvez le corriger jusqu'à la fin de la journée."
+          ? this.vieScolaire
+            ? 'Vous pouvez le corriger.'
+            : "Vous pouvez le corriger jusqu'à la fin de la journée."
           : 'La journée est passée : seule la vie scolaire peut le corriger.';
       case undefined:
         return null;
@@ -329,17 +438,34 @@ export class Appel {
     this.sansPhoto.update((s) => new Set(s).add(e.inscriptionId ?? ''));
   }
 
-  protected async enregistrer(): Promise<void> {
-    const f = this.feuille();
-    if (!f || this.occupe()) {
+  /** Envoie, ou demande d'abord le motif si la journée est passée. */
+  protected async demander(): Promise<void> {
+    if (this.heureManquante()) {
       return;
     }
+    if (this.feuille()?.motifRequis) {
+      this.erreur.set(null);
+      this.motifDemande.set(true);
+    } else {
+      await this.enregistrer();
+    }
+  }
+
+  /** Un retard sans heure d'arrivée : le dit, et rien ne part. */
+  private heureManquante(): boolean {
     const sansHeure = this.eleves().find((e) => {
       const m = this.marque(e);
       return m.statut === 'RETARD' && !m.heure;
     });
     if (sansHeure) {
       this.erreur.set(`Indiquez l'heure d'arrivée de ${this.nom(sansHeure)}.`);
+    }
+    return !!sansHeure;
+  }
+
+  protected async enregistrer(motif?: string): Promise<void> {
+    const f = this.feuille();
+    if (!f || this.occupe()) {
       return;
     }
     this.erreur.set(null);
@@ -354,6 +480,7 @@ export class Appel {
           ...(m.heure ? { heureArrivee: m.heure } : {}),
         };
       }),
+      ...(motif ? { motif } : {}),
     };
     try {
       const reponse =
@@ -369,6 +496,7 @@ export class Appel {
               body,
             });
       this.montrer(reponse);
+      this.motifDemande.set(false);
       this.notifications.succes(
         f.etat === 'FAIT' ? 'Correction enregistrée.' : 'Appel enregistré.',
       );
@@ -388,13 +516,17 @@ export class Appel {
       this.erreur.set(messageErreurVs(e));
       return;
     }
+    this.motifDemande.set(false);
+    const minuit = codeErreurVs(e) === 'MOTIF_REQUIS';
     const coches = [...this.marques()].filter(([id]) => this.touches.has(id));
     await this.charger();
     if (this.feuille() && !this.erreur()) {
       this.marques.update((lues) => new Map([...lues, ...coches]));
       coches.forEach(([id]) => this.touches.add(id));
       this.info.set(
-        'La liste a changé entre-temps. Vos choix sont gardés : vérifiez-les, puis validez de nouveau.',
+        minuit
+          ? 'La journée est passée. Vos choix sont gardés : validez de nouveau, en donnant un motif.'
+          : 'La liste a changé entre-temps. Vos choix sont gardés : vérifiez-les, puis validez de nouveau.',
       );
     }
   }
@@ -427,13 +559,12 @@ export class Appel {
   }
 
   /** L'heure qu'il est à Dakar, ramenée dans la séance. */
-  private maintenant(): string {
+  private maintenant(): string | null {
     const f = this.feuille();
-    const heure = new Date().toLocaleTimeString('fr', {
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'Africa/Dakar',
-    });
+    if (f?.motifRequis) {
+      return null; // Saisie un autre jour : l'heure d'arrivée se demande.
+    }
+    const heure = heureDakar();
     const [debut, fin] = [this.court(f?.debut), this.court(f?.fin)];
     return heure < debut ? debut : heure > fin ? fin : heure;
   }

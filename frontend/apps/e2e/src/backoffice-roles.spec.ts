@@ -39,6 +39,7 @@ const PERSONNEL = [
       'Élèves',
       'Emploi du temps',
       'Séances',
+      'Appels du jour',
       'Classes et salles',
       'Matières et horaires',
       'Affectations',
@@ -70,6 +71,7 @@ const PERSONNEL = [
       'Élèves',
       'Emploi du temps',
       'Séances',
+      'Appels du jour',
       'Classes',
       'Matières et horaires',
       'Affectations',
@@ -107,7 +109,11 @@ test('surveillant : renvoyé automatiquement vers la vie scolaire', async ({
   await expect(page.getByTestId('moi-roles').locator('li')).toHaveText([
     'Surveillant',
   ]);
-  expect(await menu(page)).toEqual(['Accueil', 'Séances du jour']);
+  expect(await menu(page)).toEqual([
+    'Accueil',
+    'Appels du jour',
+    'Séances du jour',
+  ]);
   await aucunAccesRefuse(page);
   // L'adresse ne garde ni l'école ni l'origine : elles sont consommées à l'arrivée.
   expect(new URL(page.url()).search).toBe('');

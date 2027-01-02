@@ -1,5 +1,6 @@
 import { Route } from '@angular/router';
 import { gardePage, PageAccueil, ROUTES_SESSION } from '@ecole/auth';
+import { ROUTE_MON_APPEL, routesAppels } from '@ecole/feature-vie-scolaire';
 
 export const appRoutes: Route[] = [
   ...ROUTES_SESSION,
@@ -17,6 +18,10 @@ export const appRoutes: Route[] = [
     title: 'Mes classes · Vie scolaire',
   },
   {
+    path: 'appels',
+    children: routesAppels('appels-surveillance', '/appels'),
+  },
+  {
     path: 'seances',
     canActivate: [gardePage('seances-surveillance')],
     loadComponent: () =>
@@ -29,11 +34,6 @@ export const appRoutes: Route[] = [
     loadComponent: () => import('./mes-seances').then((m) => m.MesSeances),
     title: 'Mes séances · Vie scolaire',
   },
-  {
-    path: 'mes-seances/:id/appel',
-    canActivate: [gardePage('mes-seances')],
-    loadComponent: () => import('./appel').then((m) => m.Appel),
-    title: 'Appel · Vie scolaire',
-  },
+  ROUTE_MON_APPEL,
   { path: '**', redirectTo: '' },
 ];

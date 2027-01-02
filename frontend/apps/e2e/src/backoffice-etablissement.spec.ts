@@ -115,11 +115,12 @@ test('le censeur lit les classes sans pouvoir les modifier ; pas de paramètres 
   await expect(liens).toHaveText([
     'Accueil',
     'Élèves',
+    'Emploi du temps',
+    'Séances',
+    'Appels du jour',
     'Classes',
     'Matières et horaires',
     'Affectations',
-    'Emploi du temps',
-    'Séances',
   ]);
 
   await allerA(page, 'Classes');

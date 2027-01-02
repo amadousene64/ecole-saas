@@ -52,7 +52,10 @@ function erreur(code: string, detail: string) {
 
 type Reponse = (params: Record<string, unknown>) => unknown;
 
-async function creer(reponses: Map<unknown, Reponse>) {
+async function creer(
+  reponses: Map<unknown, Reponse>,
+  data: Record<string, unknown> = {},
+) {
   const invoke = vi.fn(async (fn: unknown, params: Record<string, unknown>) => {
     const reponse = reponses.get(fn);
     if (!reponse) {
@@ -66,7 +69,9 @@ async function creer(reponses: Map<unknown, Reponse>) {
       { provide: Api, useValue: { invoke } },
       {
         provide: ActivatedRoute,
-        useValue: { snapshot: { paramMap: convertToParamMap({ id: 's1' }) } },
+        useValue: {
+          snapshot: { paramMap: convertToParamMap({ id: 's1' }), data },
+        },
       },
     ],
   });
@@ -244,5 +249,80 @@ describe('Appel', () => {
     bouton('M1', 'Pas dans ce groupe').click();
     await stable();
     expect(el('bilan-appel')?.textContent).toMatch(/1\s*présents?/);
+  });
+
+  const VIE_SCOLAIRE = {
+    retour: { lien: '/appels', libelle: 'Appels du jour' },
+  };
+
+  it('la vie scolaire corrige un jour passé en donnant un motif', async () => {
+    const PASSE: AppelDto = {
+      ...FAIT,
+      date: '2026-11-04',
+      motifRequis: true,
+      enseignant: 'Omar FICTIF',
+      faitPar: 'Omar FICTIF',
+    };
+    const { invoke, stable, el, bouton } = await creer(
+      new Map<unknown, Reponse>([
+        [appelFeuille, () => PASSE],
+        [
+          appelCorriger,
+          () => ({
+            ...PASSE,
+            version: 1,
+            corrections: [
+              {
+                le: '2026-11-05T09:00:00Z',
+                par: 'Sokhna FICTIVE',
+                motif: 'Arrivée notée trop tard',
+              },
+            ],
+          }),
+        ],
+      ]),
+      VIE_SCOLAIRE,
+    );
+    expect(el('auteurs-appel')?.textContent).toContain('Omar FICTIF');
+    bouton('M1', 'Absent').click();
+    await stable();
+    el('valider-appel')?.click();
+    await stable();
+    // Rien ne part sans motif.
+    expect(invoke.mock.calls.some(([fn]) => fn === appelCorriger)).toBe(false);
+    const modale = document.querySelector('[data-testid="motif-appel"]');
+    const champ = modale?.querySelector('textarea, input') as HTMLInputElement;
+    champ.value = 'Arrivée notée trop tard';
+    champ.dispatchEvent(new Event('input'));
+    await stable();
+    (
+      modale?.querySelector('[data-testid="confirmer-action"]') as HTMLElement
+    ).click();
+    await stable();
+    expect(invoke).toHaveBeenCalledWith(
+      appelCorriger,
+      expect.objectContaining({
+        body: expect.objectContaining({ motif: 'Arrivée notée trop tard' }),
+      }),
+    );
+    expect(el('corrections-appel')?.textContent).toContain('Sokhna FICTIVE');
+  });
+
+  it('dit qui a fait l’appel à la place de l’enseignant', async () => {
+    const { el } = await creer(
+      new Map<unknown, Reponse>([
+        [
+          appelFeuille,
+          () => ({
+            ...FAIT,
+            enseignant: 'Omar FICTIF',
+            faitPar: 'Sokhna FICTIVE',
+          }),
+        ],
+      ]),
+    );
+    expect(el('auteurs-appel')?.textContent).toContain(
+      'Fait par Sokhna FICTIVE. Enseignant prévu : Omar FICTIF',
+    );
   });
 });

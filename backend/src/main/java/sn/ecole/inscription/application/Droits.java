@@ -41,7 +41,10 @@ final class Droits {
       "hasAnyRole('DIRECTEUR','SECRETARIAT','CENSEUR','SURVEILLANT','ENSEIGNANT')";
 
   /** Élèves d'une séance, pour son appel ; le module vie scolaire contrôle qui peut le faire. */
-  static final String APPEL = "hasRole('ENSEIGNANT')";
+  static final String APPEL = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT','ENSEIGNANT')";
+
+  /** Contacts d'un élève absent ou en retard ; le module vie scolaire contrôle le périmètre. */
+  static final String CONTACTS_ABSENT = "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')";
 
   /** Lecture des données de santé et de la situation familiale. */
   static final String SENSIBLE_LECTURE = "hasAnyRole('DIRECTEUR','CENSEUR')";

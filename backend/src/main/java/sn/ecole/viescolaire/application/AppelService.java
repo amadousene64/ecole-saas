@@ -1,10 +1,12 @@
 package sn.ecole.viescolaire.application;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -22,12 +24,16 @@ import sn.ecole.emploidutemps.SeancesScolaires;
 import sn.ecole.emploidutemps.SeancesScolaires.SeanceScolaire;
 import sn.ecole.inscription.ElevesDeClasse;
 import sn.ecole.inscription.ElevesDeClasse.EleveInscrit;
+import sn.ecole.personnel.AffectationsScolaires;
 import sn.ecole.shared.application.JournalAudit;
 import sn.ecole.shared.application.PerimetreScolaire;
 import sn.ecole.shared.domain.ErreurMetier;
+import sn.ecole.shared.domain.RoleEcole;
 import sn.ecole.shared.domain.TypeErreur;
 import sn.ecole.viescolaire.domain.Appel;
 import sn.ecole.viescolaire.domain.AppelRepository;
+import sn.ecole.viescolaire.domain.CorrectionTardive;
+import sn.ecole.viescolaire.domain.CorrectionTardiveRepository;
 import sn.ecole.viescolaire.domain.EtatAppel;
 import sn.ecole.viescolaire.domain.FenetreAppel;
 import sn.ecole.viescolaire.domain.Pointage;
@@ -36,11 +42,17 @@ import sn.ecole.viescolaire.domain.PresenceRepository;
 import sn.ecole.viescolaire.domain.StatutPresence;
 
 /**
- * Appel d'une séance par l'enseignant qui la fait : l'enseignant affecté, ou le remplaçant désigné
- * pour cette séance seulement. L'appel s'enregistre en une fois pour toute la classe, puis se
- * corrige jusqu'à la fin de la journée. Chaque écriture est journalisée, sans nom d'élève.
+ * Appel d'une séance, enregistré en une fois pour toute la classe :
  *
- * <p>Une séance inconnue, d'une autre école ou d'un autre enseignant reçoit le même refus.
+ * <ul>
+ *   <li>par l'enseignant qui la fait (affecté, ou remplaçant désigné pour cette séance seulement),
+ *       qui le corrige jusqu'à la fin de la journée ;
+ *   <li>par la vie scolaire (direction, censeur, surveillant du cycle), qui peut le faire à sa
+ *       place et le corriger aussi les jours suivants, avec un motif.
+ * </ul>
+ *
+ * <p>Chaque écriture est journalisée, sans nom d'élève. Une séance inconnue, d'une autre école ou
+ * que l'utilisateur ne fait ni ne suit reçoit le même refus.
  */
 @Service
 @Transactional
@@ -52,9 +64,33 @@ public class AppelService {
   /** Élève et son statut, présent par défaut tant que l'appel n'est pas fait. */
   public record Ligne(EleveInscrit eleve, Pointage pointage) {}
 
-  /** {@code appel} : null tant qu'il n'est pas fait ; {@code modifiable} : maintenant. */
+  /**
+   * {@code appel} et {@code faitPar} : null tant qu'il n'est pas fait ; {@code modifiable} :
+   * maintenant, par cet utilisateur ; {@code motifRequis} : la journée est passée ; {@code
+   * corrections} : celles des jours suivants, vides pour l'enseignant.
+   */
   public record VueAppel(
-      SeanceScolaire seance, EtatAppel etat, boolean modifiable, Appel appel, List<Ligne> lignes) {}
+      SeanceScolaire seance,
+      EtatAppel etat,
+      boolean modifiable,
+      boolean motifRequis,
+      Appel appel,
+      String faitPar,
+      List<Ligne> lignes,
+      List<Correction> corrections) {}
+
+  /** Appel fait ou corrigé après la journée, par la vie scolaire. */
+  public record Correction(Instant le, String par, String motif) {
+
+    /** Jamais le motif (texte libre) dans un journal applicatif. */
+    @Override
+    public String toString() {
+      return "Correction[" + le + "]";
+    }
+  }
+
+  /** La séance et le titre auquel l'utilisateur y accède. */
+  private record Acces(SeanceScolaire seance, boolean vieScolaire) {}
 
   public record ResumeAppel(UUID seanceId, EtatAppel etat, int absents, int retards) {}
 
@@ -63,8 +99,10 @@ public class AppelService {
 
   private final AppelRepository appels;
   private final PresenceRepository presences;
+  private final CorrectionTardiveRepository tardives;
   private final SeancesScolaires seances;
   private final ElevesDeClasse eleves;
+  private final AffectationsScolaires equipe;
   private final PerimetreScolaire perimetre;
   private final JournalAudit journal;
   private final Clock horloge;
@@ -72,15 +110,19 @@ public class AppelService {
   public AppelService(
       AppelRepository appels,
       PresenceRepository presences,
+      CorrectionTardiveRepository tardives,
       SeancesScolaires seances,
       ElevesDeClasse eleves,
+      AffectationsScolaires equipe,
       PerimetreScolaire perimetre,
       JournalAudit journal,
       Clock horloge) {
     this.appels = appels;
     this.presences = presences;
+    this.tardives = tardives;
     this.seances = seances;
     this.eleves = eleves;
+    this.equipe = equipe;
     this.perimetre = perimetre;
     this.journal = journal;
     this.horloge = horloge;
@@ -122,11 +164,11 @@ public class AppelService {
   }
 
   /** La liste de la classe pour cette séance, avec le statut de chaque élève. */
-  @PreAuthorize(Droits.ENSEIGNANT)
+  @PreAuthorize(Droits.APPEL)
   @Transactional(readOnly = true)
   public VueAppel feuille(UUID seanceId) {
-    SeanceScolaire s = exigerMienne(seances.seance(seanceId));
-    return vue(s, appels.findBySeanceId(s.id()).orElse(null));
+    Acces acces = exigerAcces(seances.seance(seanceId));
+    return vue(acces, appels.findBySeanceId(seanceId).orElse(null));
   }
 
   /**
@@ -134,20 +176,24 @@ public class AppelService {
    * (réseau coupé avant la réponse) renvoie l'appel déjà enregistré sans rien changer. Une saisie
    * différente est refusée, même avec la même clé : une absence cochée entre-temps ne se perd pas
    * en silence.
+   *
+   * @param motif obligatoire quand la journée est passée (vie scolaire), ignoré sinon
    */
-  @PreAuthorize(Droits.ENSEIGNANT)
-  public VueAppel faire(UUID seanceId, UUID cleIdempotence, List<Saisie> saisies) {
+  @PreAuthorize(Droits.APPEL)
+  public VueAppel faire(UUID seanceId, UUID cleIdempotence, List<Saisie> saisies, String motif) {
     Objects.requireNonNull(cleIdempotence);
-    SeanceScolaire s = exigerMienne(seances.verrouiller(seanceId));
+    Acces acces = exigerAcces(seances.verrouiller(seanceId));
+    SeanceScolaire s = acces.seance();
     Optional<Appel> existant = appels.findBySeanceId(s.id());
     if (existant.isPresent()) {
       if (existant.get().estLaSaisie(cleIdempotence) && identique(existant.get(), saisies)) {
-        return vue(s, existant.get());
+        return vue(acces, existant.get());
       }
       throw conflit(
           "APPEL_DEJA_FAIT", "L'appel de cette séance est déjà fait : rechargez-le pour corriger.");
     }
-    exigerOuverte(s, false);
+    exigerOuverte(acces, false);
+    String motifTardif = motifTardif(s, motif);
     Map<UUID, Pointage> pointages = pointages(s, saisies, eleves.inscrits(s.classeId(), s.date()));
     Appel appel =
         appels.save(
@@ -164,6 +210,7 @@ public class AppelService {
                 cleIdempotence,
                 horloge.instant()));
     pointages.forEach((id, p) -> presences.save(Presence.de(appel.getId(), id, p)));
+    noterTardive(appel, motifTardif);
     journal.consigner(
         "APPEL_FAIT",
         "Seance",
@@ -173,8 +220,9 @@ public class AppelService {
             "classe", s.classeId(),
             "eleves", pointages.size(),
             "absents", compter(pointages, StatutPresence.ABSENT),
-            "retards", compter(pointages, StatutPresence.RETARD)));
-    return vue(s, appel);
+            "retards", compter(pointages, StatutPresence.RETARD),
+            "vieScolaire", acces.vieScolaire()));
+    return vue(acces, appel);
   }
 
   private boolean identique(Appel appel, List<Saisie> saisies) {
@@ -193,10 +241,14 @@ public class AppelService {
     return enregistres.equals(envoyes);
   }
 
-  /** Corrige l'appel, jusqu'à la fin de la journée. Sans changement, rien n'est écrit. */
-  @PreAuthorize(Droits.ENSEIGNANT)
-  public VueAppel corriger(UUID seanceId, int version, List<Saisie> saisies) {
-    SeanceScolaire s = exigerMienne(seances.verrouiller(seanceId));
+  /**
+   * Corrige l'appel : le jour même, ou plus tard par la vie scolaire avec un motif. Sans
+   * changement, rien n'est écrit.
+   */
+  @PreAuthorize(Droits.APPEL)
+  public VueAppel corriger(UUID seanceId, int version, List<Saisie> saisies, String motif) {
+    Acces acces = exigerAcces(seances.verrouiller(seanceId));
+    SeanceScolaire s = acces.seance();
     Appel appel =
         appels
             .findBySeanceId(s.id())
@@ -206,7 +258,8 @@ public class AppelService {
           "CONFLIT_VERSION",
           "La donnée a été modifiée entre-temps : rechargez-la puis recommencez.");
     }
-    exigerOuverte(s, true);
+    exigerOuverte(acces, true);
+    String motifTardif = motifTardif(s, motif);
     Map<UUID, Presence> connues = presencesDe(appel);
     Map<UUID, Pointage> pointages = pointages(s, saisies, elevesDe(s, connues));
     List<Map<String, Object>> changements = new ArrayList<>();
@@ -214,13 +267,18 @@ public class AppelService {
     if (!changements.isEmpty()) {
       appel.noterCorrection();
       appels.save(appel);
+      noterTardive(appel, motifTardif);
       journal.consigner(
           "APPEL_CORRIGE",
           "Seance",
           s.id(),
-          Map.of("date", s.date().toString(), "classe", s.classeId(), "changements", changements));
+          Map.of(
+              "date", s.date().toString(),
+              "classe", s.classeId(),
+              "changements", changements,
+              "vieScolaire", acces.vieScolaire()));
     }
-    return vue(s, appel);
+    return vue(acces, appel);
   }
 
   /** Corrige ou ajoute la présence d'un élève, et note le changement (identifiants seulement). */
@@ -247,14 +305,15 @@ public class AppelService {
 
   // ---
 
-  private VueAppel vue(SeanceScolaire s, Appel appel) {
+  private VueAppel vue(Acces acces, Appel appel) {
+    SeanceScolaire s = acces.seance();
     LocalDateTime maintenant = LocalDateTime.now(horloge);
     FenetreAppel fenetre = fenetre(s);
     EtatAppel etat = fenetre.etat(s.prevue(), appel != null, maintenant);
     List<Ligne> lignes = new ArrayList<>();
     if (etat == EtatAppel.ANNULE) {
       // Séance annulée, même après l'appel : aucune liste.
-      return new VueAppel(s, etat, false, appel, lignes);
+      return new VueAppel(s, etat, false, false, appel, null, lignes, List.of());
     }
     if (appel != null) {
       Map<UUID, Presence> connues = presencesDe(appel);
@@ -273,7 +332,41 @@ public class AppelService {
                     : Pointage.PRESENT));
       }
     }
-    return new VueAppel(s, etat, fenetre.ouverte(etat, maintenant), appel, lignes);
+    List<CorrectionTardive> notees =
+        appel != null && acces.vieScolaire()
+            ? tardives.findByAppelIdOrderByFaiteLe(appel.getId())
+            : List.of();
+    Map<UUID, String> noms = appel == null ? Map.of() : equipe.noms(auteurs(appel, notees));
+    return new VueAppel(
+        s,
+        etat,
+        fenetre.ouverte(etat, maintenant, acces.vieScolaire()),
+        fenetre.passee(maintenant),
+        appel,
+        appel == null ? null : noms.get(appel.getFaitPar()),
+        lignes,
+        notees.stream()
+            .map(c -> new Correction(c.getFaiteLe(), noms.get(c.getFaitePar()), c.getMotif()))
+            .toList());
+  }
+
+  private static Set<UUID> auteurs(Appel appel, List<CorrectionTardive> notees) {
+    Set<UUID> auteurs = new HashSet<>();
+    auteurs.add(appel.getFaitPar());
+    notees.forEach(c -> auteurs.add(c.getFaitePar()));
+    return auteurs;
+  }
+
+  /** Motif d'un changement fait après la journée ; null le jour même. */
+  private String motifTardif(SeanceScolaire s, String motif) {
+    return fenetre(s).passee(LocalDateTime.now(horloge)) ? CorrectionTardive.motif(motif) : null;
+  }
+
+  private void noterTardive(Appel appel, String motif) {
+    if (motif != null) {
+      tardives.save(
+          CorrectionTardive.noter(appel.getId(), motif, utilisateurCourant(), horloge.instant()));
+    }
   }
 
   /** Élèves de l'appel, et ceux entrés dans la classe depuis. */
@@ -350,11 +443,12 @@ public class AppelService {
     return new FenetreAppel(s.date(), s.debut());
   }
 
-  private void exigerOuverte(SeanceScolaire s, boolean fait) {
+  private void exigerOuverte(Acces acces, boolean fait) {
+    SeanceScolaire s = acces.seance();
     LocalDateTime maintenant = LocalDateTime.now(horloge);
     FenetreAppel fenetre = fenetre(s);
     EtatAppel etat = fenetre.etat(s.prevue(), fait, maintenant);
-    if (fenetre.ouverte(etat, maintenant)) {
+    if (fenetre.ouverte(etat, maintenant, acces.vieScolaire())) {
       return;
     }
     throw switch (etat) {
@@ -367,16 +461,30 @@ public class AppelService {
   }
 
   /**
-   * La séance est faite par l'utilisateur. Un autre jour, il doit encore voir la classe : ni le
-   * remplaçant, ni un enseignant qui a quitté la classe depuis ne relit ses anciennes listes.
+   * La vie scolaire suit la séance, ou l'utilisateur la fait. Un autre jour, l'enseignant doit
+   * encore voir la classe : ni le remplaçant, ni un enseignant qui l'a quittée depuis ne relit ses
+   * anciennes listes.
    */
-  private SeanceScolaire exigerMienne(Optional<SeanceScolaire> seance) {
-    UUID moi = utilisateurCourant();
-    LocalDate aujourdhui = LocalDate.now(horloge);
-    return seance
-        .filter(s -> moi.equals(s.enseignantId()))
-        .filter(s -> s.date().equals(aujourdhui) || relitEncore(s))
-        .orElseThrow(PerimetreScolaire::horsPerimetre);
+  private Acces exigerAcces(Optional<SeanceScolaire> seance) {
+    SeanceScolaire s = seance.orElseThrow(PerimetreScolaire::horsPerimetre);
+    if (aUnRole(RoleEcole.DIRECTEUR, RoleEcole.CENSEUR, RoleEcole.SURVEILLANT)
+        && seances.surveille(s)) {
+      return new Acces(s, true);
+    }
+    boolean mienne = aUnRole(RoleEcole.ENSEIGNANT) && utilisateurCourant().equals(s.enseignantId());
+    if (mienne && (s.date().equals(LocalDate.now(horloge)) || relitEncore(s))) {
+      return new Acces(s, false);
+    }
+    throw PerimetreScolaire.horsPerimetre();
+  }
+
+  private static boolean aUnRole(RoleEcole... roles) {
+    Set<String> autorites = new HashSet<>();
+    SecurityContextHolder.getContext()
+        .getAuthentication()
+        .getAuthorities()
+        .forEach(a -> autorites.add(a.getAuthority()));
+    return Arrays.stream(roles).anyMatch(r -> autorites.contains(r.autorite()));
   }
 
   private boolean relitEncore(SeanceScolaire s) {

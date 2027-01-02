@@ -78,8 +78,8 @@ class CouchesTests {
   }
 
   /**
-   * Séances et élèves lus pour l'appel : ces ports ne contrôlent pas le périmètre, l'appel le fait.
-   * Aucun autre module ne s'en sert.
+   * Séances, élèves et contacts lus pour l'appel : ces ports ne contrôlent pas le périmètre,
+   * l'appel le fait. Aucun autre module ne s'en sert.
    */
   @Test
   void seulLAppelLitLesPortsSansControleDePerimetre() {
@@ -96,6 +96,14 @@ class CouchesTests {
         .should()
         .dependOnClassesThat()
         .haveNameMatching("sn\\.ecole\\.emploidutemps\\.SeancesScolaires.*")
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .resideOutsideOfPackages("sn.ecole.viescolaire..", "sn.ecole.inscription..")
+        .should()
+        .callMethodWhere(
+            DescribedPredicate.describe(
+                "ContactsEleve.aJoindre", appel -> appel.getTarget().getName().equals("aJoindre")))
         .check(CLASSES);
   }
 

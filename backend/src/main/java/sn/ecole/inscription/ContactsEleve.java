@@ -17,6 +17,25 @@ public interface ContactsEleve {
   List<Destinataire> destinatairesNotifications(UUID eleveId);
 
   /**
+   * Responsables à joindre pour un élève absent ou en retard, à appeler d'abord en tête ; personne
+   * si l'élève a quitté l'école. Le module vie scolaire a vérifié que l'élève est bien signalé,
+   * dans une classe que l'utilisateur suit.
+   */
+  List<Contact> aJoindre(UUID inscriptionId);
+
+  /**
+   * @param lien PERE, MERE, TUTEUR ou AUTRE
+   * @param telephone E.164
+   */
+  record Contact(String lien, String prenoms, String nom, String telephone, boolean urgence) {
+
+    @Override
+    public String toString() {
+      return "Contact[***]";
+    }
+  }
+
+  /**
    * @param utilisateurId compte relié au responsable, ou null s'il n'a pas encore activé son compte
    * @param telephone E.164, pour le SMS de secours
    */

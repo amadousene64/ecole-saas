@@ -7,7 +7,7 @@ import {
   seanceSignalerAbsenceEnseignant,
 } from '@ecole/api-client';
 import { Avatar, Classe, Confirmation, EnTetePage, Pastille } from '@ecole/ui';
-import { libelleSeanceVs, messageErreurVs } from './seances-commun';
+import { libelleSeanceVs, messageErreurVs } from '@ecole/feature-vie-scolaire';
 
 /**
  * Séances du jour des classes de mes cycles (surveillant) : qui a cours, où, avec qui. Une séance

@@ -1,7 +1,7 @@
 // Le fichier est généré côté serveur (docs/api) : il sort volontairement de l'espace de travail Nx.
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import serveur from '../../../../../../docs/api/droits-serveur.json';
-import { Cible, COUVERTURE } from './couverture';
+import { Cible, COUVERTURE, pagesDe } from './couverture';
 import { menuPour, pagePermise, peut } from './navigation';
 import { APP_DU_ROLE, ORDRE_ROLES, RoleEcole } from './roles';
 import { ACTIONS, PAGES } from './table';
@@ -31,7 +31,8 @@ function ecran(cible: Cible, role: RoleEcole): boolean {
   if (!cible.page && !cible.action) {
     return false;
   }
-  const page = cible.page ? pagePermise(cible.page, [role]) : true;
+  const pages = pagesDe(cible);
+  const page = pages.length === 0 || pages.some((p) => pagePermise(p, [role]));
   const action = cible.action ? peut(cible.action, [role]) : true;
   return page && action;
 }
@@ -57,8 +58,8 @@ describe('droits d’interface = droits du serveur', () => {
   it('les pages et actions citées existent dans la table', () => {
     const ids = new Set(PAGES.map((p) => p.id));
     for (const [cle, cible] of Object.entries(COUVERTURE)) {
-      if (cible.page) {
-        expect(ids.has(cible.page), `${cle} → page ${cible.page}`).toBe(true);
+      for (const page of pagesDe(cible)) {
+        expect(ids.has(page), `${cle} → page ${page}`).toBe(true);
       }
       if (cible.action) {
         expect(cible.action in ACTIONS, `${cle} → action ${cible.action}`).toBe(
@@ -132,8 +133,8 @@ describe('droits d’interface = droits du serveur', () => {
         if (PAGES_SANS_METHODE_SERVEUR(page.id)) {
           continue;
         }
-        const portees = Object.entries(COUVERTURE).filter(
-          ([, c]) => c.page === page.id,
+        const portees = Object.entries(COUVERTURE).filter(([, c]) =>
+          pagesDe(c).includes(page.id),
         );
         expect(
           portees.length,
@@ -160,7 +161,7 @@ describe('droits d’interface = droits du serveur', () => {
           continue;
         }
         const autorisees = Object.entries(COUVERTURE).filter(
-          ([cle, c]) => c.page === entree.id && autorise(cle, role),
+          ([cle, c]) => pagesDe(c).includes(entree.id) && autorise(cle, role),
         );
         expect(
           autorisees.length,
@@ -233,6 +234,7 @@ describe('ajustements demandés', () => {
       'Élèves',
       'Emploi du temps',
       'Séances',
+      'Appels du jour',
       'Classes',
       'Matières et horaires',
       'Affectations',
@@ -250,10 +252,10 @@ describe('ajustements demandés', () => {
     }
   });
 
-  it('le surveillant : aucune page d’élèves dans la vie scolaire, ses séances du jour seulement', () => {
+  it('le surveillant : aucune page d’élèves dans la vie scolaire, ses appels et séances du jour seulement', () => {
     expect(
       menuPour(['SURVEILLANT'], 'vie-scolaire').map((e) => e.libelle),
-    ).toEqual(['Accueil', 'Séances du jour']);
+    ).toEqual(['Accueil', 'Appels du jour', 'Séances du jour']);
   });
 
   it('l’élève n’a pas « Mes enfants » (le serveur ne répond qu’au parent)', () => {

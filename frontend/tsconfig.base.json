@@ -19,6 +19,9 @@
       "@ecole/ui": ["./libs/ui/src/index.ts"],
       "@ecole/feature-inscription": ["./libs/feature-inscription/src/index.ts"],
       "@ecole/feature-statistique": ["./libs/feature-statistique/src/index.ts"],
+      "@ecole/feature-vie-scolaire": [
+        "./libs/feature-vie-scolaire/src/index.ts"
+      ],
       "@ecole/feature-etablissement": [
         "./libs/feature-etablissement/src/index.ts"
       ]

@@ -356,6 +356,27 @@ Module `viescolaire`. Trois étapes, une PR chacune :
 - Pas de scénario e2e de l'appel : il ne s'ouvre qu'à l'heure de la séance, et l'e2e tourne à
   l'heure réelle. Les heures sont testées côté serveur avec l'horloge de test.
 
+### Étape B : ce qui est en place
+
+- **Appels du jour** (`GET /api/v1/appels?date=`) : administration (directeur, censeur : toute
+  l'école) et vie scolaire (surveillant : ses cycles). À relancer d'abord (en retard, non faits),
+  puis à faire, faits, plus tard, annulés. Second onglet : élèves absents ou en retard, une ligne
+  par élève. Une séance annulée ne signale plus personne.
+- Une journée passée jamais ouverte n'est générée que par la direction ou le censeur ; le
+  surveillant ne voit alors que les séances déjà générées.
+- **Faire l'appel à la place de l'enseignant**, sur la même feuille : celui qui l'a fait est
+  enregistré (`fait_par`) et affiché.
+- **Les jours suivants**, la vie scolaire fait l'appel oublié ou corrige, avec un **motif
+  obligatoire** (`MOTIF_REQUIS`), pendant l'année en cours. Le motif est gardé dans
+  `correction_tardive` et affiché à la vie scolaire seulement ; le journal d'audit garde qui,
+  quand et quels élèves, sans le motif (texte libre).
+- **Contacts** (`GET /api/v1/appels/absents/{inscriptionId}/contacts`) : seulement pour un élève
+  signalé ce jour-là, dans une classe suivie, **7 jours au plus** après l'absence et tant qu'il est
+  inscrit ; lus à la demande et journalisés (`CONTACTS_ABSENT_LUS`). Un responsable sans accès à l'espace parent n'y figure pas.
+- Limite connue : un appel oublié fait plus tard liste les élèves inscrits aujourd'hui ; un élève
+  parti entre-temps n'y figure pas.
+- Écrans partagés par les deux applications : lib `feature-vie-scolaire`.
+
 ### PR 3 bis : assistant de mise en place (4 étapes, brouillon serveur)
 
 1. **Cycles** : mode d'appel, heure de séparation, contrôle de la grille horaire.

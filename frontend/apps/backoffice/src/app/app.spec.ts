@@ -50,6 +50,7 @@ describe('App (back-office)', () => {
       'Élèves',
       'Emploi du temps',
       'Séances',
+      'Appels du jour',
       'Classes et salles',
       'Matières et horaires',
       'Affectations',

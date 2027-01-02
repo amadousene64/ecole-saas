@@ -109,6 +109,17 @@ export const PAGES: readonly PageDef[] = [
     disponible: true,
   },
   {
+    id: 'appels',
+    app: 'backoffice',
+    chemin: '/vie-scolaire/appels',
+    libelle: 'Appels du jour',
+    // Suivi, appel fait à la place de l'enseignant, correction motivée, contacts des absents.
+    icone: 'absence',
+    roles: ['DIRECTEUR', 'CENSEUR'],
+    groupes: { DIRECTEUR: 'Vie scolaire', CENSEUR: 'Vie scolaire' },
+    disponible: true,
+  },
+  {
     id: 'classes',
     app: 'backoffice',
     chemin: '/etablissement/classes',
@@ -191,15 +202,6 @@ export const PAGES: readonly PageDef[] = [
   },
   // Modules pas encore construits : déclarés pour que la table décrive la cible, mais invisibles.
   {
-    id: 'vie-scolaire-direction',
-    app: 'backoffice',
-    chemin: '/vie-scolaire',
-    libelle: 'Vie scolaire',
-    icone: 'retard',
-    roles: ['DIRECTEUR', 'CENSEUR'],
-    disponible: false,
-  },
-  {
     id: 'notes-bulletins',
     app: 'backoffice',
     chemin: '/notes',
@@ -244,6 +246,16 @@ export const PAGES: readonly PageDef[] = [
     // Classes de ses affectations en cours, et leurs élèves (périmètre contrôlé par le serveur).
     icone: 'tableau',
     roles: ['ENSEIGNANT'],
+    disponible: true,
+  },
+  {
+    id: 'appels-surveillance',
+    app: 'vie-scolaire',
+    chemin: '/appels',
+    libelle: 'Appels du jour',
+    // Les mêmes écrans que l'administration, limités à ses cycles par le serveur.
+    icone: 'absence',
+    roles: ['SURVEILLANT'],
     disponible: true,
   },
   {

@@ -4,7 +4,8 @@
  * docs/vie-scolaire.md}).
  *
  * <p>Données de mineurs : l'enseignant ne voit que le nom et la photo des élèves de ses propres
- * séances, jamais un contact ni un motif ; aucun nom n'est écrit dans les journaux.
+ * séances, jamais un contact ni un motif. La vie scolaire lit les contacts d'un élève signalé, un
+ * par un, et chaque lecture est journalisée. Aucun nom n'est écrit dans les journaux.
  *
  * <p>API publique du module : les types de ce package (aucun pour l'instant). Tout le reste est
  * interne.

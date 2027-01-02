@@ -40,7 +40,7 @@
     <textarea
       [id]="id + '-motif'"
       rows="3"
-      maxlength="500"
+      [attr.maxlength]="motifMax()"
       [value]="saisie()"
       (input)="saisie.set($any($event.target).value)"
       [attr.aria-required]="motif() === 'obligatoire'"

@@ -29,11 +29,25 @@ public interface SeancesScolaires {
   List<SeanceScolaire> aMaCharge(LocalDate date);
 
   /**
+   * Séances d'une journée, aujourd'hui par défaut, que l'utilisateur connecté suit : toute l'école
+   * pour la direction et le censeur, les classes de ses cycles pour le surveillant. Vide pour une
+   * journée à venir ou hors de l'année en cours.
+   */
+  List<SeanceScolaire> aSurveiller(LocalDate date);
+
+  /**
+   * Vrai si l'utilisateur connecté suit cette séance (mêmes règles que {@link #aSurveiller}), et si
+   * elle est de l'année en cours.
+   */
+  boolean surveille(SeanceScolaire seance);
+
+  /**
    * @param matiereId null pour une demi-journée
    * @param groupe demi-groupe, ou null pour toute la classe
    * @param prevue faux si la séance est annulée
    * @param enseignantId celui qui fait l'appel : le remplaçant s'il y en a un, sinon l'enseignant
    *     affecté ce jour-là ; null si personne n'est affecté
+   * @param enseignant nom affiché de celui qui fait l'appel, ou null
    * @param remplacee un remplaçant est désigné
    */
   record SeanceScolaire(
@@ -51,5 +65,6 @@ public interface SeancesScolaires {
       String groupe,
       boolean prevue,
       UUID enseignantId,
+      String enseignant,
       boolean remplacee) {}
 }

@@ -44,6 +44,19 @@ public class SeancesScolairesService implements SeancesScolaires {
     return service.miennes(date).stream().map(SeancesScolairesService::versPublic).toList();
   }
 
+  @Override
+  @PreAuthorize(Droits.SUIVI)
+  public List<SeanceScolaire> aSurveiller(LocalDate date) {
+    return service.aSurveiller(date).stream().map(SeancesScolairesService::versPublic).toList();
+  }
+
+  @Override
+  @PreAuthorize(Droits.SUIVI)
+  @Transactional(readOnly = true)
+  public boolean surveille(SeanceScolaire seance) {
+    return service.surveille(seance.anneeId(), seance.codeCycle(), seance.date());
+  }
+
   private static SeanceScolaire versPublic(VueSeance vue) {
     Seance s = vue.seance();
     return new SeanceScolaire(
@@ -61,6 +74,7 @@ public class SeancesScolairesService implements SeancesScolaires {
         s.getGroupe(),
         s.estPrevue(),
         vue.enseignantId(),
+        vue.enseignant(),
         s.getRemplacantId() != null);
   }
 }
