@@ -1776,6 +1776,38 @@
         "tags" : [ "classe-controller" ]
       }
     },
+    "/api/v1/coefficients" : {
+      "get" : {
+        "operationId" : "coefficient_lister",
+        "parameters" : [ {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/GrilleCoefficientsDto"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Coefficients ou barèmes de chaque niveau et série, saisis ou non",
+        "tags" : [ "coefficient-controller" ]
+      }
+    },
     "/api/v1/creneaux/{id}" : {
       "delete" : {
         "operationId" : "creneau_supprimer",
@@ -4442,6 +4474,60 @@
         "tags" : [ "niveau-controller" ]
       }
     },
+    "/api/v1/niveaux/{niveauId}/coefficients" : {
+      "put" : {
+        "operationId" : "coefficient_definir",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "niveauId",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        }, {
+          "in" : "header",
+          "name" : "If-Match",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "École demandée (dev). En production : sous-domaine.",
+          "in" : "header",
+          "name" : "X-Tenant-Id",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "format" : "uuid"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CoefficientsRequete"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GrilleCoefficientsDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Remplace les coefficients ou barèmes d'un niveau et d'une série (directeur, censeur ; If-Match : version lue, -1 si rien n'était saisi)",
+        "tags" : [ "coefficient-controller" ]
+      }
+    },
     "/api/v1/notifications" : {
       "get" : {
         "operationId" : "notification_duJour",
@@ -6592,6 +6678,24 @@
           }
         }
       },
+      "CoefficientsRequete" : {
+        "type" : "object",
+        "properties" : {
+          "serieId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "valeurs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ValeurSaisie"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "valeurs" ]
+      },
       "ContactAbsentDto" : {
         "type" : "object",
         "properties" : {
@@ -7470,6 +7574,46 @@
         },
         "required" : [ "statut" ]
       },
+      "GrilleCoefficientsDto" : {
+        "type" : "object",
+        "properties" : {
+          "codeCycle" : {
+            "type" : "string",
+            "enum" : [ "ELEMENTAIRE", "MOYEN", "SECONDAIRE" ]
+          },
+          "lignes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LigneCoefficient"
+            }
+          },
+          "mode" : {
+            "type" : "string",
+            "enum" : [ "BAREME", "COEFFICIENT" ]
+          },
+          "niveau" : {
+            "type" : "string"
+          },
+          "niveauId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "serie" : {
+            "type" : "string"
+          },
+          "serieId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "total" : {
+            "type" : "number"
+          },
+          "version" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
       "InscriptionDto" : {
         "type" : "object",
         "properties" : {
@@ -7699,6 +7843,30 @@
           "seanceId" : {
             "type" : "string",
             "format" : "uuid"
+          }
+        }
+      },
+      "LigneCoefficient" : {
+        "type" : "object",
+        "properties" : {
+          "actif" : {
+            "type" : "boolean"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "groupe" : {
+            "type" : "string"
+          },
+          "libelle" : {
+            "type" : "string"
+          },
+          "matiereId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "valeur" : {
+            "type" : "number"
           }
         }
       },
@@ -9103,6 +9271,19 @@
             "type" : "string"
           }
         }
+      },
+      "ValeurSaisie" : {
+        "type" : "object",
+        "properties" : {
+          "matiereId" : {
+            "type" : "string",
+            "format" : "uuid"
+          },
+          "valeur" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "matiereId", "valeur" ]
       },
       "VersionSemaineType" : {
         "type" : "object",

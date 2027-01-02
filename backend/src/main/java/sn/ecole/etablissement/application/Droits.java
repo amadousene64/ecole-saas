@@ -23,6 +23,9 @@ final class Droits {
    */
   static final String PEDAGOGIE = "hasAnyRole('DIRECTEUR','CENSEUR','SECRETARIAT')";
 
+  /** Coefficients et barèmes, qui décident des moyennes : la direction et le censeur. */
+  static final String NOTATION = "hasAnyRole('DIRECTEUR','CENSEUR')";
+
   /** Actions sensibles ou irréversibles : cachet, signature, ouverture et clôture, cycles. */
   static final String DIRECTION = "hasRole('DIRECTEUR')";
 
