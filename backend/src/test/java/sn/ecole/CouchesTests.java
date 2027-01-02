@@ -123,4 +123,28 @@ class CouchesTests {
                         && appel.getTarget().getName().equals("executer")))
         .check(CLASSES);
   }
+
+  /** Lectures sans utilisateur connecté : par les tâches de fond de la communication seulement. */
+  @Test
+  void aucunControleurNeLitLesPortsDesTachesDeFond() {
+    noClasses()
+        .that()
+        .resideOutsideOfPackages("sn.ecole.communication.application..", "sn.ecole.viescolaire..")
+        .should()
+        .dependOnClassesThat()
+        .haveNameMatching("sn\\.ecole\\.viescolaire\\.AbsencesSignalees.*")
+        .check(CLASSES);
+    noClasses()
+        .that()
+        .resideOutsideOfPackages(
+            "sn.ecole.communication.application..", "sn.ecole.inscription.application..")
+        .should()
+        .callMethodWhere(
+            DescribedPredicate.describe(
+                "ContactsEleve.pourNotification ou destinatairesNotifications",
+                appel ->
+                    appel.getTarget().getName().equals("pourNotification")
+                        || appel.getTarget().getName().equals("destinatairesNotifications")))
+        .check(CLASSES);
+  }
 }

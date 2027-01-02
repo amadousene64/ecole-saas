@@ -71,6 +71,12 @@ public class SeancesScolairesService implements SeancesScolaires {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public boolean estTenue(UUID id) {
+    return seances.findById(id).filter(Seance::estPrevue).isPresent();
+  }
+
+  @Override
   @PreAuthorize(Droits.ASSIDUITE)
   @Transactional(readOnly = true)
   public List<SeanceTenue> tenues(Collection<UUID> ids) {

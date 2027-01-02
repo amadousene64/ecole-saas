@@ -69,6 +69,9 @@ ecole:
     relais:
       actif: true
       delai: 5s
+  notifications:
+    # Entre l'appel et le SMS d'absence : le temps de corriger une erreur ou de noter une arrivée.
+    delai-absence: 30m
   clamav:
     # clamd (protocole INSTREAM) : analyse des pièces déposées avant mise à disposition.
     hote: ${ECOLE_CLAMAV_HOTE:localhost}

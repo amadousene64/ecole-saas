@@ -309,6 +309,13 @@
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','CENSEUR','SURVEILLANT')"
     },
+    "ContactsEleveService.correspondants" : {
+      "roles" : [ "DIRECTEUR" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('DIRECTEUR')"
+    },
     "CreneauService.copier" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT", "CENSEUR" ],
       "ecriture" : true,
@@ -721,6 +728,13 @@
       "conditionnel" : false,
       "perimetre" : false,
       "expression" : "hasAnyRole('DIRECTEUR','SECRETARIAT')"
+    },
+    "NotificationService.duJour" : {
+      "roles" : [ "DIRECTEUR" ],
+      "ecriture" : false,
+      "conditionnel" : false,
+      "perimetre" : false,
+      "expression" : "hasRole('DIRECTEUR')"
     },
     "OptionEnseignementService.creer" : {
       "roles" : [ "DIRECTEUR", "SECRETARIAT" ],

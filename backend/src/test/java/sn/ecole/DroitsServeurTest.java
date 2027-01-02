@@ -37,6 +37,7 @@ class DroitsServeurTest {
 
   private static final List<String> PAQUETS =
       List.of(
+          "sn.ecole.communication.application",
           "sn.ecole.emploidutemps.application",
           "sn.ecole.etablissement.application",
           "sn.ecole.inscription.application",
@@ -68,7 +69,8 @@ class DroitsServeurTest {
     }
     assertThat(Files.exists(FICHIER))
         .as(
-            "docs/api/droits-serveur.json absent : ./mvnw test -Dtest=DroitsServeurTest -Ddroits.maj=true")
+            "docs/api/droits-serveur.json absent : ./mvnw test -Dtest=DroitsServeurTest"
+                + " -Ddroits.maj=true")
         .isTrue();
     String actuel = Files.readString(FICHIER, StandardCharsets.UTF_8);
     assertThat(actuel.replace("\r\n", "\n"))

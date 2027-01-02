@@ -8,8 +8,8 @@
  * par un, et chaque lecture est journalisée. L'assiduité d'un élève est lue par la direction et le
  * censeur. Aucun nom n'est écrit dans les journaux.
  *
- * <p>API publique du module : les types de ce package (aucun pour l'instant). Tout le reste est
- * interne.
+ * <p>API publique du module : les types de ce package, pour prévenir les familles (module
+ * communication). Tout le reste est interne.
  */
 @ApplicationModule(displayName = "Vie scolaire")
 package sn.ecole.viescolaire;
