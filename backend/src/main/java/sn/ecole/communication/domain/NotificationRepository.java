@@ -13,16 +13,16 @@ public interface NotificationRepository {
 
   List<Notification> findByDateOrderByCreeLeDesc(LocalDate date);
 
-  /** Messages de ce type déjà préparés pour ce rang de la journée, hors {@code statut}. */
-  boolean existsByTypeAndInscriptionIdAndResponsableIdAndDateAndRangAndStatutNot(
+  /** Messages de ce type déjà préparés pour ce rang de la journée, hors ces statuts. */
+  boolean existsByTypeAndInscriptionIdAndResponsableIdAndDateAndRangAndStatutNotIn(
       TypeNotification type,
       UUID inscriptionId,
       UUID responsableId,
       LocalDate date,
       int rang,
-      StatutNotification statut);
+      Collection<StatutNotification> statuts);
 
-  int countByTypeAndInscriptionIdAndResponsableIdAndDateAndStatutNot(
+  int countByTypeAndInscriptionIdAndResponsableIdAndDateAndStatut(
       TypeNotification type,
       UUID inscriptionId,
       UUID responsableId,

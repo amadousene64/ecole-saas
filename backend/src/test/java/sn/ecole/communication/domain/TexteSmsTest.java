@@ -22,6 +22,8 @@ class TexteSmsTest {
         .isEqualTo("École Exemple : correction, Awa est notée présente ce matin, à 8h.");
     assertThat(TexteSms.correction("École Exemple", "Omar", false, huit, LocalTime.of(8, 40), null))
         .isEqualTo("École Exemple : Omar est arrivé ce matin, à 8h40.");
+    assertThat(TexteSms.pasDeCours("École Exemple", "Omar", huit, null))
+        .isEqualTo("École Exemple : correction, Omar n'avait pas cours ce matin, à 8h.");
   }
 
   @Test

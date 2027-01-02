@@ -334,4 +334,44 @@ class NotificationsApiTest extends TestAppels {
     assertThat(types())
         .containsExactlyInAnyOrder("ABSENCE ENVOYEE", "CORRECTION ENVOYEE", "ABSENCE ENVOYEE");
   }
+
+  @Test
+  void auPlafondUneFamilleRassureeEstPrevenueDUneNouvelleAbsence() throws Exception {
+    assertThat(regler(0, true, 1).statut()).isEqualTo(200);
+    JsonNode fait = faire(ENSEIGNANT, premier, awaAbsente()).corps();
+    delaiEcoule();
+    corriger(ENSEIGNANT, premier, fait, tousPresents());
+    delaiEcoule();
+    faire(COLLEGUE, seance(JOUR, sixiemeA, "10:00"), awaAbsente());
+    delaiEcoule();
+    assertThat(types())
+        .containsExactlyInAnyOrder("ABSENCE ENVOYEE", "CORRECTION ENVOYEE", "ABSENCE ENVOYEE");
+  }
+
+  @Test
+  void lePlafondReleveLAbsenceSuivanteDuJourPart() throws Exception {
+    responsable(binta, "Khady", "771234507", true);
+    assertThat(regler(0, true, 1).statut()).isEqualTo(200);
+    Object deuxAbsentes =
+        saisie(List.of(ligne(awa, "ABSENT", null), ligne(binta, "ABSENT", null), present(cheikh)));
+    faire(ENSEIGNANT, premier, deuxAbsentes);
+    delaiEcoule();
+    assertThat(types()).containsExactlyInAnyOrder("ABSENCE ENVOYEE", "ABSENCE PLAFOND");
+
+    assertThat(regler(1, true, 100).statut()).isEqualTo(200);
+    faire(COLLEGUE, seance(JOUR, sixiemeA, "10:00"), deuxAbsentes);
+    delaiEcoule();
+    assertThat(types())
+        .containsExactlyInAnyOrder("ABSENCE ENVOYEE", "ABSENCE PLAFOND", "ABSENCE ENVOYEE");
+  }
+
+  @Test
+  void leReglageDeBNeChangePasCeluiDeA() throws Exception {
+    Reponse r =
+        put(DIRECTEUR_B, B, URL + "/reglages", -1, corps("actif", false, "plafondMensuel", 7));
+    assertThat(r.statut()).as(r.corps().toString()).isEqualTo(200);
+    JsonNode deA = get(DIRECTEUR_A, A, URL + "/reglages").corps();
+    assertThat(deA.path("actif").asBoolean()).isTrue();
+    assertThat(deA.path("plafondMensuel").asInt()).isEqualTo(1000);
+  }
 }

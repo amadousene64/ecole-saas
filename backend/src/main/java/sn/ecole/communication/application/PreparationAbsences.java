@@ -116,13 +116,13 @@ class PreparationAbsences implements TraitementOutbox {
         continue;
       }
       int rang = rang(a, d);
-      if (notifications.existsByTypeAndInscriptionIdAndResponsableIdAndDateAndRangAndStatutNot(
+      if (notifications.existsByTypeAndInscriptionIdAndResponsableIdAndDateAndRangAndStatutNotIn(
           TypeNotification.ABSENCE,
           a.inscriptionId(),
           d.responsableId(),
           a.date(),
           rang,
-          StatutNotification.ANNULEE)) {
+          StatutNotification.SANS_SUITE)) {
         continue;
       }
       Notification n =
@@ -135,11 +135,11 @@ class PreparationAbsences implements TraitementOutbox {
 
   /** Déjà rassurée ce jour-là : une nouvelle absence doit être annoncée à la famille. */
   private int rang(Absence a, Destinataire d) {
-    return notifications.countByTypeAndInscriptionIdAndResponsableIdAndDateAndStatutNot(
+    return notifications.countByTypeAndInscriptionIdAndResponsableIdAndDateAndStatut(
         TypeNotification.CORRECTION,
         a.inscriptionId(),
         d.responsableId(),
         a.date(),
-        StatutNotification.ANNULEE);
+        StatutNotification.ENVOYEE);
   }
 }

@@ -248,7 +248,7 @@ export class NotificationsFamilles {
       case 'ATTEINT':
         return 'Plafond du mois atteint : les absences ne sont plus annoncées. Augmentez le plafond pour reprendre.';
       case 'PROCHE':
-        return 'Plus de 80 % du plafond du mois est utilisé.';
+        return 'Au moins 80 % du plafond du mois est utilisé.';
       default:
         return null;
     }

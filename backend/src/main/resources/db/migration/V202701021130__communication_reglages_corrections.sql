@@ -26,7 +26,7 @@ CREATE POLICY isolement_ecole ON reglage_notifications
 GRANT SELECT, INSERT, UPDATE ON reglage_notifications TO ecole_app;
 
 -- rang : 0 pour la première annonce du jour et sa correction ; 1 pour une absence notée après cette
--- correction, etc. Un seul message de chaque type par rang.
+-- correction, etc. Un seul message de chaque type par rang, sans compter ceux qui ne sont pas partis.
 ALTER TABLE notification ADD COLUMN type VARCHAR(10) NOT NULL DEFAULT 'ABSENCE'
   CONSTRAINT ck_notification_type CHECK (type IN ('ABSENCE', 'CORRECTION'));
 ALTER TABLE notification ALTER COLUMN type DROP DEFAULT;
@@ -40,4 +40,4 @@ ALTER TABLE notification ADD CONSTRAINT ck_notification_statut
 DROP INDEX uq_notification_jour;
 CREATE UNIQUE INDEX uq_notification_jour
   ON notification (tenant_id, inscription_id, responsable_id, date, type, rang)
-  WHERE supprime_le IS NULL AND statut <> 'ANNULEE';
+  WHERE supprime_le IS NULL AND statut NOT IN ('ANNULEE', 'PLAFOND');

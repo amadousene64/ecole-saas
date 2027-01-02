@@ -78,7 +78,7 @@ export class AccueilBackoffice {
         );
       } else if (r.actif && r.niveau === 'PROCHE') {
         this.alerteSms.set(
-          'Plus de 80 % du plafond de SMS du mois est utilisé.',
+          'Au moins 80 % du plafond de SMS du mois est utilisé.',
         );
       }
     } catch {

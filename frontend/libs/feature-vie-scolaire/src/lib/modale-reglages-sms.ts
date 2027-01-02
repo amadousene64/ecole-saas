@@ -54,21 +54,23 @@ const PLAFOND_MAX = 100_000;
         data-testid="activer-sms"
         >Prévenir les familles par SMS</mat-slide-toggle
       >
-      <ecole-champ libelle="Plafond de SMS par mois" class="plafond">
-        <mat-form-field appearance="outline">
-          <input
-            matInput
-            type="number"
-            inputmode="numeric"
-            min="1"
-            [max]="max"
-            [value]="plafond()"
-            (input)="plafond.set($any($event.target).valueAsNumber)"
-            data-testid="champ-plafond"
-          />
-          <mat-hint>{{ aide() }}</mat-hint>
-        </mat-form-field>
-      </ecole-champ>
+      <div class="plafond">
+        <ecole-champ libelle="Plafond de SMS par mois">
+          <mat-form-field appearance="outline">
+            <input
+              matInput
+              type="number"
+              inputmode="numeric"
+              min="1"
+              [max]="max"
+              [value]="plafond()"
+              (input)="plafond.set($any($event.target).valueAsNumber)"
+              data-testid="champ-plafond"
+            />
+            <mat-hint>{{ aide() }}</mat-hint>
+          </mat-form-field>
+        </ecole-champ>
+      </div>
       <div pied>
         <button
           matButton="outlined"
@@ -122,7 +124,7 @@ export class ModaleReglagesSms {
       return 'Un nombre entre 1 et 100 000.';
     }
     const cout = this.plafond() * (this.reglages().prixUnitaire ?? 0);
-    return `Au plus ${cout.toLocaleString('fr-FR')} F par mois environ.`;
+    return `Environ ${cout.toLocaleString('fr-FR')} F par mois, hors SMS de correction.`;
   });
 
   protected async enregistrer(): Promise<void> {

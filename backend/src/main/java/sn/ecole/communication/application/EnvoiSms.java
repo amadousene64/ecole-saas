@@ -95,9 +95,13 @@ class EnvoiSms implements TraitementOutbox {
     notifications.save(n);
   }
 
-  /** Une correction passe toujours : on ne laisse pas une famille inquiète à tort. */
+  /**
+   * Une correction passe toujours : on ne laisse pas une famille inquiète à tort. De même une
+   * absence notée après cette correction (rang 1 et plus) : on ne la laisse pas rassurée à tort.
+   */
   private boolean plafonnee(Notification n, ReglageNotifications reglage) {
     return n.getType() == TypeNotification.ABSENCE
+        && n.getRang() == 0
         && reglage.niveau(plafond.consommes()) == NiveauPlafond.ATTEINT;
   }
 

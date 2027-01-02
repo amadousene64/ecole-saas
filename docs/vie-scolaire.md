@@ -443,11 +443,15 @@ Module `communication`. Trois étapes, une PR chacune :
   SMS **désactivés au départ**, plafond de 1 000 SMS par mois civil. Chaque changement est journalisé
   (`NOTIFICATIONS_REGLEES`). Le coût affiché est une estimation (`ecole.notifications.prix-sms`).
 - **Plafond** : alerte à 80 % sur « Notifications » et sur l'accueil du directeur ; à 100 %, les
-  absences ne partent plus (`PLAFOND`) et ne sont pas envoyées plus tard. SMS réels et simulés se
-  comptent à part. Une **correction part toujours**, même au-delà du plafond.
+  absences ne partent plus (`PLAFOND`). Une fois le plafond relevé, elles ne sont pas rattrapées, mais
+  une nouvelle absence du jour est annoncée. SMS réels et simulés se comptent à part. Une
+  **correction** dépasse le plafond, comme l'absence notée après elle : la famille ne reste ni
+  inquiète ni rassurée à tort. Les autres règles (SMS activés, heures, droit du responsable) valent
+  aussi pour elle.
 - **SMS de correction**, 2 minutes après la correction de l'appel
   (`ecole.notifications.delai-correction`), au responsable qui a reçu l'annonce, une fois par
-  annonce : « notée présente ce matin, à 8h » ou « arrivée ce matin, à 8h40 ».
+  annonce : « notée présente ce matin, à 8h », « arrivée ce matin, à 8h40 », ou
+  « n'avait pas cours » si l'élève est d'un autre demi-groupe.
   - Rien si l'élève manque encore à un autre cours du jour : le message rassurerait à tort.
   - Rien quand la séance est annulée après l'envoi : personne n'y a vu l'élève.
   - Une absence notée **après** une correction est annoncée de nouveau (`rang`).

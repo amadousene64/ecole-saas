@@ -52,7 +52,8 @@ public class AbsencesSignaleesService implements AbsencesSignalees {
     }
     List<Presence> vus =
         presences.findByAppelIdInAndStatutIn(
-            Set.of(appelId), Set.of(StatutPresence.PRESENT, StatutPresence.RETARD));
+            Set.of(appelId),
+            Set.of(StatutPresence.PRESENT, StatutPresence.RETARD, StatutPresence.HORS_GROUPE));
     if (vus.isEmpty()) {
       return List.of();
     }
@@ -93,7 +94,12 @@ public class AbsencesSignaleesService implements AbsencesSignalees {
   }
 
   private static Retour retour(Appel appel, Presence p) {
-    return new Retour(p.getInscriptionId(), appel.getDate(), appel.getDebut(), p.getHeureArrivee());
+    return new Retour(
+        p.getInscriptionId(),
+        appel.getDate(),
+        appel.getDebut(),
+        p.getHeureArrivee(),
+        p.getStatut() == StatutPresence.HORS_GROUPE);
   }
 
   private static Absence absence(Appel appel, Presence p) {

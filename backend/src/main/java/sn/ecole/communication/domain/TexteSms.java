@@ -54,6 +54,15 @@ public final class TexteSms {
     return signe(ecole, fait, telephone);
   }
 
+  /**
+   * « École Exemple : correction, Awa n'avait pas cours ce matin, à 8h. » : cours d'un autre
+   * demi-groupe, où personne ne l'a vu.
+   */
+  public static String pasDeCours(String ecole, String prenoms, LocalTime debut, String telephone) {
+    return signe(
+        ecole, "correction, " + court(prenoms) + " n'avait pas cours " + moment(debut), telephone);
+  }
+
   private static String signe(String ecole, String fait, String telephone) {
     String texte = court(ecole) + " : " + fait + ".";
     return telephone == null ? texte : texte + " Infos : " + lisible(telephone);

@@ -2,6 +2,7 @@ package sn.ecole.communication.application;
 
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,20 +64,33 @@ public class ReglageNotificationsService {
   public VueReglage regler(int version, boolean actif, int plafondMensuel) {
     ReglageNotifications r = reglages.verrouiller().orElseGet(ReglageNotifications::new);
     if (version(r) != version) {
-      throw new ErreurMetier(
-          "CONFLIT_VERSION",
-          TypeErreur.CONFLIT,
-          "La donnée a été modifiée entre-temps : rechargez-la puis recommencez.");
+      throw conflit();
     }
     Map<String, Object> avant = details(r);
     r.regler(actif, plafondMensuel);
-    ReglageNotifications enregistre = reglages.saveAndFlush(r);
+    ReglageNotifications enregistre = enregistrer(r);
     journal.consigner(
         "NOTIFICATIONS_REGLEES",
         "Tenant",
         ContexteTenant.exiger(),
         Map.of("avant", avant, "apres", details(enregistre)));
     return vue(enregistre);
+  }
+
+  /** Deux premiers réglages simultanés : l'index unique refuse le second. */
+  private ReglageNotifications enregistrer(ReglageNotifications r) {
+    try {
+      return reglages.saveAndFlush(r);
+    } catch (DataIntegrityViolationException e) {
+      throw conflit();
+    }
+  }
+
+  private static ErreurMetier conflit() {
+    return new ErreurMetier(
+        "CONFLIT_VERSION",
+        TypeErreur.CONFLIT,
+        "La donnée a été modifiée entre-temps : rechargez-la puis recommencez.");
   }
 
   private static int version(ReglageNotifications r) {

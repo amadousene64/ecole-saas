@@ -79,8 +79,11 @@ class PreparationCorrections implements TraitementOutbox {
             revenus.values().iterator().next().date(),
             revenus.keySet());
     for (Notification annoncee : annoncees) {
-      if (!dejaCorrigee(annoncee)) {
-        Retour retour = revenus.get(annoncee.getInscriptionId());
+      Retour retour = revenus.get(annoncee.getInscriptionId());
+      // Pas dans ce groupe : ne corrige que l'absence annoncée pour ce cours-là.
+      boolean concerne =
+          !retour.horsGroupe() || annoncee.getAppelId().equals(evenement.getIdAgregat());
+      if (concerne && !dejaCorrigee(annoncee)) {
         contacts
             .pourNotification(annoncee.getInscriptionId())
             .ifPresent(e -> preparer(evenement.getIdAgregat(), annoncee, retour, e, signature));
@@ -89,25 +92,28 @@ class PreparationCorrections implements TraitementOutbox {
   }
 
   private boolean dejaCorrigee(Notification annoncee) {
-    return notifications.existsByTypeAndInscriptionIdAndResponsableIdAndDateAndRangAndStatutNot(
+    return notifications.existsByTypeAndInscriptionIdAndResponsableIdAndDateAndRangAndStatutNotIn(
         TypeNotification.CORRECTION,
         annoncee.getInscriptionId(),
         annoncee.getResponsableId(),
         annoncee.getDate(),
         annoncee.getRang(),
-        StatutNotification.ANNULEE);
+        StatutNotification.SANS_SUITE);
   }
 
   private void preparer(
       UUID appelId, Notification annoncee, Retour r, EleveANotifier eleve, Coordonnees signature) {
     String texte =
-        TexteSms.correction(
-            signature.nom(),
-            eleve.prenoms(),
-            eleve.feminin(),
-            r.debut(),
-            r.arrivee(),
-            signature.telephone());
+        r.horsGroupe()
+            ? TexteSms.pasDeCours(
+                signature.nom(), eleve.prenoms(), r.debut(), signature.telephone())
+            : TexteSms.correction(
+                signature.nom(),
+                eleve.prenoms(),
+                eleve.feminin(),
+                r.debut(),
+                r.arrivee(),
+                signature.telephone());
     Notification n = notifications.save(Notification.correction(annoncee, appelId, texte));
     outbox.publier("Notification", n.getId(), EnvoiSms.SMS_A_ENVOYER, Map.of());
   }
